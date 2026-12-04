@@ -1,0 +1,1 @@
+export default function P() { return <div className="card space-y-2"><h1 className="text-2xl font-extrabold">سياسة الخصوصية (نموذج أولي)</h1><p>نجمع الاسم والبريد والصف ونتائج الاختبارات لتشغيل حسابك فقط. لا نشارك بياناتك مع أي جهة.</p><p className="text-sm text-navy/60">نص تمهيدي يحتاج مراجعة المعلم قبل الإطلاق.</p></div>; }

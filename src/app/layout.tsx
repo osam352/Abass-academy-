@@ -1,0 +1,41 @@
+import './globals.css';
+import localFont from 'next/font/local';
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import { session } from '@/lib/auth';
+import SwRegister from '@/sw-register';
+import { navFor } from '@/lib/roles';
+
+const cairo = localFont({ src: './Cairo.ttf', variable: '--font-cairo', display: 'swap' });
+export const viewport = { themeColor: '#0f2347' };
+export const metadata: Metadata = { manifest: '/manifest.webmanifest', icons: { icon: '/icon-192.png', apple: '/icon-192.png' }, title: 'عباس أكاديمي', description: 'التعلم الذي يصنع التفوق: اللغة العربية للمرحلة الإعدادية' };
+
+export const dynamic = 'force-dynamic';
+
+export default async function Root({ children }: { children: React.ReactNode }) {
+  const { profile } = await session();
+  const nav = navFor(profile);
+  return (
+    <html lang="ar" dir="rtl" className={cairo.variable}>
+      <body><SwRegister />
+        <header className="bg-navy text-white">
+          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+            <Link href="/" className="text-xl font-extrabold text-gold">عباس أكاديمي</Link>
+            <Link href="/courses">الكورسات</Link><Link href="/about">عن المنصة</Link><Link href="/faq">الأسئلة الشائعة</Link><Link href="/contact">تواصل معنا</Link>
+            <span className="flex-1" />
+            {nav.dashboard ? (<>
+              <Link href="/dashboard" className="btn-gold">لوحتي</Link>
+              {nav.admin && <Link href="/admin" className="btn-ghost border-white/30 text-white">{nav.adminLabel}</Link>}
+              <form action="/auth/logout" method="post"><button className="btn-ghost border-white/30 text-white">خروج</button></form>
+            </>) : (<><Link href="/login">دخول</Link><Link href="/register" className="btn-gold">حساب جديد</Link></>)}
+          </nav>
+        </header>
+        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        <footer className="mt-10 bg-navy py-6 text-center text-sm text-white/80">
+          <div>عباس أكاديمي — التعلم الذي يصنع التفوق</div>
+          <div className="mt-1"><Link href="/privacy">الخصوصية</Link> · <Link href="/terms">الشروط</Link></div>
+        </footer>
+      </body>
+    </html>
+  );
+}

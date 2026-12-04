@@ -1,0 +1,42 @@
+import { redirect } from 'next/navigation';
+import { db } from '@/lib/supabase';
+import { requireStaff } from '@/lib/auth';
+import { Err, Field } from '@/components';
+import { done, str } from '@/lib/admin';
+import { RKIND } from '@/lib/ar';
+
+async function upload(fd: FormData) {
+  'use server';
+  const { user } = await requireStaff();
+  const s = db();
+  const f = fd.get('file') as File | null;
+  let path: string | null = null;
+  if (f && f.size > 0) {
+    if (f.size > 20 * 1024 * 1024) redirect('/admin/library?error=' + encodeURIComponent('الحد الأقصى 20 ميجا'));
+    const ext = (f.name.split('.').pop() ?? 'bin').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
+    path = `${crypto.randomUUID()}.${ext}`;
+    const up = await s.storage.from('resources').upload(path, f, { contentType: f.type || undefined });
+    if (up.error) redirect('/admin/library?error=' + encodeURIComponent('فشل رفع الملف: ' + up.error.message));
+  }
+  await done(s.from('resources').insert({ title: str(fd, 'title'), description: str(fd, 'description'), kind: str(fd, 'kind'), grade: str(fd, 'grade') || null, file_path: path, status: str(fd, 'status') || 'published', uploaded_by: user.id }), '/admin/library', 'تمت إضافة الملف');
+}
+async function del(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const s = db();
+  const path = str(fd, 'path');
+  if (path) await s.storage.from('resources').remove([path]);
+  await done(s.from('resources').delete().eq('id', str(fd, 'id')), '/admin/library', 'تم الحذف');
+}
+export const dynamic = 'force-dynamic';
+export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
+  await requireStaff();
+  const { data } = await db().from('resources').select('*').order('created_at', { ascending: false });
+  return (<div className="space-y-4"><h1 className="text-2xl font-extrabold">المكتبة</h1><Err sp={searchParams} />
+    {(data ?? []).map((r: any) => <div key={r.id} className="card flex justify-between"><span><b>{r.title}</b> · {RKIND[r.kind]} · {r.status === 'published' ? 'منشور' : 'مسودة'}</span>
+      <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form></div>)}
+    <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">ملف جديد</h2>
+      <Field label="العنوان"><input name="title" required className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
+      <Field label="الوصف"><input name="description" className="input" /></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
+      <div className="md:col-span-2"><Field label="الملف (حتى 20 ميجا)"><input name="file" type="file" className="input" /></Field></div><button className="btn md:col-span-2">رفع</button></form></div>);
+}

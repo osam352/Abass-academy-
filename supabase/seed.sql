@@ -1,0 +1,66 @@
+-- Seed: two real courses with lessons and quizzes. Run AFTER you create and promote the first admin (see README).
+-- Videos are not included: upload them in the admin dashboard (lesson media) and set the lesson video.
+do $$ declare t uuid; c uuid; u uuid; l uuid; z uuid; x uuid; o uuid; begin
+select id into t from profiles where role = 'admin' order by created_at limit 1;
+if t is null then raise exception 'No admin found in profiles. Sign up in the app, make that account admin, then run this again.'; end if;
+insert into courses (slug,title,description,grade,level,teacher_id,is_free,status) values ('aghla-min-althahab','نصوص القراءة: أغلى من الذهب','درس من كتاب الوزارة (الترم الأول): القصة والأفكار والقيم، مع اختبار قصير.','الصف الثالث الإعدادي','متوسط',t,true,'published') on conflict (slug) do nothing returning id into c;
+if c is not null then
+insert into units (course_id,title,position,status) values (c,'نص القراءة',1,'published') returning id into u;
+insert into lessons (course_id,unit_id,title,description,body,rule_text,duration_seconds,position,is_free_preview,status) values (c,u,'أغلى من الذهب','قصة محمد رشوان في أولمبياد لوس أنجلوس 1984م.','نص قراءة عن البطل المصري محمد رشوان في أولمبياد لوس أنجلوس 1984م. في المباراة النهائية للجودو عرف أن ساق منافسه الياباني ياماشيتا مصابة، فتجنب الهجوم عليها. فاز ياماشيتا بالذهب ونال رشوان الميدالية الفضية، وكرّمه العالم بجائزة الروح الرياضية من لجنة اللعب النظيف التابعة لليونسكو عام 1985م.','الذهب قد ينطفئ بريقه، لكن بريق الأخلاق يزداد لمعانًا بمرور الزمن.',201,1,true,'published') returning id into l;
+insert into quizzes (course_id,lesson_id,title,time_limit_minutes,max_attempts,review_allowed,status) values (c,l,'اختبار: أغلى من الذهب',6,null,true,'published') returning id into z;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'mcq'::question_type,'من البطل المصري صاحب القصة؟','فهم النص',1) returning id into x;
+insert into question_options (question_id,label,position) values (x,'محمد رشوان',1) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into question_options (question_id,label,position) values (x,'ياماشيتا',2) returning id into o;
+insert into question_options (question_id,label,position) values (x,'أحمد شوقي',3) returning id into o;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'true_false'::question_type,'هاجم رشوان القدم المصابة لمنافسه في المباراة النهائية.','فهم النص',2) returning id into x;
+insert into question_options (question_id,label,position) values (x,'صح',1) returning id into o;
+insert into question_options (question_id,label,position) values (x,'خطأ',2) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'fill_blank'::question_type,'أكمل: أولمبياد ........ عام 1984م.','معلومات النص',3) returning id into x;
+insert into question_keys (question_id,accepted_answers,keywords) values (x,array['لوس أنجلوس','لوس انجلوس']::text[],'{}'::text[]);
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'mcq'::question_type,'ما الجائزة التي نالها رشوان عام 1985م؟','معلومات النص',4) returning id into x;
+insert into question_options (question_id,label,position) values (x,'جائزة الروح الرياضية',1) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into question_options (question_id,label,position) values (x,'كأس العالم',2) returning id into o;
+insert into question_options (question_id,label,position) values (x,'وسام الجمهورية',3) returning id into o;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'extract'::question_type,'استخرج الفعل المضارع من العبارة: «الذهب قد ينطفئ بريقه».','اللغة',5) returning id into x;
+insert into question_keys (question_id,accepted_answers,keywords) values (x,array['ينطفئ']::text[],'{}'::text[]);
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'parse'::question_type,'أعرب «الأخلاقُ» في: تُعَدُّ الأخلاقُ السِّياجَ الواقيَ.','الإعراب',6) returning id into x;
+insert into question_options (question_id,label,position) values (x,'فاعل مرفوع',1) returning id into o;
+insert into question_options (question_id,label,position) values (x,'نائب فاعل مرفوع',2) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into question_options (question_id,label,position) values (x,'مبتدأ مرفوع',3) returning id into o;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'short_answer'::question_type,'اذكر قيمة واحدة أظهرها رشوان في المباراة.','القيم',7) returning id into x;
+insert into question_keys (question_id,accepted_answers,keywords) values (x,'{}'::text[],array['النزاه','الرحم','الأخلاق','اللعب النظيف','الشرف','المروءة']::text[]);
+end if;
+insert into courses (slug,title,description,grade,level,teacher_id,is_free,status) values ('ism-al-faael','القواعد: اسم الفاعل','شرح مبسط بالسبورة لاسم الفاعل من الثلاثي وغير الثلاثي، وتدريب فوري.','الصف الثالث الإعدادي','أساسي',t,true,'published') on conflict (slug) do nothing returning id into c;
+if c is not null then
+insert into units (course_id,title,position,status) values (c,'المشتقات',1,'published') returning id into u;
+insert into lessons (course_id,unit_id,title,description,body,rule_text,duration_seconds,position,is_free_preview,status) values (c,u,'اسم الفاعل','اسم الفاعل من الثلاثي وغير الثلاثي.','اسم الفاعل اسم يدل على من قام بالفعل. يُصاغ من الفعل الثلاثي غالبًا على وزن «فاعِل»، ومن غير الثلاثي بإبدال حرف المضارعة ميمًا مضمومة وكسر ما قبل الآخر.','اسم الفاعل اسم يدل على من قام بالفعل.',213,1,true,'published') returning id into l;
+insert into quizzes (course_id,lesson_id,title,time_limit_minutes,max_attempts,review_allowed,status) values (c,l,'اختبار: اسم الفاعل',5,null,true,'published') returning id into z;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'mcq'::question_type,'اسم الفاعل من الفعل «زَرَعَ»','الثلاثي',1) returning id into x;
+insert into question_options (question_id,label,position) values (x,'مَزْرُوع',1) returning id into o;
+insert into question_options (question_id,label,position) values (x,'زَارِع',2) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into question_options (question_id,label,position) values (x,'مُزَارِع',3) returning id into o;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'mcq'::question_type,'اسم الفاعل من الفعل «بَاعَ»','الأجوف',2) returning id into x;
+insert into question_options (question_id,label,position) values (x,'بَايِع',1) returning id into o;
+insert into question_options (question_id,label,position) values (x,'بَائِع',2) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into question_options (question_id,label,position) values (x,'مُبِيع',3) returning id into o;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'mcq'::question_type,'اسم الفاعل من الفعل «اسْتَخْرَجَ»','غير الثلاثي',3) returning id into x;
+insert into question_options (question_id,label,position) values (x,'مُسْتَخْرَج',1) returning id into o;
+insert into question_options (question_id,label,position) values (x,'مُسْتَخْرِج',2) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into question_options (question_id,label,position) values (x,'مَسْتَخْرِج',3) returning id into o;
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'true_false'::question_type,'اسم الفاعل يدل على من وقع عليه الفعل.','التعريف',4) returning id into x;
+insert into question_options (question_id,label,position) values (x,'صح',1) returning id into o;
+insert into question_options (question_id,label,position) values (x,'خطأ',2) returning id into o;
+insert into question_keys (question_id,correct_option_id) values (x,o);
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'fill_blank'::question_type,'أكمل: اسم الفاعل من «فَتَحَ» هو ........','الثلاثي',5) returning id into x;
+insert into question_keys (question_id,accepted_answers,keywords) values (x,array['فاتح']::text[],'{}'::text[]);
+insert into questions (quiz_id,type,prompt,topic,position) values (z,'extract'::question_type,'استخرج اسم الفاعل من الجملة: «قرأ الطالبُ كتابًا مفيدًا».','الاستخراج',6) returning id into x;
+insert into question_keys (question_id,accepted_answers,keywords) values (x,array['الطالب','طالب']::text[],'{}'::text[]);
+end if;
+end $$;

@@ -1,0 +1,1 @@
+module.exports = { content: ['./src/**/*.{ts,tsx}'], theme: { extend: { colors: { navy: { DEFAULT: '#0f2347', 700: '#17306a', 50: '#eef2fa' }, gold: { DEFAULT: '#c9a24b', 600: '#a8832f', 50: '#fbf5e4' } }, fontFamily: { cairo: ['var(--font-cairo)', 'sans-serif'] } } }, plugins: [] };

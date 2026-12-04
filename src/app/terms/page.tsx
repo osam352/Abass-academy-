@@ -1,0 +1,1 @@
+export default function P() { return <div className="card space-y-2"><h1 className="text-2xl font-extrabold">الشروط والأحكام (نموذج أولي)</h1><p>الحساب شخصي ولا يجوز مشاركته. المحتوى للاستخدام التعليمي ولا يجوز إعادة نشره.</p><p className="text-sm text-navy/60">نص تمهيدي يحتاج مراجعة المعلم قبل الإطلاق.</p></div>; }
