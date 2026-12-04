@@ -1,0 +1,38 @@
+name: Unzip source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ABASS_ACADEMY_VERCEL_UPLOAD.zip
+      - .github/workflows/unzip-source.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unzip-source
+  cancel-in-progress: true
+
+jobs:
+  unzip:
+    if: ${{ !contains(github.event.head_commit.message || '', '[skip-unzip]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip the archive
+        run: |
+          unzip -o ABASS_ACADEMY_VERCEL_UPLOAD.zip -d .
+          ls -1
+      - name: Commit the source files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git commit -m "Add ABASS ACADEMY source from zip [skip-unzip]"
+          git push origin HEAD:main
