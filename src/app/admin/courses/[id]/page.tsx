@@ -1,10 +1,22 @@
 import Link from 'next/link';
+import { revalidatePath } from 'next/cache';
+import LessonVideoUploader from '@/components/lesson-video-uploader';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { Err, Field } from '@/components';
 import { done, str, num } from '@/lib/admin';
 
+async function saveLessonVideo(lessonId: string, path: string) {
+  'use server';
+  await requireStaff();
+  if (!/^[0-9a-f-]{36}\\/[a-zA-Z0-9-]+\\.(mp4|webm|mov)$/i.test(path)) return { error: 'مسار الفيديو غير صالح.' };
+  const { data, error } = await db().from('lessons').update({ video_path: path, video_url: null }).eq('id', lessonId).select('course_id').maybeSingle();
+  if (error || !data) return { error: error?.message || 'تعذّر حفظ الفيديو على الدرس.' };
+  revalidatePath(`/admin/courses/${data.course_id}`);
+  revalidatePath(`/dashboard/lessons/${lessonId}`);
+  return {};
+}
 const back = (fd: FormData) => `/admin/courses/${str(fd, 'course')}`;
 async function saveCourse(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), status: str(fd, 'status'), is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0 }).eq('id', str(fd, 'course')), back(fd)); }
 async function addUnit(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('units').insert({ course_id: str(fd, 'course'), title: str(fd, 'title'), position: num(fd, 'position') ?? 0, status: 'published' }), back(fd), 'تمت إضافة الوحدة'); }
@@ -37,7 +49,7 @@ export default async function Manage({ params, searchParams }: { params: { id: s
     <form action={addUnit} className="card flex gap-2">{hid}<input name="title" required placeholder="عنوان وحدة جديدة" className="input" /><input name="position" type="number" placeholder="الترتيب" className="input w-24" /><button className="btn">إضافة</button></form>
 
     <h2 className="text-xl font-extrabold">الدروس</h2>
-    <ul className="space-y-2">{(lessons.data ?? []).map((l: any) => <li key={l.id} className="card flex items-center justify-between"><Link href={`/dashboard/lessons/${l.id}`} className="underline">{l.title} ({l.status === 'published' ? 'منشور' : 'مسودة'})</Link>{rowAct('lessons', l)}</li>)}</ul>
+    <ul className="space-y-2">{(lessons.data ?? []).map((l: any) => <li key={l.id} className="card space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><Link href={`/dashboard/lessons/${l.id}`} className="underline">{l.title} ({l.status === 'published' ? 'منشور' : 'مسودة'})</Link>{rowAct('lessons', l)}</div><LessonVideoUploader lessonId={l.id} currentPath={l.video_path ?? null} savePath={saveLessonVideo} /></li>)}</ul>
     {(units.data ?? []).length > 0 ? <form action={addLesson} className="card grid gap-3 md:grid-cols-2">{hid}<h3 className="font-extrabold md:col-span-2">درس جديد</h3>
       <Field label="الوحدة"><select name="unit" className="input">{units.data!.map((u: any) => <option key={u.id} value={u.id}>{u.title}</option>)}</select></Field><Field label="العنوان"><input name="title" required className="input" /></Field>
       <Field label="وصف قصير"><input name="description" className="input" /></Field><Field label="رابط الفيديو (https)"><input name="video" type="url" pattern="https://.*" className="input" dir="ltr" /></Field>
