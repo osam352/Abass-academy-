@@ -25,8 +25,8 @@ function validBaseUrl(value: string) {
 }
 
 export async function POST(request: Request) {
+  const { profile } = await requireUser();
   try {
-    const { profile } = await requireUser();
     const body = await request.json().catch(() => null);
     const messages = Array.isArray(body?.messages)
       ? body.messages
