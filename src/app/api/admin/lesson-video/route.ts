@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
-import { requireStaff } from '@/lib/auth';
+import { session } from '@/lib/auth';
+import { isActive, isStaffProfile } from '@/lib/roles';
 import { db } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
@@ -15,7 +16,9 @@ const MIME_BY_EXT: Record<string, string> = {
 
 export async function POST(request: Request) {
   try {
-    await requireStaff();
+    const { user, profile } = await session();
+    if (!user || !profile || !isActive(profile)) return NextResponse.json({ error: 'سجّل الدخول بحساب نشط أولًا.' }, { status: 401 });
+    if (!isStaffProfile(profile)) return NextResponse.json({ error: 'ليس لديك صلاحية رفع الفيديوهات.' }, { status: 403 });
     const body = await request.json();
     const lessonId = String(body.lessonId || '');
     const action = String(body.action || '');
