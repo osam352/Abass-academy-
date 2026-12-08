@@ -40,12 +40,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    const baseUrl = process.env.LOCALAI_BASE_URL?.trim().replace(/\/+$/, '');
-    const model = process.env.LOCALAI_MODEL?.trim();
-    const apiKey = process.env.LOCALAI_API_KEY?.trim();
-    if (!baseUrl || !model || !apiKey || !validBaseUrl(baseUrl)) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+    if (!apiKey || !/^[a-zA-Z0-9._-]+$/.test(model)) {
       return NextResponse.json({
-        error: 'واجهة المساعد جاهزة، لكن محرك الذكاء الاصطناعي لم يُوصَل بعد. يلزم ضبط LOCALAI_BASE_URL وLOCALAI_MODEL وLOCALAI_API_KEY في إعدادات الخادم.'
+        error: 'المساعد جاهز، ويتبقى ربط مفتاح Gemini API في إعدادات Vercel باسم GEMINI_API_KEY.'
       }, { status: 503 });
     }
 
@@ -74,29 +73,34 @@ export async function POST(request: Request) {
       }
     }
 
-    const upstream = await fetch(`${baseUrl}/v1/chat/completions`, {
+    const contents = messages.map((message: ChatMessage) => ({
+      role: message.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: message.content }]
+    }));
+    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
+        'x-goog-api-key': apiKey
       },
       body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: `${SYSTEM_PROMPT}\n\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح لهذا الطالب:\n${lessonContext}` },
-          ...messages
-        ],
-        temperature: 0.35,
-        max_tokens: 900
+        systemInstruction: {
+          parts: [{ text: `${SYSTEM_PROMPT}\n\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح لهذا الطالب:\n${lessonContext}` }]
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.35,
+          maxOutputTokens: 900
+        }
       }),
       signal: AbortSignal.timeout(45000)
     });
 
     if (!upstream.ok) {
-      return NextResponse.json({ error: 'تعذر الاتصال بمحرك المساعد الآن. حاول مرة أخرى بعد قليل.' }, { status: 502 });
+      return NextResponse.json({ error: 'تعذر الاتصال بمحرك Gemini الآن. تحقق من المفتاح أو حاول مرة أخرى.' }, { status: 502 });
     }
     const result = await upstream.json();
-    const answer = result?.choices?.[0]?.message?.content;
+    const answer = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? '').join('');
     if (typeof answer !== 'string' || !answer.trim()) {
       return NextResponse.json({ error: 'وصل رد غير مكتمل من محرك المساعد. أعد المحاولة.' }, { status: 502 });
     }
