@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
+import { LessonSectionsDisplay } from '@/components/lesson-content';
 
 async function complete(fd: FormData) {
   'use server';
@@ -20,10 +21,17 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   let video: string | null = l.video_url;
   if (!video && l.video_path) video = (await s.storage.from('lesson-media').createSignedUrl(l.video_path, 3600)).data?.signedUrl ?? null;
   const { data: quizzes } = await s.from('quizzes').select('id,title').eq('lesson_id', l.id);
-  return (<div className="space-y-4"><h1 className="text-3xl font-extrabold">{l.title}</h1><p className="text-navy/70">{l.description}</p>
-    {video ? <video src={video} controls className="w-full rounded-2xl bg-black" /> : <div className="card">لا يوجد فيديو لهذا الدرس بعد.</div>}
-    <div className="card whitespace-pre-line">{l.body}</div>
+  const hasStructuredSections = Array.isArray(l.content_sections) && l.content_sections.some(
+    (section: any) => section && typeof section.title === 'string' && section.title.trim() && typeof section.content === 'string' && section.content.trim()
+  );
+  return (<div className="space-y-4">
+    <div className="space-y-2"><h1 className="text-3xl font-extrabold">{l.title}</h1><p className="text-navy/70">{l.description}</p></div>
+    {video ? <video src={video} controls playsInline preload="metadata" className="w-full rounded-2xl bg-black" /> : <div className="card">لا يوجد فيديو لهذا الدرس بعد.</div>}
+    {hasStructuredSections
+      ? <LessonSectionsDisplay sections={l.content_sections} />
+      : <div className="card whitespace-pre-line leading-8">{l.body || 'سيتم إضافة شرح الدرس قريبًا.'}</div>}
     {l.rule_text && <div className="card border-gold bg-gold-50"><b>القاعدة:</b> {l.rule_text}</div>}
     {p?.completed || searchParams.done ? <div className="rounded-xl bg-green-50 p-3 text-green-800">تم إكمال الدرس ✓</div> : <form action={complete}><input type="hidden" name="id" value={l.id} /><button className="btn-gold">أكملت الدرس</button></form>}
-    {(quizzes ?? []).map((q: any) => <Link key={q.id} href={`/dashboard/quizzes/${q.id}`} className="btn block text-center">اختبار: {q.title}</Link>)}</div>);
+    {(quizzes ?? []).map((q: any) => <Link key={q.id} href={`/dashboard/quizzes/${q.id}`} className="btn block text-center">اختبار: {q.title}</Link>)}
+  </div>);
 }
