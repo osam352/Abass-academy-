@@ -50,7 +50,7 @@ export function LessonSectionsEditor({ initialSections }: { initialSections?: un
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" dir="rtl">
       <input type="hidden" name="content_sections" value={JSON.stringify(sections)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -60,7 +60,7 @@ export function LessonSectionsEditor({ initialSections }: { initialSections?: un
         <button type="button" onClick={addSection} className="btn-ghost">+ إضافة جزء</button>
       </div>
       {sections.map((section, index) => (
-        <section key={section.id} className="rounded-xl border border-navy/10 bg-navy-50/50 p-3 space-y-2">
+        <section key={section.id} className="space-y-2 rounded-xl border border-navy/10 bg-navy-50/50 p-3">
           <div className="flex items-center gap-2">
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">{index + 1}</span>
             <input
@@ -93,11 +93,33 @@ export function LessonSectionsDisplay({ sections }: { sections?: unknown }) {
   if (!items.length) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" dir="rtl">
+      <nav aria-label="محتويات الدرس" className="card space-y-3">
+        <h2 className="font-extrabold text-navy">محتويات الدرس</h2>
+        <ol className="grid gap-2 sm:grid-cols-2">
+          {items.map((section, index) => (
+            <li key={section.id || index}>
+              <a
+                href={`#lesson-section-${index + 1}`}
+                className="block rounded-lg border border-navy/10 bg-white px-3 py-2 text-sm font-semibold text-navy transition hover:border-gold hover:bg-gold-50 focus:outline-none focus:ring-2 focus:ring-gold"
+              >
+                <span className="ml-2 text-gold">{index + 1}.</span>{section.title}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
       {items.map((section, index) => (
-        <section key={section.id || index} className="card">
-          <h2 className="mb-3 text-xl font-extrabold text-navy">{section.title}</h2>
-          <div className="whitespace-pre-line leading-8 text-navy/90">{section.content}</div>
+        <section
+          id={`lesson-section-${index + 1}`}
+          key={section.id || index}
+          className="card scroll-mt-4 border-r-4 border-r-gold"
+        >
+          <div className="mb-3 flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-extrabold text-white">{index + 1}</span>
+            <h2 className="text-lg font-extrabold leading-7 text-navy">{section.title}</h2>
+          </div>
+          <div className="whitespace-pre-line text-[15px] leading-8 text-navy/90">{section.content}</div>
         </section>
       ))}
     </div>
