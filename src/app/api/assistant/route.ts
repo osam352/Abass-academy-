@@ -35,9 +35,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    // Vercel injects this short-lived token into deployed functions.
+    // Vercel injects the short-lived OIDC token as a request header in deployed functions.
+    // Keep the environment-variable fallback for local development only.
     // No provider API key is stored in the repository or exposed to the browser.
-    const oidcToken = process.env.VERCEL_OIDC_TOKEN?.trim();
+    const oidcToken = request.headers.get('x-vercel-oidc-token')?.trim()
+      || process.env.VERCEL_OIDC_TOKEN?.trim();
     if (!oidcToken) {
       return NextResponse.json({
         error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية. يرجى مراجعة إعدادات ربط Vercel AI Gateway.'
