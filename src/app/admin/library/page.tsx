@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
@@ -32,11 +33,16 @@ export const dynamic = 'force-dynamic';
 export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
   await requireStaff();
   const { data } = await db().from('resources').select('*').order('created_at', { ascending: false });
-  return (<div className="space-y-4"><h1 className="text-2xl font-extrabold">المكتبة</h1><Err sp={searchParams} />
-    {(data ?? []).map((r: any) => <div key={r.id} className="card flex justify-between"><span><b>{r.title}</b> · {RKIND[r.kind]} · {r.status === 'published' ? 'منشور' : 'مسودة'}</span>
-      <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form></div>)}
-    <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">ملف جديد</h2>
+  const items = data ?? [];
+  return (<div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">المكتبة التعليمية</h1><span className="rounded-full bg-slate-100 px-3 py-1 text-sm">عدد الملفات: {items.length}</span></div><Err sp={searchParams} />
+    <div className="card space-y-2">
+      <p>المكتبة مخصصة للملخصات وملفات PDF وأوراق العمل. أمّا فيديوهات الشرح فتُرفع من داخل إدارة الكورس بجوار الدرس المطلوب.</p>
+      <Link href="/admin/courses" className="btn inline-flex">إدارة الكورسات ورفع فيديوهات الدروس</Link>
+    </div>
+    {items.length ? items.map((r: any) => <div key={r.id} className="card flex flex-wrap justify-between gap-3"><span><b>{r.title}</b> · {RKIND[r.kind]} · {r.status === 'published' ? 'منشور' : 'مسودة'}</span>
+      <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form></div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
+    <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
       <Field label="العنوان"><input name="title" required className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
       <Field label="الوصف"><input name="description" className="input" /></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
-      <div className="md:col-span-2"><Field label="الملف (حتى 20 ميجا)"><input name="file" type="file" className="input" /></Field></div><button className="btn md:col-span-2">رفع</button></form></div>);
+      <div className="md:col-span-2"><Field label="الملف (حتى 20 ميجا)"><input name="file" type="file" className="input" /></Field></div><button className="btn md:col-span-2">إضافة إلى المكتبة</button></form></div>);
 }
