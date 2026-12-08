@@ -7,6 +7,9 @@ export const dynamic = 'force-dynamic';
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
+// Verified against Vercel AI Gateway's live model catalog.
+const MODEL = 'google/gemini-3-flash';
+
 const SYSTEM_PROMPT = `أنت «مساعد عباس أكاديمي»، مساعد تعليمي متخصص في اللغة العربية للمرحلة الإعدادية في مصر.
 - أجب بالعربية الواضحة المناسبة للطلاب، واشرح خطوة خطوة مع أمثلة قصيرة.
 - اعتمد أولاً على سياق الدروس المرفق. لا تخترع معلومة وتنسبها إلى درس غير موجود.
@@ -15,17 +18,9 @@ const SYSTEM_PROMPT = `أنت «مساعد عباس أكاديمي»، مساع�
 - عند شرح النحو: اذكر القاعدة، ثم مثالاً، ثم تطبيقاً صغيراً للطالب.
 - لا تعطِ إجابة مقتضبة إذا كان الطالب يطلب شرحاً؛ ولا تخرج عن موضوع اللغة العربية والتعليم.`;
 
-function validBaseUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return (url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
   const { profile } = await requireUser();
+
   try {
     const body = await request.json().catch(() => null);
     const messages = Array.isArray(body?.messages)
@@ -40,26 +35,29 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
-    if (!apiKey || !/^[a-zA-Z0-9._-]+$/.test(model)) {
+    // Vercel injects this short-lived token into deployed functions.
+    // No provider API key is stored in the repository or exposed to the browser.
+    const oidcToken = process.env.VERCEL_OIDC_TOKEN?.trim();
+    if (!oidcToken) {
       return NextResponse.json({
-        error: 'المساعد جاهز، ويتبقى ربط مفتاح Gemini API في إعدادات Vercel باسم GEMINI_API_KEY.'
+        error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية. يرجى مراجعة إعدادات ربط Vercel AI Gateway.'
       }, { status: 503 });
     }
 
     const supabase = db();
     const grade = typeof profile?.grade === 'string' ? profile.grade : '';
     let lessonContext = 'لا توجد دروس منشورة متاحة لهذا الصف حتى الآن.';
+
     if (grade) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('lessons')
         .select('title, description, body, rule_text, courses!inner(title, grade, status)')
         .eq('status', 'published')
         .eq('courses.status', 'published')
         .eq('courses.grade', grade)
         .limit(8);
-      if (data?.length) {
+
+      if (!error && data?.length) {
         lessonContext = data.map((lesson: any) => {
           const course = Array.isArray(lesson.courses) ? lesson.courses[0] : lesson.courses;
           return [
@@ -73,37 +71,52 @@ export async function POST(request: Request) {
       }
     }
 
-    const contents = messages.map((message: ChatMessage) => ({
-      role: message.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: message.content }]
-    }));
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const gatewayMessages = [
+      {
+        role: 'system',
+        content: `${SYSTEM_PROMPT}\n\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح لهذا الطالب:\n${lessonContext}`
+      },
+      ...messages.map((message: ChatMessage) => ({
+        role: message.role,
+        content: message.content
+      }))
+    ];
+
+    const upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
+        Authorization: `Bearer ${oidcToken}`
       },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: `${SYSTEM_PROMPT}\n\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح لهذا الطالب:\n${lessonContext}` }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 900
-        }
+        model: MODEL,
+        messages: gatewayMessages,
+        temperature: 0.35,
+        max_tokens: 900
       }),
       signal: AbortSignal.timeout(45000)
     });
 
     if (!upstream.ok) {
-      return NextResponse.json({ error: 'تعذر الاتصال بمحرك Gemini الآن. تحقق من المفتاح أو حاول مرة أخرى.' }, { status: 502 });
+      // Keep credentials and provider internals out of the response shown to students.
+      if (upstream.status === 401 || upstream.status === 403) {
+        return NextResponse.json({ error: 'تعذر التحقق من خدمة المساعد. راجع ربط Vercel AI Gateway.' }, { status: 503 });
+      }
+      if (upstream.status === 402) {
+        return NextResponse.json({ error: 'خدمة المساعد تحتاج إلى تفعيل الرصيد أو إعدادات الفوترة في AI Gateway.' }, { status: 503 });
+      }
+      if (upstream.status === 429) {
+        return NextResponse.json({ error: 'طلبات المساعد كثيرة حالياً. انتظر قليلاً ثم أعد المحاولة.' }, { status: 429 });
+      }
+      return NextResponse.json({ error: 'تعذر الاتصال بمحرك المساعد الآن. حاول مرة أخرى بعد قليل.' }, { status: 502 });
     }
+
     const result = await upstream.json();
-    const answer = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? '').join('');
+    const answer = result?.choices?.[0]?.message?.content;
     if (typeof answer !== 'string' || !answer.trim()) {
       return NextResponse.json({ error: 'وصل رد غير مكتمل من محرك المساعد. أعد المحاولة.' }, { status: 502 });
     }
+
     return NextResponse.json({ answer: answer.trim() });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
