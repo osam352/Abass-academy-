@@ -10,7 +10,7 @@ import { done, str, num } from '@/lib/admin';
 async function saveLessonVideo(lessonId: string, path: string) {
   'use server';
   await requireStaff();
-  if (!/^[0-9a-f-]{36}\\/[a-zA-Z0-9-]+\\.(mp4|webm|mov)$/i.test(path)) return { error: 'مسار الفيديو غير صالح.' };
+  if (!path.startsWith(`${lessonId}/`) || !/^[0-9a-f-]{36}\/[a-zA-Z0-9-]+\.(mp4|webm|mov)$/i.test(path)) return { error: 'مسار الفيديو غير صالح.' };
   const { data, error } = await db().from('lessons').update({ video_path: path, video_url: null }).eq('id', lessonId).select('course_id').maybeSingle();
   if (error || !data) return { error: error?.message || 'تعذّر حفظ الفيديو على الدرس.' };
   revalidatePath(`/admin/courses/${data.course_id}`);
