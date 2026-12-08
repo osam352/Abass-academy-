@@ -6,3 +6,15 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .btn-ghost { @apply inline-flex items-center justify-center rounded-xl border border-navy/20 px-4 py-2 font-semibold hover:bg-navy/5; }
 .input { @apply w-full rounded-xl border border-navy/20 bg-white px-3 py-2 outline-none focus:border-gold; }
 .label { @apply mb-1 block text-sm font-bold; }
+
+.lesson-page { color: #172033; }
+.lesson-hero { position:relative; overflow:hidden; border:1px solid #f4d28b; border-radius:1.5rem; padding:1.5rem; background:linear-gradient(135deg,#fff9e9,#fff 65%,#eff8ff); }
+.lesson-hero-art { display:flex; align-items:center; justify-content:flex-start; gap:1.25rem; margin-top:1rem; color:#d49a27; font-size:1.35rem; }
+.lesson-hero-art span:nth-child(2) { display:grid; place-items:center; width:3.5rem; height:3.5rem; border-radius:1.2rem; background:#fff; box-shadow:0 5px 18px #1e293b12; font-size:1.8rem; }
+.lesson-video,.lesson-section,.lesson-rule { border-radius:1.35rem; padding:1.15rem; box-shadow:0 4px 16px #1e293b0a; }
+.lesson-video { border:1px solid #e2e8f0; background:white; }
+.lesson-section { border-width:1px; }
+.lesson-rule { border:1px solid #f2cf75; background:linear-gradient(120deg,#fff6d9,#fffdf6); }
+.lesson-illustration { display:flex; align-items:center; justify-content:space-between; gap:1rem; border:1px solid #f3d48d; border-radius:1.4rem; padding:1rem 1.2rem; background:linear-gradient(110deg,#fff5d6,#fffdf5); }
+.lesson-medal { display:grid; place-items:center; flex:none; width:3.5rem; height:3.5rem; border-radius:50%; background:#ffedb5; font-size:2rem; }
+@media (max-width:640px) { .lesson-hero { padding:1.15rem; } .lesson-section { padding:1rem; } .lesson-illustration { align-items:flex-start; } }
