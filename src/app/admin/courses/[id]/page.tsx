@@ -4,6 +4,7 @@ import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { Err, Field } from '@/components';
 import { done, str, num } from '@/lib/admin';
+import VideoUploader from './video-uploader';
 
 const back = (fd: FormData) => `/admin/courses/${str(fd, 'course')}`;
 async function saveCourse(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), status: str(fd, 'status'), is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0 }).eq('id', str(fd, 'course')), back(fd)); }
@@ -37,7 +38,7 @@ export default async function Manage({ params, searchParams }: { params: { id: s
     <form action={addUnit} className="card flex gap-2">{hid}<input name="title" required placeholder="عنوان وحدة جديدة" className="input" /><input name="position" type="number" placeholder="الترتيب" className="input w-24" /><button className="btn">إضافة</button></form>
 
     <h2 className="text-xl font-extrabold">الدروس</h2>
-    <ul className="space-y-2">{(lessons.data ?? []).map((l: any) => <li key={l.id} className="card flex items-center justify-between"><Link href={`/dashboard/lessons/${l.id}`} className="underline">{l.title} ({l.status === 'published' ? 'منشور' : 'مسودة'})</Link>{rowAct('lessons', l)}</li>)}</ul>
+    <ul className="space-y-2">{(lessons.data ?? []).map((l: any) => <li key={l.id} className="card flex flex-wrap items-center justify-between gap-3"><div className="space-y-2"><Link href={`/dashboard/lessons/${l.id}`} className="underline">{l.title} ({l.status === 'published' ? 'منشور' : 'مسودة'})</Link><VideoUploader lessonId={l.id} hasVideo={Boolean(l.video_path || l.video_url)} /></div>{rowAct('lessons', l)}</li>)}</ul>
     {(units.data ?? []).length > 0 ? <form action={addLesson} className="card grid gap-3 md:grid-cols-2">{hid}<h3 className="font-extrabold md:col-span-2">درس جديد</h3>
       <Field label="الوحدة"><select name="unit" className="input">{units.data!.map((u: any) => <option key={u.id} value={u.id}>{u.title}</option>)}</select></Field><Field label="العنوان"><input name="title" required className="input" /></Field>
       <Field label="وصف قصير"><input name="description" className="input" /></Field><Field label="رابط الفيديو (https)"><input name="video" type="url" pattern="https://.*" className="input" dir="ltr" /></Field>
