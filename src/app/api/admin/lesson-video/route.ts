@@ -1,0 +1,62 @@
+import { NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
+import { requireStaff } from '@/lib/auth';
+import { db } from '@/lib/supabase';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const MAX_BYTES = 100 * 1024 * 1024;
+const MIME_BY_EXT: Record<string, string> = {
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+};
+
+export async function POST(request: Request) {
+  try {
+    await requireStaff();
+    const body = await request.json();
+    const lessonId = String(body.lessonId || '');
+    const action = String(body.action || '');
+    if (!lessonId) return NextResponse.json({ error: 'معرّف الدرس غير صحيح.' }, { status: 400 });
+
+    const s = db();
+    const { data: lesson, error: lessonError } = await s
+      .from('lessons').select('id, course_id').eq('id', lessonId).maybeSingle();
+    if (lessonError || !lesson) return NextResponse.json({ error: 'لم يتم العثور على الدرس.' }, { status: 404 });
+
+    if (action === 'sign') {
+      const fileName = String(body.fileName || '');
+      const size = Number(body.size);
+      const ext = fileName.split('.').pop()?.toLowerCase() || '';
+      const expectedMime = MIME_BY_EXT[ext];
+      if (!expectedMime || String(body.contentType || '') !== expectedMime) {
+        return NextResponse.json({ error: 'الصيغ المسموح بها: MP4 وWebM وMOV.' }, { status: 400 });
+      }
+      if (!Number.isFinite(size) || size <= 0 || size > MAX_BYTES) {
+        return NextResponse.json({ error: 'حجم الفيديو يجب ألا يتجاوز 100 ميجابايت.' }, { status: 400 });
+      }
+      const path = `${lessonId}/${randomUUID()}.${ext}`;
+      const { data, error } = await s.storage.from('lesson-media').createSignedUploadUrl(path);
+      if (error || !data) return NextResponse.json({ error: error?.message || 'تعذّر تجهيز رفع الفيديو.' }, { status: 500 });
+      return NextResponse.json({ path: data.path, token: data.token });
+    }
+
+    if (action === 'finish') {
+      const path = String(body.path || '');
+      if (!path.startsWith(`${lessonId}/`) || path.includes('..')) {
+        return NextResponse.json({ error: 'مسار الفيديو غير صالح.' }, { status: 400 });
+      }
+      const { error } = await s.from('lessons')
+        .update({ video_path: path, video_url: null })
+        .eq('id', lessonId);
+      if (error) return NextResponse.json({ error: 'تم رفع الملف لكن تعذّر ربطه بالدرس: ' + error.message }, { status: 500 });
+      return NextResponse.json({ ok: true });
+    }
+
+    return NextResponse.json({ error: 'طلب غير معروف.' }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'حدث خطأ غير متوقع.' }, { status: 500 });
+  }
+}
