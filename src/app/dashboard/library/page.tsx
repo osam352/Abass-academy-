@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
 import { Empty } from '@/components';
@@ -53,7 +54,11 @@ export default async function Lib() {
                 <h2 className="font-extrabold">{r.title}</h2>
                 {r.description ? <p className="text-sm leading-6 text-navy/70">{r.description}</p> : null}
               </div>
-              {r.url ? (
+              {r.file_path?.toLowerCase().endsWith('.md') ? (
+                <Link href={`/dashboard/library/${r.id}`} className="btn w-full text-center">
+                  عرض الورقة وطباعتها
+                </Link>
+              ) : r.url ? (
                 <a href={r.url} className="btn w-full text-center" target="_blank" rel="noopener noreferrer">
                   فتح / تحميل الملف
                 </a>
