@@ -7,6 +7,19 @@ export function normAr(t: string | null | undefined): string {
 }
 /** Client-side helper for UX only (never used for grading; grading is in the database). */
 export const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
-export const GRADES = ['الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي'] as const;
+
+/** All supported school grades in the Egyptian general-education sequence. */
+export const GRADES = [
+  'الصف الأول الابتدائي',
+  'الصف الثاني الابتدائي',
+  'الصف الثالث الابتدائي',
+  'الصف الرابع الابتدائي',
+  'الصف الخامس الابتدائي',
+  'الصف السادس الابتدائي',
+  'الصف الأول الإعدادي',
+  'الصف الثاني الإعدادي',
+  'الصف الثالث الإعدادي',
+] as const;
+
 export const QTYPES: Record<string, string> = { mcq: 'اختيار من متعدد', true_false: 'صح وخطأ', short_answer: 'إجابة قصيرة', fill_blank: 'أكمل', extract: 'استخرج', parse: 'أعرب' };
 export const RKIND: Record<string, string> = { note: 'مذكرة', summary: 'ملخص', worksheet: 'ورقة عمل', exam: 'امتحان', mindmap: 'خريطة ذهنية', pdf: 'ملف PDF', revision: 'مراجعة' };
