@@ -14,7 +14,10 @@ async function saveQuestion(fd: FormData) {
   const id = str(fd, 'question');
   const quiz = str(fd, 'quiz');
   const { data: questionRecord } = await s.from('questions').select('type').eq('id', id).eq('quiz_id', quiz).maybeSingle();
-  if (!questionRecord) await done(Promise.resolve({ error: { message: 'السؤال غير موجود داخل هذا الاختبار.' } }), '/admin/quizzes/' + quiz);
+  if (!questionRecord) {
+    await done(Promise.resolve({ error: { message: 'السؤال غير موجود داخل هذا الاختبار.' } }), '/admin/quizzes/' + quiz);
+    return;
+  }
   const type = questionRecord.type;
   const accepted = splitLines(str(fd, 'answers'));
   const newOptions = splitLines(str(fd, 'new_options'));
@@ -34,7 +37,10 @@ async function saveQuestion(fd: FormData) {
       const optionId = name.slice('option_'.length);
       const label = String(value).trim();
       const { data: existingOption } = await s.from('question_options').select('label').eq('id', optionId).eq('question_id', id).maybeSingle();
-      if (!existingOption) await done(Promise.resolve({ error: { message: 'أحد الاختيارات لم يعد موجودًا.' } }), '/admin/questions/' + id);
+      if (!existingOption) {
+        await done(Promise.resolve({ error: { message: 'أحد الاختيارات لم يعد موجودًا.' } }), '/admin/questions/' + id);
+        return;
+      }
       const original = existingOption.label;
       if (!label) await done(Promise.resolve({ error: { message: 'لا تترك نص أي اختيار فارغًا.' } }), '/admin/questions/' + id);
       if (label !== original) {
