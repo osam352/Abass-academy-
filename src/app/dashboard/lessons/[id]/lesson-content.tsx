@@ -28,7 +28,7 @@ function IsmFaelDiagram() {
   </section>;
 }
 export function LessonContent({ body, title }: { body: string; title: string }) {
-  const lines = body.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+  const lines = body.split(/\r?\n|\\n/).map(x => x.trim()).filter(Boolean);
   const groups: { heading: string; lines: string[] }[] = [];
   for (const line of lines) {
     if (isHeading(line) || groups.length === 0) groups.push({ heading: isHeading(line) ? line.replace(/:$/, '') : 'محتوى الدرس', lines: isHeading(line) ? [] : [line] });
@@ -45,7 +45,7 @@ export function LessonContent({ body, title }: { body: string; title: string }) 
     {groups.map((group, i) => <section key={i} className={`lesson-section border ${sectionStyles[i % sectionStyles.length]}`}>
       <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold text-slate-900"><span>{headingIcons[i % headingIcons.length]}</span>{group.heading}</h2>
       <div className="space-y-2 leading-8 text-slate-800">
-        {group.lines.map((line, j) => /^[-•✓✔]/.test(line) ? <div key={j} className="flex gap-2 rounded-xl bg-white/75 px-3 py-2"><span className="font-black text-emerald-700">✓</span><span>{line.replace(/^[-•✓✔]\\s*/, '')}</span></div> : <p key={j}>{line}</p>)}
+        {group.lines.map((line, j) => /^[-•✓✔]/.test(line) ? <div key={j} className="flex gap-2 rounded-xl bg-white/75 px-3 py-2"><span className="font-black text-emerald-700">✓</span><span>{line.replace(/^[-•✓✔]\s*/, '')}</span></div> : <p key={j}>{line}</p>)}
       </div>
     </section>)}
     {!body.trim() && <div className="lesson-section">سيتم إضافة محتوى هذا الدرس قريبًا.</div>}
