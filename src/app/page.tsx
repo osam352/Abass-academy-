@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { db, hasEnv } from '@/lib/supabase';
 import { Setup, Empty, CourseCard } from '@/components';
+import { GRADES } from '@/lib/ar';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +52,22 @@ export default async function Home() {
             <div><h2 className="font-extrabold">{item.title}</h2><p className="mt-1 text-sm leading-6 text-navy/65">{item.text}</p></div>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="grades-heading">
+        <div className="mb-5">
+          <p className="text-sm font-bold text-gold-700">اختر مرحلتك الدراسية</p>
+          <h2 id="grades-heading" className="mt-1 text-2xl font-black text-navy sm:text-3xl">الصفوف الدراسية</h2>
+          <p className="mt-2 text-sm leading-6 text-navy/65">تصفح دروس اللغة العربية حسب صفك الدراسي.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {GRADES.map((grade, index) => (
+            <Link key={grade} href={`/courses?grade=${encodeURIComponent(grade)}`} className="card group flex min-h-24 items-center gap-3 border border-navy/10 transition hover:-translate-y-1 hover:border-gold hover:shadow-md">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 font-black text-navy group-hover:bg-gold/30">{index + 1}</span>
+              <span className="text-sm font-extrabold leading-6 text-navy">{grade}</span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section>
