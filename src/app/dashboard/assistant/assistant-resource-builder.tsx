@@ -11,6 +11,7 @@ export default function AssistantResourceBuilder() {
   const [count, setCount] = useState(10);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [resourceId, setResourceId] = useState('');
   const [error, setError] = useState('');
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -26,7 +27,8 @@ export default function AssistantResourceBuilder() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || 'تعذر إنشاء الملف.');
-      setMessage(`تم إنشاء "${data.title}" وحفظه في مكتبة عباس أكاديمي ونشره للطلاب في ${data.grade}.`);
+      setMessage(`تم إنشاء "${data.title}". نُشرت نسخة الطالب للصف ${data.grade}، وحُفظ نموذج الإجابة في المكتبة كنسخة خاصة بالمعلم.`);
+      setResourceId(String(data.id || ''));
       setTitle('');
       setTopic('');
     } catch (e) {
@@ -79,7 +81,7 @@ export default function AssistantResourceBuilder() {
         </div>
       </form>
 
-      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-900">{message}<div className="mt-2"><a href="/dashboard/library" className="font-bold underline">فتح المكتبة التعليمية</a></div></div>}
+      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-900">{message}<div className="mt-3 flex flex-wrap gap-3"><a href={resourceId ? `/dashboard/library/${resourceId}` : '/dashboard/library'} className="font-bold underline">عرض الورقة وطباعتها</a><a href="/admin/library" className="font-bold underline">فتح مكتبة المعلم ونموذج الإجابة</a></div></div>}
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{error}</div>}
       <p className="text-xs leading-6 text-slate-500">يُنشأ الملف بصيغة Markdown، ويتضمن نموذج الإجابة في قسم مستقل. راجع المحتوى قبل استخدامه في التقييم الرسمي.</p>
     </section>
