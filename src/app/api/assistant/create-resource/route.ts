@@ -77,7 +77,7 @@ export async function POST(request: Request) {
       grade,
       subject: 'اللغة العربية',
       file_path: path,
-      status: 'draft',
+      status: 'published',
       uploaded_by: user.id
     }).select('id').single();
 
