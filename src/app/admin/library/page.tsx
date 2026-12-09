@@ -23,9 +23,17 @@ async function del(fd: FormData) {
   'use server';
   await requireStaff();
   const s = db();
+  const id = str(fd, 'id');
   const path = str(fd, 'path');
-  if (path) await s.storage.from('resources').remove([path]);
-  await done(s.from('resources').delete().eq('id', str(fd, 'id')), '/admin/library', 'تم الحذف');
+  if (!id) redirect('/admin/library?error=' + encodeURIComponent('تعذر الحذف: رقم الملف غير موجود'));
+  const { data: removed, error } = await s.from('resources').delete().eq('id', id).select('id').maybeSingle();
+  if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر حذف سجل الملف: ' + error.message));
+  if (!removed) redirect('/admin/library?error=' + encodeURIComponent('لم يتم حذف الملف. تحقق من صلاحية حساب الإدارة ثم أعد المحاولة.'));
+  if (path) {
+    const { error: storageError } = await s.storage.from('resources').remove([path]);
+    if (storageError) redirect('/admin/library?error=' + encodeURIComponent('تم حذف السجل، لكن تعذر حذف نسخة الملف من التخزين: ' + storageError.message));
+  }
+  redirect('/admin/library?ok=' + encodeURIComponent('تم حذف الملف بنجاح'));
 }
 export const dynamic = 'force-dynamic';
 export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
