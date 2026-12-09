@@ -14,12 +14,12 @@ async function saveQuestion(fd: FormData) {
   const id = str(fd, 'question');
   const quiz = str(fd, 'quiz');
   const type = str(fd, 'type');
-  const options = splitLines(str(fd, 'options'));
   const accepted = splitLines(str(fd, 'answers'));
   const keywords = splitLines(str(fd, 'keywords'));
   const needsOptions = type === 'mcq' || type === 'true_false' || type === 'parse';
   const correct = str(fd, 'correct');
-  if (needsOptions && (!correct || !options.includes(correct))) {
+  const { data: selectedOption } = needsOptions ? await s.from('question_options').select('id').eq('id', correct).eq('question_id', id).maybeSingle() : { data: null };
+  if (needsOptions && !selectedOption) {
     await done(Promise.resolve({ error: { message: 'اختر إجابة صحيحة من الخيارات الموجودة.' } }), '/admin/questions/' + id);
   }
   if (!needsOptions && accepted.length === 0 && keywords.length === 0) {
