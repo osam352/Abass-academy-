@@ -59,7 +59,7 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
         <p className="text-xs text-slate-500">{r.file_path ? (r.file_path.toLowerCase().endsWith('.pdf') ? 'ملف PDF مرفق' : 'ملف مرفق') : 'لا يوجد ملف مرفق'}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {r.fileUrl ? <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح الملف</a> : r.file_path ? <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span> : null}
+        {r.file_path?.toLowerCase().endsWith('.md') ? <Link href={`/dashboard/library/${r.id}`} className="btn">معاينة / طباعة</Link> : r.fileUrl ? <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح الملف</a> : r.file_path ? <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span> : null}
         <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
       </div>
     </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
