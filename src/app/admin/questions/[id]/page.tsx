@@ -13,7 +13,9 @@ async function saveQuestion(fd: FormData) {
   const s = db();
   const id = str(fd, 'question');
   const quiz = str(fd, 'quiz');
-  const type = str(fd, 'type');
+  const { data: questionRecord } = await s.from('questions').select('type').eq('id', id).eq('quiz_id', quiz).maybeSingle();
+  if (!questionRecord) await done(Promise.resolve({ error: { message: 'السؤال غير موجود داخل هذا الاختبار.' } }), '/admin/quizzes/' + quiz);
+  const type = questionRecord.type;
   const accepted = splitLines(str(fd, 'answers'));
   const newOptions = splitLines(str(fd, 'new_options'));
   const keywords = splitLines(str(fd, 'keywords'));
