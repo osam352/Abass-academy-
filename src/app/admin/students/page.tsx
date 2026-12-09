@@ -17,7 +17,7 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
   const { data } = await db().from('profiles').select('*').order('created_at', { ascending: false });
   return (<div className="space-y-3"><h1 className="text-2xl font-extrabold">المستخدمون ({(data ?? []).length})</h1><Err sp={searchParams} />
     {(data ?? []).map((p: any) => <form key={p.id} action={upd} className="card flex flex-wrap items-center gap-3"><input type="hidden" name="id" value={p.id} />
-      <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span><span className="text-sm">{fmt(p.created_at)}</span><Field label="الصف"><select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field><span className="flex-1" />
+      <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span><span className="text-sm">{fmt(p.created_at)}</span><label className="flex items-center gap-2">الصف<select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label><span className="flex-1" />
       <select name="role" defaultValue={p.role} className="input w-32"><option value="student">طالب</option><option value="teacher">معلم</option><option value="admin">مدير</option></select>
       <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button></form>)}</div>);
 }
