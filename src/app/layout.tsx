@@ -8,7 +8,7 @@ import { navFor } from '@/lib/roles';
 
 const cairo = localFont({ src: './Cairo.ttf', variable: '--font-cairo', display: 'swap' });
 export const viewport = { themeColor: '#0f2347' };
-export const metadata: Metadata = { manifest: '/manifest.webmanifest', icons: { icon: '/icon-192.png', apple: '/icon-192.png' }, title: 'عباس أكاديمي', description: 'التعلم الذي يصنع التفوق: اللغة العربية للمرحلة الإعدادية' };
+export const metadata: Metadata = { manifest: '/manifest.webmanifest', icons: { icon: '/brand-logo.jpg', apple: '/brand-logo.jpg' }, title: 'ABASS ACADEMY | عباس أكاديمي', description: 'الأستاذ أسامة عباس — معلم خبير لغة عربية. التعلم الذي يصنع التفوق.' };
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,7 @@ export default async function Root({ children }: { children: React.ReactNode }) 
       <body><SwRegister />
         <header className="bg-navy text-white">
           <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-            <Link href="/" className="text-xl font-extrabold text-gold">عباس أكاديمي</Link>
+            <Link href="/" className="flex items-center gap-3"><img src="/brand-logo.jpg" alt="شعار عباس أكاديمي" className="h-14 w-14 rounded-full border-2 border-gold object-cover shadow-md" /><span className="leading-tight"><span className="block text-lg font-extrabold text-gold">ABASS ACADEMY</span><span className="block text-xs text-white/85">الأستاذ أسامة عباس · معلم خبير لغة عربية</span></span></Link>
             <Link href="/courses">الكورسات</Link><Link href="/about">عن المنصة</Link><Link href="/faq">الأسئلة الشائعة</Link><Link href="/contact">تواصل معنا</Link>
             <span className="flex-1" />
             {nav.dashboard ? (<>
@@ -32,7 +32,7 @@ export default async function Root({ children }: { children: React.ReactNode }) 
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
         <footer className="mt-10 bg-navy py-6 text-center text-sm text-white/80">
-          <div>عباس أكاديمي — التعلم الذي يصنع التفوق</div>
+          <div className="mb-2 flex items-center justify-center gap-3"><img src="/brand-logo.jpg" alt="" className="h-10 w-10 rounded-full border border-gold object-cover" /><span className="font-bold text-gold">ABASS ACADEMY</span></div><div>الأستاذ أسامة عباس — معلم خبير لغة عربية</div><div className="mt-1">عباس أكاديمي — التعلم الذي يصنع التفوق</div>
           <div className="mt-1"><Link href="/privacy">الخصوصية</Link> · <Link href="/terms">الشروط</Link></div>
         </footer>
       </body>
