@@ -1,26 +1,26 @@
 {
- "name": "عباس أكاديمي",
- "short_name": "عباس أكاديمي",
- "description": "التعلم الذي يصنع التفوق",
- "lang": "ar",
- "dir": "rtl",
- "start_url": "/dashboard",
- "scope": "/",
- "display": "standalone",
- "background_color": "#eef2fa",
- "theme_color": "#0f2347",
- "icons": [
-  {
-   "src": "/brand-logo.jpg",
-   "sizes": "128x128",
-   "type": "image/jpeg",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "/brand-logo.jpg",
-   "sizes": "128x128",
-   "type": "image/jpeg",
-   "purpose": "any maskable"
-  }
- ]
+  "name": "ABASS ACADEMY | عباس أكاديمي",
+  "short_name": "عباس أكاديمي",
+  "description": "الأستاذ أسامة عباس — معلم خبير لغة عربية. التعلم الذي يصنع التفوق.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef2fa",
+  "theme_color": "#0f2347",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
