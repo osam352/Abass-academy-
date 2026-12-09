@@ -53,27 +53,30 @@ export async function POST(request: Request) {
     const grade = typeof profile?.grade === 'string' ? profile.grade : '';\n    const teacherMode = ['admin', 'teacher'].includes(String(profile?.role ?? '').toLowerCase());
     let lessonContext = 'لا توجد دروس منشورة متاحة لهذا الصف حتى الآن.';
 
-    if (grade) {
-      const { data, error } = await supabase
-        .from('lessons')
-        .select('title, description, body, rule_text, courses!inner(title, grade, status)')
-        .eq('status', 'published')
-        .eq('courses.status', 'published')
-        .eq('courses.grade', grade)
-        .limit(8);
+    const lessonQuery = supabase
+      .from('lessons')
+      .select('title, description, body, rule_text, courses!inner(title, grade, status)')
+      .eq('status', 'published')
+      .eq('courses.status', 'published')
+      .limit(teacherMode && !grade ? 12 : 8);
+    const { data: availableLessons, error: lessonsError } = grade
+      ? await lessonQuery.eq('courses.grade', grade)
+      : teacherMode
+        ? await lessonQuery
+        : { data: null, error: null };
 
-      if (!error && data?.length) {
-        lessonContext = data.map((lesson: any) => {
-          const course = Array.isArray(lesson.courses) ? lesson.courses[0] : lesson.courses;
-          return [
-            `الكورس: ${course?.title ?? ''}`,
-            `الدرس: ${lesson.title ?? ''}`,
-            lesson.description ?? '',
-            lesson.rule_text ?? '',
-            lesson.body ?? ''
-          ].filter(Boolean).join('\n');
-        }).join('\n\n---\n\n').slice(0, 14000);
-      }
+    if (!lessonsError && availableLessons?.length) {
+      lessonContext = availableLessons.map((lesson: any) => {
+        const course = Array.isArray(lesson.courses) ? lesson.courses[0] : lesson.courses;
+        return [
+          `الصف: ${course?.grade ?? ''}`,
+          `الكورس: ${course?.title ?? ''}`,
+          `الدرس: ${lesson.title ?? ''}`,
+          lesson.description ?? '',
+          lesson.rule_text ?? '',
+          lesson.body ?? ''
+        ].filter(Boolean).join('\n');
+      }).join('\n\n---\n\n').slice(0, 18000);
     }
 
     const gatewayMessages = [
