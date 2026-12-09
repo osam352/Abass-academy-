@@ -12,13 +12,13 @@
  "icons": [
   {
    "src": "/brand-logo.jpg",
-   "sizes": "320x320",
+   "sizes": "128x128",
    "type": "image/jpeg",
    "purpose": "any maskable"
   },
   {
    "src": "/brand-logo.jpg",
-   "sizes": "320x320",
+   "sizes": "128x128",
    "type": "image/jpeg",
    "purpose": "any maskable"
   }
