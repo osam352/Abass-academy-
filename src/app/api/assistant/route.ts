@@ -50,7 +50,8 @@ export async function POST(request: Request) {
     }
 
     const supabase = db();
-    const grade = typeof profile?.grade === 'string' ? profile.grade : '';\n    const teacherMode = ['admin', 'teacher'].includes(String(profile?.role ?? '').toLowerCase());
+    const grade = typeof profile?.grade === 'string' ? profile.grade : '';
+    const teacherMode = ['admin', 'teacher'].includes(String(profile?.role ?? '').toLowerCase());
     let lessonContext = 'لا توجد دروس منشورة متاحة لهذا الصف حتى الآن.';
 
     const lessonQuery = supabase
