@@ -39,21 +39,23 @@ export const dynamic = 'force-dynamic';
 export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
   await requireStaff();
   const s = db();
-  const { data } = await s.from('resources').select('*').order('created_at', { ascending: false });
+  const { data, error: listError } = await s.from('resources').select('*').order('created_at', { ascending: false });
   const items = await Promise.all((data ?? []).map(async (r: any) => {
     if (!r.file_path) return { ...r, fileUrl: null };
     const { data: signed } = await s.storage.from('resources').createSignedUrl(r.file_path, 60 * 60);
     return { ...r, fileUrl: signed?.signedUrl ?? null };
   }));
   return (<div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">المكتبة التعليمية</h1><span className="rounded-full bg-slate-100 px-3 py-1 text-sm">عدد الملفات: {items.length}</span></div><Err sp={searchParams} />
+    {listError ? <div className="card border border-red-300 text-red-700">تعذر تحميل ملفات المكتبة من قاعدة البيانات: {listError.message}</div> : null}
     <div className="card space-y-2">
       <p>المكتبة مخصصة للملخصات وملفات PDF وأوراق العمل. أمّا فيديوهات الشرح فتُرفع من داخل إدارة الكورس بجوار الدرس المطلوب.</p>
       <Link href="/admin/courses" className="btn inline-flex">إدارة الكورسات ورفع فيديوهات الدروس</Link>
     </div>
-    {items.length ? items.map((r: any) => <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
+    {listError ? null : items.length ? items.map((r: any) => <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 space-y-1">
         <div><b>{r.title}</b> · {RKIND[r.kind] ?? 'ملف تعليمي'} · {r.status === 'published' ? 'منشور' : 'مسودة'}</div>
         {r.description ? <p className="text-sm text-slate-600">{r.description}</p> : null}
+        <p className="text-xs text-slate-500">الصف: {r.grade || 'كل الصفوف'}</p>
         <p className="text-xs text-slate-500">{r.file_path ? (r.file_path.toLowerCase().endsWith('.pdf') ? 'ملف PDF مرفق' : 'ملف مرفق') : 'لا يوجد ملف مرفق'}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
