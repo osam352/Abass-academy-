@@ -4,7 +4,7 @@ import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { Err, Field } from '@/components';
 import { done, str } from '@/lib/admin';
-import { RKIND } from '@/lib/ar';
+import { RKIND, GRADES } from '@/lib/ar';
 
 async function upload(fd: FormData) {
   'use server';
@@ -63,6 +63,6 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
     </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
     <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
       <Field label="العنوان"><input name="title" required placeholder="مثال: مراجعة النحو – الصف الثالث الإعدادي" className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
-      <Field label="الوصف"><input name="description" placeholder="وصف مختصر للملف" className="input" /></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
+      <Field label="الوصف"><input name="description" placeholder="وصف مختصر للملف" className="input" /></Field><Field label="الصف"><select name="grade" className="input"><option value="">كل الصفوف</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
       <div className="md:col-span-2"><Field label="الملف (إجباري – حتى 20 ميجا)"><input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" className="input" /></Field></div><button className="btn md:col-span-2">إضافة إلى المكتبة</button></form></div>);
 }
