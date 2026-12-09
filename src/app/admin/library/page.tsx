@@ -11,14 +11,12 @@ async function upload(fd: FormData) {
   const { user } = await requireStaff();
   const s = db();
   const f = fd.get('file') as File | null;
-  let path: string | null = null;
-  if (f && f.size > 0) {
-    if (f.size > 20 * 1024 * 1024) redirect('/admin/library?error=' + encodeURIComponent('الحد الأقصى 20 ميجا'));
-    const ext = (f.name.split('.').pop() ?? 'bin').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
-    path = `${crypto.randomUUID()}.${ext}`;
-    const up = await s.storage.from('resources').upload(path, f, { contentType: f.type || undefined });
-    if (up.error) redirect('/admin/library?error=' + encodeURIComponent('فشل رفع الملف: ' + up.error.message));
-  }
+  if (!f || f.size === 0) redirect('/admin/library?error=' + encodeURIComponent('اختر الملف التعليمي أولاً'));
+  if (f.size > 20 * 1024 * 1024) redirect('/admin/library?error=' + encodeURIComponent('الحد الأقصى 20 ميجا'));
+  const ext = (f.name.split('.').pop() ?? 'bin').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const up = await s.storage.from('resources').upload(path, f, { contentType: f.type || undefined });
+  if (up.error) redirect('/admin/library?error=' + encodeURIComponent('فشل رفع الملف: ' + up.error.message));
   await done(s.from('resources').insert({ title: str(fd, 'title'), description: str(fd, 'description'), kind: str(fd, 'kind'), grade: str(fd, 'grade') || null, file_path: path, status: str(fd, 'status') || 'published', uploaded_by: user.id }), '/admin/library', 'تمت إضافة الملف');
 }
 async function del(fd: FormData) {
@@ -32,17 +30,31 @@ async function del(fd: FormData) {
 export const dynamic = 'force-dynamic';
 export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
   await requireStaff();
-  const { data } = await db().from('resources').select('*').order('created_at', { ascending: false });
-  const items = data ?? [];
+  const s = db();
+  const { data } = await s.from('resources').select('*').order('created_at', { ascending: false });
+  const items = await Promise.all((data ?? []).map(async (r: any) => {
+    if (!r.file_path) return { ...r, fileUrl: null };
+    const { data: signed } = await s.storage.from('resources').createSignedUrl(r.file_path, 60 * 60);
+    return { ...r, fileUrl: signed?.signedUrl ?? null };
+  }));
   return (<div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">المكتبة التعليمية</h1><span className="rounded-full bg-slate-100 px-3 py-1 text-sm">عدد الملفات: {items.length}</span></div><Err sp={searchParams} />
     <div className="card space-y-2">
       <p>المكتبة مخصصة للملخصات وملفات PDF وأوراق العمل. أمّا فيديوهات الشرح فتُرفع من داخل إدارة الكورس بجوار الدرس المطلوب.</p>
       <Link href="/admin/courses" className="btn inline-flex">إدارة الكورسات ورفع فيديوهات الدروس</Link>
     </div>
-    {items.length ? items.map((r: any) => <div key={r.id} className="card flex flex-wrap justify-between gap-3"><span><b>{r.title}</b> · {RKIND[r.kind]} · {r.status === 'published' ? 'منشور' : 'مسودة'}</span>
-      <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form></div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
+    {items.length ? items.map((r: any) => <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 space-y-1">
+        <div><b>{r.title}</b> · {RKIND[r.kind] ?? 'ملف تعليمي'} · {r.status === 'published' ? 'منشور' : 'مسودة'}</div>
+        {r.description ? <p className="text-sm text-slate-600">{r.description}</p> : null}
+        <p className="text-xs text-slate-500">{r.file_path ? (r.file_path.toLowerCase().endsWith('.pdf') ? 'ملف PDF مرفق' : 'ملف مرفق') : 'لا يوجد ملف مرفق'}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {r.fileUrl ? <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح الملف</a> : r.file_path ? <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span> : null}
+        <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
+      </div>
+    </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
     <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
-      <Field label="العنوان"><input name="title" required className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
-      <Field label="الوصف"><input name="description" className="input" /></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
-      <div className="md:col-span-2"><Field label="الملف (حتى 20 ميجا)"><input name="file" type="file" className="input" /></Field></div><button className="btn md:col-span-2">إضافة إلى المكتبة</button></form></div>);
+      <Field label="العنوان"><input name="title" required placeholder="مثال: مراجعة النحو – الصف الثالث الإعدادي" className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
+      <Field label="الوصف"><input name="description" placeholder="وصف مختصر للملف" className="input" /></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
+      <div className="md:col-span-2"><Field label="الملف (إجباري – حتى 20 ميجا)"><input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" className="input" /></Field></div><button className="btn md:col-span-2">إضافة إلى المكتبة</button></form></div>);
 }
