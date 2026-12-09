@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
@@ -18,7 +19,7 @@ function inlineText(text: string) {
 
 function MarkdownContent({ source }: { source: string }) {
   const lines = source.replace(/\r/g, '').split('\n');
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let paragraph: string[] = [];
   let list: string[] = [];
   let ordered = false;
