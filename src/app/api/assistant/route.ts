@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
 // Verified against Vercel AI Gateway's live model catalog.
-const MODEL = 'google/gemini-3-flash';
+const MODEL = `google/${process.env.GEMINI_MODEL?.trim() || 'gemini-3-flash'}`;
 
 const SYSTEM_PROMPT = `أنت «مساعد عباس أكاديمي»، مساعد تعليمي متخصص في اللغة العربية والمناهج المصرية من الصف الأول الابتدائي حتى الصف الثالث الإعدادي.
 - خاطب الطالب بلغة عربية سهلة تناسب عمره وصفه الدراسي، واجعل الشرح قصير الجمل ومتدرجًا، وزد التفصيل عندما يطلب ذلك.
