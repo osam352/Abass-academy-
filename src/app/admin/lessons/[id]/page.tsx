@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { Err, Field } from '@/components';
@@ -20,7 +20,6 @@ async function saveLesson(fd: FormData) {
     position: num(fd, 'position') ?? 0,
     status: str(fd, 'status') || 'draft',
   }).eq('id', id).eq('course_id', course), '/admin/lessons/' + id, 'تم حفظ تعديلات الدرس');
-  redirect('/admin/courses/' + course);
 }
 
 export const dynamic = 'force-dynamic';
