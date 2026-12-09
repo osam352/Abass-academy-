@@ -7,6 +7,17 @@ import { done, str, num } from '@/lib/admin';
 import { QTYPES } from '@/lib/ar';
 import { redirect } from 'next/navigation';
 
+async function saveQuiz(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const id = str(fd, 'quiz');
+  await done(db().from('quizzes').update({
+    title: str(fd, 'title'), description: str(fd, 'description'),
+    time_limit_minutes: num(fd, 'minutes'), max_attempts: num(fd, 'attempts'),
+    shuffle_questions: fd.get('shuffle') === 'on', review_allowed: fd.get('review') === 'on',
+    status: str(fd, 'status') || 'draft'
+  }).eq('id', id), '/admin/quizzes/' + id, 'تم حفظ إعدادات الاختبار');
+}
 const lines = (fd: FormData, k: string) => str(fd, k).split('\n').map((x) => x.trim()).filter(Boolean);
 async function addQ(fd: FormData) {
   'use server';
@@ -38,8 +49,9 @@ export default async function QP({ params, searchParams }: { params: { id: strin
   if (!q) notFound();
   const { data: qs } = await s.from('questions').select('*, question_keys(correct_option_id, accepted_answers, keywords), question_options(id,label)').eq('quiz_id', q.id).order('position');
   return (<div className="space-y-4"><Link href={`/admin/courses/${q.course_id}`} className="underline">← الكورس</Link><h1 className="text-2xl font-extrabold">{q.title}</h1><Err sp={searchParams} />
+    <form action={saveQuiz} className="card grid gap-3 md:grid-cols-2"><input type="hidden" name="quiz" value={q.id} /><h2 className="font-extrabold md:col-span-2">إعدادات الاختبار</h2><Field label="عنوان الاختبار"><input name="title" required defaultValue={q.title} className="input" /></Field><Field label="المدة بالدقائق"><input name="minutes" type="number" min="1" max="300" defaultValue={q.time_limit_minutes ?? ''} className="input" /></Field><div className="md:col-span-2"><Field label="وصف الاختبار"><textarea name="description" rows={2} defaultValue={q.description ?? ''} className="input" /></Field></div><Field label="أقصى عدد للمحاولات"><input name="attempts" type="number" min="1" defaultValue={q.max_attempts ?? ''} className="input" /></Field><Field label="حالة الاختبار"><select name="status" defaultValue={q.status} className="input"><option value="draft">مسودة</option><option value="published">منشور</option></select></Field><label className="flex gap-2"><input type="checkbox" name="shuffle" defaultChecked={q.shuffle_questions} /> ترتيب الأسئلة عشوائيًا</label><label className="flex gap-2"><input type="checkbox" name="review" defaultChecked={q.review_allowed} /> السماح بمراجعة الإجابات</label><button className="btn md:col-span-2">حفظ إعدادات الاختبار</button></form>
     {(qs ?? []).map((x: any, i: number) => { const k = Array.isArray(x.question_keys) ? x.question_keys[0] : x.question_keys; const ans = x.question_options?.find((o: any) => o.id === k?.correct_option_id)?.label ?? (k?.accepted_answers ?? []).join(' / ') ?? ''; return (
-      <div key={x.id} className="card flex justify-between"><div><span className="text-xs text-gold-600">{QTYPES[x.type]} · {x.topic}</span><p className="font-bold">{i + 1}. {x.prompt}</p><p className="text-sm">الإجابة: {ans || (k?.keywords ?? []).join(' / ')}</p></div>
+      <div key={x.id} className="card flex justify-between"><div><span className="text-xs text-gold-600">{QTYPES[x.type]} · {x.topic}</span><p className="font-bold">{i + 1}. {x.prompt}</p><p className="text-sm">الإجابة: {ans || (k?.keywords ?? []).join(' / ')}</p><Link href={'/admin/questions/' + x.id} className="mt-2 inline-block text-sm font-bold text-sky-700 underline">تعديل السؤال والإجابة</Link></div>
         <form action={delQ}><input type="hidden" name="quiz" value={q.id} /><input type="hidden" name="id" value={x.id} /><button className="btn-ghost text-red-700">حذف</button></form></div>); })}
     <form action={addQ} className="card grid gap-3 md:grid-cols-2"><input type="hidden" name="quiz" value={q.id} /><h2 className="font-extrabold md:col-span-2">سؤال جديد</h2>
       <Field label="النوع"><select name="type" className="input">{Object.entries(QTYPES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field><Field label="الموضوع (للتحليل)"><input name="topic" className="input" /></Field>
