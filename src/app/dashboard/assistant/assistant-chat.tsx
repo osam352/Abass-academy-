@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useMemo, useState } from 'react';
+import Link from 'next/link';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -91,6 +92,13 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           {isTeacher && <span className="rounded-lg bg-white/10 px-3 py-2">إعداد الدروس</span>}
         </div>
       </div>
+
+      {isTeacher && (
+        <Link href="/dashboard/assistant/create" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 transition hover:bg-amber-100">
+          <span><strong className="block">إنشاء ورقة عمل أو امتحان بالذكاء الاصطناعي</strong><span className="mt-1 block text-xs">إنشاء الملف وحفظه مباشرة في المكتبة التعليمية</span></span>
+          <span aria-hidden="true" className="text-xl">←</span>
+        </Link>
+      )}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
