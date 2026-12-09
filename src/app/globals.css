@@ -18,3 +18,8 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .lesson-illustration { display:flex; align-items:center; justify-content:space-between; gap:1rem; border:1px solid #f3d48d; border-radius:1.4rem; padding:1rem 1.2rem; background:linear-gradient(110deg,#fff5d6,#fffdf5); }
 .lesson-medal { display:grid; place-items:center; flex:none; width:3.5rem; height:3.5rem; border-radius:50%; background:#ffedb5; font-size:2rem; }
 @media (max-width:640px) { .lesson-hero { padding:1.15rem; } .lesson-section { padding:1rem; } .lesson-illustration { align-items:flex-start; } }
+
+.lesson-diagram { border:1px solid #d9dff4; border-radius:1.4rem; padding:1.2rem; background:linear-gradient(135deg,#f8faff,#fff 60%,#fffaf0); box-shadow:0 5px 18px #1e293b0c; }
+.lesson-formula-card { min-width:0; border:1px solid; border-radius:1.1rem; padding:1rem; }
+.lesson-formula-card span { box-shadow:0 2px 8px #1e293b0b; }
+@media (max-width:640px) { .lesson-diagram { padding:.9rem; } .lesson-formula-card { padding:.85rem; } }
