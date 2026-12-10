@@ -23,3 +23,21 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .lesson-formula-card { min-width:0; border:1px solid; border-radius:1.1rem; padding:1rem; }
 .lesson-formula-card span { box-shadow:0 2px 8px #1e293b0b; }
 @media (max-width:640px) { .lesson-diagram { padding:.9rem; } .lesson-formula-card { padding:.85rem; } }
+
+
+/* Print-ready worksheets and exams */
+.worksheet-table { width:100%; border-collapse:collapse; direction:rtl; font-size:.95rem; }
+.worksheet-table th,.worksheet-table td { border:1px solid #94a3b8; padding:.65rem .75rem; text-align:right; vertical-align:top; }
+.worksheet-table th { background:#eff6ff; font-weight:800; }
+@media print {
+  @page { size:A4; margin:14mm 13mm; }
+  html,body { background:#fff !important; color:#111827 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-size:11pt; }
+  .worksheet-table { font-size:10pt; }
+  .worksheet-table th,.worksheet-table td { padding:6pt; }
+  .worksheet-table thead { display:table-header-group; }
+  .worksheet-table tr { break-inside:avoid; page-break-inside:avoid; }
+  article { width:100% !important; max-width:none !important; }
+  h1,h2,h3 { break-after:avoid; page-break-after:avoid; }
+  p,li { orphans:3; widows:3; }
+}
