@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,8 +25,16 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "الطريقة غير مسموحة" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  try {
+    const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+    const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    if (publishableKeys) anonKey = JSON.parse(publishableKeys).default ?? anonKey;
+    if (secretKeys) serviceKey = JSON.parse(secretKeys).default ?? serviceKey;
+  } catch {
+    return reply({ error: "تعذر قراءة إعدادات مفاتيح الخدمة" }, 500);
+  }
   if (!url || !anonKey || !serviceKey) return reply({ error: "إعدادات الخادم غير مكتملة" }, 500);
 
   const authHeader = req.headers.get("Authorization") ?? "";
