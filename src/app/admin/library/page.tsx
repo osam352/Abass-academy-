@@ -19,6 +19,24 @@ async function upload(fd: FormData) {
   if (up.error) redirect('/admin/library?error=' + encodeURIComponent('فشل رفع الملف: ' + up.error.message));
   await done(s.from('resources').insert({ title: str(fd, 'title'), description: str(fd, 'description'), kind: str(fd, 'kind'), grade: str(fd, 'grade') || null, file_path: path, status: str(fd, 'status') || 'published', uploaded_by: user.id }), '/admin/library', 'تمت إضافة الملف');
 }
+async function updateResource(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const s = db();
+  const id = str(fd, 'id');
+  const title = str(fd, 'title').trim();
+  const description = str(fd, 'description').trim();
+  const grade = str(fd, 'grade');
+  const kind = str(fd, 'kind');
+  const status = str(fd, 'status');
+  if (!id || title.length < 2) redirect('/admin/library?error=' + encodeURIComponent('أدخل عنوانًا صحيحًا للملف'));
+  if (!Object.prototype.hasOwnProperty.call(RKIND, kind)) redirect('/admin/library?error=' + encodeURIComponent('نوع الملف غير صحيح'));
+  if (status !== 'draft' && status !== 'published') redirect('/admin/library?error=' + encodeURIComponent('حالة النشر غير صحيحة'));
+  if (grade && !GRADES.includes(grade as typeof GRADES[number])) redirect('/admin/library?error=' + encodeURIComponent('الصف المحدد غير صحيح'));
+  const { error } = await s.from('resources').update({ title, description: description || null, grade: grade || null, kind, status }).eq('id', id);
+  if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر حفظ التعديلات: ' + error.message));
+  redirect('/admin/library?ok=' + encodeURIComponent('تم حفظ تعديلات الملف'));
+}
 async function del(fd: FormData) {
   'use server';
   await requireStaff();
@@ -60,7 +78,19 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {r.file_path?.toLowerCase().endsWith('.md') ? <Link href={`/dashboard/library/${r.id}`} className="btn">معاينة / طباعة</Link> : r.fileUrl ? <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح الملف</a> : r.file_path ? <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span> : null}
-        <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
+        <details className="w-full rounded-xl border border-slate-200 p-3">
+          <summary className="cursor-pointer text-sm font-bold text-blue-900">تعديل بيانات الملف والنشر</summary>
+          <form action={updateResource} className="mt-3 grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="id" value={r.id} />
+            <Field label="عنوان الملف"><input name="title" required defaultValue={r.title} className="input" /></Field>
+            <Field label="النوع"><select name="kind" defaultValue={r.kind} className="input">{Object.entries(RKIND).map(([v,t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
+            <Field label="الوصف"><input name="description" defaultValue={r.description ?? ''} className="input" /></Field>
+            <Field label="الصف"><select name="grade" defaultValue={r.grade ?? ''} className="input"><option value="">كل الصفوف</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field>
+            <Field label="حالة الملف"><select name="status" defaultValue={r.status} className="input"><option value="draft">مسودة — للمعلم فقط</option><option value="published">منشور — يظهر للطلاب</option></select></Field>
+            <button className="btn sm:col-span-2">حفظ التعديلات</button>
+          </form>
+        </details>
+        <form action={del} onSubmit={(event) => { if (!window.confirm('هل أنت متأكد من حذف الملف نهائيًا؟')) event.preventDefault(); }}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
       </div>
     </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
     <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
