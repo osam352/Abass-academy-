@@ -59,6 +59,7 @@ export default async function Reports() {
             <p className="text-sm text-gray-500">لا توجد موضوعات تحتاج مراجعة مسجلة حتى الآن.</p>
           )}
           <p className="text-xs text-gray-400">تاريخ التسجيل: {fmt(student.created_at)}</p>
+          <a href={`/admin/reports/${student.id}`} className="inline-flex font-bold text-sky-700 underline">عرض التقرير التفصيلي وطباعته PDF</a>
           {report == null && <p className="text-sm text-red-600">تعذر تحميل تحليل هذا الطالب مؤقتًا.</p>}
         </section>
       ))}
