@@ -109,7 +109,7 @@ export default async function LibraryResourcePage({ params }: { params: { id: st
           {resource.status === 'draft' ? <p className="mt-2 text-xs font-bold text-amber-700">نسخة خاصة بالمعلم — غير منشورة للطلاب</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {staff ? <a href={`/admin/library/${resource.id}`} className="btn-secondary">تعديل الملف</a> : null}
+          {staff ? <a href={`/admin/library/${resource.id}`} className="btn">تعديل الملف</a> : null}
           <PrintButton />
         </div>
       </div>
