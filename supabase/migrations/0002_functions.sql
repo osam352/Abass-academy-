@@ -30,7 +30,7 @@ declare g text := new.raw_user_meta_data ->> 'grade';
 begin
     insert into profiles (id, full_name, grade)
     values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120),
-        case when g in ('الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي') then g end);
+        case when g in ('الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي', 'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي', 'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي') then g end);
     return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
