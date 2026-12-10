@@ -22,12 +22,16 @@ export async function POST(request: Request) {
     const body = await request.json();
     const lessonId = String(body.lessonId || '');
     const action = String(body.action || '');
-    if (!lessonId) return NextResponse.json({ error: 'معرّف الدرس غير صحيح.' }, { status: 400 });
+    if (!/^[0-9a-f-]{36}$/i.test(lessonId)) return NextResponse.json({ error: 'معرّف الدرس غير صحيح.' }, { status: 400 });
 
     const s = db();
     const { data: lesson, error: lessonError } = await s
       .from('lessons').select('id, course_id').eq('id', lessonId).maybeSingle();
     if (lessonError || !lesson) return NextResponse.json({ error: 'لم يتم العثور على الدرس.' }, { status: 404 });
+    if (profile.role !== 'admin') {
+      const { data: ownedCourse } = await s.from('courses').select('id').eq('id', lesson.course_id).eq('teacher_id', user.id).maybeSingle();
+      if (!ownedCourse) return NextResponse.json({ error: 'يمكنك رفع الفيديوهات لدروس كورساتك فقط.' }, { status: 403 });
+    }
 
     if (action === 'sign') {
       const fileName = String(body.fileName || '');
@@ -48,8 +52,24 @@ export async function POST(request: Request) {
 
     if (action === 'finish') {
       const path = String(body.path || '');
-      if (!path.startsWith(`${lessonId}/`) || path.includes('..')) {
+      const safePath = new RegExp('^' + lessonId + '/[0-9a-f-]{36}\\.(mp4|webm|mov)
+      if (error) return NextResponse.json({ error: 'تم رفع الملف لكن تعذّر ربطه بالدرس: ' + error.message }, { status: 500 });
+      return NextResponse.json({ ok: true });
+    }
+
+    return NextResponse.json({ error: 'طلب غير معروف.' }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'حدث خطأ غير متوقع.' }, { status: 500 });
+  }
+}
+, 'i');
+      if (!safePath.test(path)) {
         return NextResponse.json({ error: 'مسار الفيديو غير صالح.' }, { status: 400 });
+      }
+      const fileName = path.split('/').pop()!;
+      const { data: uploadedFiles, error: storageReadError } = await s.storage.from('lesson-media').list(lessonId, { search: fileName });
+      if (storageReadError || !uploadedFiles?.some((file: any) => file.name === fileName)) {
+        return NextResponse.json({ error: 'لم نعثر على ملف الفيديو المرفوع. أعد الرفع ثم حاول الربط.' }, { status: 400 });
       }
       const { error } = await s.from('lessons')
         .update({ video_path: path, video_url: null })
