@@ -67,7 +67,8 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
   const s = db();
   const term = (searchParams.q ?? '').trim().slice(0, 120);
   const grade = GRADES.includes(searchParams.grade as (typeof GRADES)[number]) ? searchParams.grade! : '';
-  const type = Object.prototype.hasOwnProperty.call(QTYPES, searchParams.type) ? searchParams.type! : '';
+  const requestedType = searchParams.type ?? '';
+  const type = Object.prototype.hasOwnProperty.call(QTYPES, requestedType) ? requestedType : '';
 
   const { data: questions, error } = await s
     .from('questions')
