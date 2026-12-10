@@ -108,7 +108,10 @@ export default async function LibraryResourcePage({ params }: { params: { id: st
           {resource.description ? <p className="mt-2 text-sm text-slate-600">{resource.description}</p> : null}
           {resource.status === 'draft' ? <p className="mt-2 text-xs font-bold text-amber-700">نسخة خاصة بالمعلم — غير منشورة للطلاب</p> : null}
         </div>
-        <PrintButton />
+        <div className="flex flex-wrap items-center gap-2">
+          {staff ? <a href={`/admin/library/${resource.id}`} className="btn-secondary">تعديل الملف</a> : null}
+          <PrintButton />
+        </div>
       </div>
       <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:border-0 print:p-0 print:shadow-none">
         <div className="mb-6 hidden border-b-2 border-slate-800 pb-4 text-center print:block">
