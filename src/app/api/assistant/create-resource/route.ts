@@ -93,7 +93,7 @@ export async function POST(request: Request) {
         title,
         description: `${kind === 'exam' ? 'امتحان' : 'ورقة عمل'} · ${grade} · ${topic}`,
         kind, grade, subject: 'اللغة العربية',
-        file_path: studentPath, status: 'published', uploaded_by: user.id
+        file_path: studentPath, status: 'draft', uploaded_by: user.id
       },
       {
         title: `نموذج إجابة المعلم — ${title}`,
@@ -107,8 +107,8 @@ export async function POST(request: Request) {
       await supabase.storage.from('resources').remove([studentPath, teacherPath]);
       return NextResponse.json({ error: 'تعذر تسجيل الملفين في المكتبة: ' + (inserted.error?.message || 'نتيجة حفظ غير مكتملة') }, { status: 500 });
     }
-    const studentResource = inserted.data.find((item: any) => item.status === 'published');
-    const teacherResource = inserted.data.find((item: any) => item.status === 'draft');
+    const studentResource = inserted.data.find((item: any) => item.title === title);
+    const teacherResource = inserted.data.find((item: any) => String(item.title).startsWith('نموذج إجابة المعلم'));
     return NextResponse.json({
       ok: true,
       id: studentResource?.id,
@@ -116,6 +116,7 @@ export async function POST(request: Request) {
       grade,
       kind,
       teacherAnswerSaved: Boolean(teacherResource?.id),
+      requiresApproval: true,
       teacherResourceId: teacherResource?.id ?? null
     });
   } catch (error) {
