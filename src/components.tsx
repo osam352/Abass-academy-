@@ -14,7 +14,7 @@ export const fmt = (d?: string | null) => (d ? new Date(d).toLocaleDateString('a
 
 export function CourseCard({ c }: { c: any }) {
   return (<Link href={`/courses/${c.slug}`} className="card block hover:border-gold">
-    <div className="text-xs text-gold-600">{c.grade} · {c.level}</div>
+    <div className="text-xs text-gold-600">{c.grade} · {c.subject || 'اللغة العربية'} · {c.level}</div>
     <h3 className="mt-1 text-lg font-extrabold">{c.title}</h3>
     <p className="mt-2 line-clamp-3 text-sm text-navy/70">{c.description}</p>
     <div className="mt-3 text-sm font-bold">{c.is_free ? 'مجاني' : `${c.price_egp} جنيه`}</div>
