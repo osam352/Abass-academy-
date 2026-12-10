@@ -25,7 +25,7 @@ create function norm_ar(t text) returns text language sql immutable as $$
 $$;
 
 -- New auth user -> profile. The role is ALWAYS student; user metadata is never trusted for roles.
-create function handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
+create function handle_new_user() returns trigger language plpgsql security definer set search_path = pg_catalog, public as $
 declare g text := new.raw_user_meta_data ->> 'grade';
 begin
     insert into profiles (id, full_name, grade)
