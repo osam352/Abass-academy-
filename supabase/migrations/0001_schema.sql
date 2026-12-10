@@ -10,7 +10,7 @@ create type notification_type as enum ('new_lesson', 'new_quiz', 'announcement',
 create table profiles (
     id uuid primary key references auth.users (id) on delete cascade,
     full_name text not null default '' check (char_length(full_name) <= 120),
-    grade text check (grade is null or grade in ('الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي')),
+    grade text check (grade is null or grade in ('الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي', 'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي', 'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي')),
     phone text check (phone is null or phone ~ '^[0-9+]{8,15}$'),
     role user_role not null default 'student',
     is_active boolean not null default true,
