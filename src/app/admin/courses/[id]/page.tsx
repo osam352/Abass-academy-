@@ -7,8 +7,19 @@ import { done, str, num } from '@/lib/admin';
 import VideoUploader from './video-uploader';
 import { GRADES } from '@/lib/ar';
 
+const SUBJECTS = ['اللغة العربية', 'الدراسات الاجتماعية'] as const;
+
 const back = (fd: FormData) => `/admin/courses/${str(fd, 'course')}`;
-async function saveCourse(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), grade: str(fd, 'grade'), status: str(fd, 'status'), is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0 }).eq('id', str(fd, 'course')), back(fd)); }
+async function saveCourse(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const grade = str(fd, 'grade');
+  const subject = str(fd, 'subject') || 'اللغة العربية';
+  if (subject === 'الدراسات الاجتماعية' && !['الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي'].includes(grade)) {
+    await done(Promise.resolve({ error: { message: 'الدراسات الاجتماعية متاحة هنا للصفوف الرابع والخامس والسادس الابتدائي فقط.' } }), back(fd));
+  }
+  await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), grade, subject, status: str(fd, 'status'), is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0 }).eq('id', str(fd, 'course')), back(fd));
+}
 async function addUnit(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('units').insert({ course_id: str(fd, 'course'), title: str(fd, 'title'), position: num(fd, 'position') ?? 0, status: 'published' }), back(fd), 'تمت إضافة الوحدة'); }
 async function addLesson(fd: FormData) {
   'use server';
@@ -61,7 +72,7 @@ export default async function Manage({ params, searchParams }: { params: { id: s
     <form action={toggle}>{hid}<input type="hidden" name="table" value={table} /><input type="hidden" name="id" value={r.id} /><input type="hidden" name="to" value={r.status === 'published' ? 'draft' : 'published'} /><button className="btn-ghost">{r.status === 'published' ? 'إلغاء النشر' : 'نشر'}</button></form>
     <form action={del}>{hid}<input type="hidden" name="table" value={table} /><input type="hidden" name="id" value={r.id} /><button className="btn-ghost text-red-700">حذف</button></form></span>);
   return (<div className="space-y-6"><h1 className="text-2xl font-extrabold">{c.title}</h1><Err sp={searchParams} />
-    <form action={saveCourse} className="card grid gap-3 md:grid-cols-2">{hid}<Field label="العنوان"><input name="title" defaultValue={c.title} className="input" /></Field><Field label="المستوى"><input name="level" defaultValue={c.level} className="input" /></Field><Field label="الصف"><select name="grade" defaultValue={c.grade} className="input">{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field>
+    <form action={saveCourse} className="card grid gap-3 md:grid-cols-2">{hid}<Field label="العنوان"><input name="title" defaultValue={c.title} className="input" /></Field><Field label="المستوى"><input name="level" defaultValue={c.level} className="input" /></Field><Field label="الصف"><select name="grade" defaultValue={c.grade} className="input">{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="المادة"><select name="subject" defaultValue={c.subject || 'اللغة العربية'} className="input">{SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
       <div className="md:col-span-2"><Field label="الوصف"><textarea name="description" defaultValue={c.description} className="input" /></Field></div>
       <Field label="الحالة"><select name="status" defaultValue={c.status} className="input"><option value="draft">مسودة</option><option value="published">منشور</option></select></Field>
       <div className="flex items-end gap-3"><label className="flex gap-2"><input type="checkbox" name="paid" defaultChecked={!c.is_free} /> مدفوع</label><input name="price" type="number" min="0" defaultValue={c.price_egp} className="input w-28" /></div><button className="btn md:col-span-2">حفظ</button></form>
