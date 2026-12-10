@@ -115,7 +115,8 @@ export async function POST(request: Request) {
       title,
       grade,
       kind,
-      teacherAnswerSaved: Boolean(teacherResource?.id)
+      teacherAnswerSaved: Boolean(teacherResource?.id),
+      teacherResourceId: teacherResource?.id ?? null
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
