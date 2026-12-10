@@ -10,6 +10,13 @@ async function upload(fd: FormData) {
   'use server';
   const { user } = await requireStaff();
   const s = db();
+  const title = str(fd, 'title');
+  const kind = str(fd, 'kind');
+  const grade = str(fd, 'grade');
+  const status = str(fd, 'status') || 'published';
+  if (title.length < 2 || title.length > 160 || !Object.prototype.hasOwnProperty.call(RKIND, kind)) redirect('/admin/library?error=' + encodeURIComponent('أدخل عنوانًا ونوع ملف صحيحين'));
+  if (grade && !GRADES.includes(grade as typeof GRADES[number])) redirect('/admin/library?error=' + encodeURIComponent('الصف الدراسي غير صحيح'));
+  if (status !== 'draft' && status !== 'published') redirect('/admin/library?error=' + encodeURIComponent('حالة النشر غير صحيحة'));
   const f = fd.get('file') as File | null;
   if (!f || f.size === 0) redirect('/admin/library?error=' + encodeURIComponent('اختر الملف التعليمي أولاً'));
   if (f.size > 20 * 1024 * 1024) redirect('/admin/library?error=' + encodeURIComponent('الحد الأقصى 20 ميجا'));
@@ -19,7 +26,7 @@ async function upload(fd: FormData) {
   const path = `${crypto.randomUUID()}.${ext}`;
   const up = await s.storage.from('resources').upload(path, f, { contentType: f.type || undefined });
   if (up.error) redirect('/admin/library?error=' + encodeURIComponent('فشل رفع الملف: ' + up.error.message));
-  await done(s.from('resources').insert({ title: str(fd, 'title'), description: str(fd, 'description'), kind: str(fd, 'kind'), grade: str(fd, 'grade') || null, file_path: path, status: str(fd, 'status') || 'published', uploaded_by: user.id }), '/admin/library', 'تمت إضافة الملف');
+  await done(s.from('resources').insert({ title, description: str(fd, 'description'), kind, grade: grade || null, file_path: path, status, uploaded_by: user.id }), '/admin/library', 'تمت إضافة الملف');
 }
 async function updateResource(fd: FormData) {
   'use server';
