@@ -581,3 +581,30 @@ create policy "lesson media read" on storage.objects for select to authenticated
         select 1 from public.lessons l where (l.video_path = storage.objects.name or l.poster_path = storage.objects.name) and l.status = 'published'
             and (can_access_course(l.course_id) or l.is_free_preview))));
 create policy "staff write lesson media" on storage.objects for all to authenticated using (bucket_id = 'lesson-media' and is_staff()) with check (bucket_id = 'lesson-media' and is_staff());
+
+
+-- Keep quiz result notification links aligned with the student attempt route.
+create or replace function public.normalize_quiz_result_notification_link()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.type = 'quiz_result'
+     and new.link ~ '^/quizzes/[^/]+/result/[0-9a-fA-F-]{36}$' then
+    new.link := '/dashboard/attempts/' || regexp_replace(new.link, '^.*/', '');
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists normalize_quiz_result_notification_link on public.notifications;
+create trigger normalize_quiz_result_notification_link
+before insert or update of type, link on public.notifications
+for each row
+execute function public.normalize_quiz_result_notification_link();
+
+update public.notifications
+set link = '/dashboard/attempts/' || regexp_replace(link, '^.*/', '')
+where type = 'quiz_result'
+  and link ~ '^/quizzes/[^/]+/result/[0-9a-fA-F-]{36}$';
