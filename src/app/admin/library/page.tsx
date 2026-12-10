@@ -37,6 +37,19 @@ async function updateResource(fd: FormData) {
   if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر حفظ التعديلات: ' + error.message));
   redirect('/admin/library?ok=' + encodeURIComponent('تم حفظ تعديلات الملف'));
 }
+async function setResourceStatus(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const s = db();
+  const id = str(fd, 'id');
+  const status = str(fd, 'status');
+  if (!id || (status !== 'draft' && status !== 'published')) redirect('/admin/library?error=' + encodeURIComponent('بيانات الاعتماد غير صحيحة'));
+  const { data: resource, error: readError } = await s.from('resources').select('id').eq('id', id).maybeSingle();
+  if (readError || !resource) redirect('/admin/library?error=' + encodeURIComponent('الملف غير موجود'));
+  const { error } = await s.from('resources').update({ status }).eq('id', id);
+  if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر تغيير حالة النشر: ' + error.message));
+  redirect('/admin/library?ok=' + encodeURIComponent(status === 'published' ? 'تم اعتماد الملف ونشره للطلاب' : 'تم إرجاع الملف إلى المسودات'));
+}
 async function del(fd: FormData) {
   'use server';
   await requireStaff();
@@ -77,6 +90,7 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
         <p className="text-xs text-slate-500">{r.file_path ? (r.file_path.toLowerCase().endsWith('.pdf') ? 'ملف PDF مرفق' : 'ملف مرفق') : 'لا يوجد ملف مرفق'}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <form action={setResourceStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={r.status === 'published' ? 'draft' : 'published'} /><button className="btn" type="submit">{r.status === 'published' ? 'إرجاع لمسودة' : 'اعتماد ونشر للطلاب'}</button></form>
         {r.file_path?.toLowerCase().endsWith('.md') ? <Link href={`/dashboard/library/${r.id}`} className="btn">معاينة / طباعة</Link> : r.fileUrl ? <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح الملف</a> : r.file_path ? <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span> : null}
         <details className="w-full rounded-xl border border-slate-200 p-3">
           <summary className="cursor-pointer text-sm font-bold text-blue-900">تعديل بيانات الملف والنشر</summary>
