@@ -52,14 +52,11 @@ function MarkdownContent({ source }: { source: string }) {
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     const bullet = /^[-*+]\s+(.+)$/.exec(line);
     const number = /^\d+[.)]\s+(.+)$/.exec(line);
+    const cells = line.startsWith('|') && line.endsWith('|') ? line.slice(1, -1).split('|').map((cell) => cell.trim()) : null;
+    if (tableRows.length && !cells) flushTable();
     if (cells) {
       flushParagraph(); flushList();
       tableRows.push(cells);
-    } else if (tableRows.length) {
-      flushParagraph(); flushList(); flushTable();
-      if (heading) { /* heading is handled by the next pass below */ }
-      if (bullet || number) { list = [(bullet || number)![1]]; ordered = Boolean(number); }
-      else paragraph.push(line);
     } else if (heading) {
       flushParagraph(); flushList();
       const level = heading[1].length;
@@ -83,7 +80,7 @@ function MarkdownContent({ source }: { source: string }) {
       paragraph.push(line);
     }
   }
-  flushParagraph(); flushList();
+  flushParagraph(); flushList(); flushTable();
   return <div className="text-[15px] text-slate-800 sm:text-base">{blocks}</div>;
 }
 
