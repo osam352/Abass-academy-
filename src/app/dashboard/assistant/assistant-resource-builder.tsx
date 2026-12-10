@@ -28,7 +28,7 @@ export default function AssistantResourceBuilder() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error || 'تعذر إنشاء الملف.');
-      setMessage(`تم إنشاء "${data.title}". نُشرت نسخة الطالب للصف ${data.grade}، وحُفظ نموذج الإجابة في المكتبة كنسخة خاصة بالمعلم.`);
+      setMessage(`تم إنشاء "${data.title}". حُفظت نسخة الطالب ونموذج الإجابة كمسودتين للمراجعة. لن تظهر نسخة الطالب إلا بعد اعتمادها من إدارة المكتبة.`);
       setResourceId(String(data.id || ''));
       setAnswerKeyId(String(data.teacherResourceId || ''));
       setTitle('');
@@ -83,7 +83,7 @@ export default function AssistantResourceBuilder() {
         </div>
       </form>
 
-      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-900">{message}<div className="mt-3 flex flex-wrap gap-3"><a href={resourceId ? `/dashboard/library/${resourceId}` : '/dashboard/library'} className="font-bold underline">عرض الورقة وطباعتها</a>{answerKeyId ? <a href={`/dashboard/library/${answerKeyId}`} className="font-bold underline">فتح نموذج الإجابة الخاص بالمعلم</a> : <a href="/admin/library" className="font-bold underline">فتح مكتبة المعلم ونموذج الإجابة</a>}</div></div>}
+      {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-900">{message}<div className="mt-3 flex flex-wrap gap-3"><a href={resourceId ? `/dashboard/library/${resourceId}` : '/dashboard/library'} className="font-bold underline">مراجعة نسخة الطالب</a>{answerKeyId ? <a href={`/dashboard/library/${answerKeyId}`} className="font-bold underline">فتح نموذج الإجابة الخاص بالمعلم</a> : <a href="/admin/library" className="font-bold underline">فتح مكتبة المعلم ونموذج الإجابة</a>}</div></div>}
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{error}</div>}
       <p className="text-xs leading-6 text-slate-500">يُنشأ الملف بصيغة Markdown، ويتضمن نموذج الإجابة في قسم مستقل. راجع المحتوى قبل استخدامه في التقييم الرسمي.</p>
     </section>
