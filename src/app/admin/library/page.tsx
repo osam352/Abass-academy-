@@ -117,6 +117,18 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
       <div className="flex flex-wrap items-center gap-2">
         <form action={setResourceStatus}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={r.status === 'published' ? 'draft' : 'published'} /><button className="btn" type="submit">{r.status === 'published' ? 'إرجاع لمسودة' : 'اعتماد ونشر للطلاب'}</button></form>
         {r.file_path?.toLowerCase().endsWith('.md') ? <Link href={`/dashboard/library/${r.id}`} className="btn">معاينة / طباعة</Link> : r.fileUrl ? <a href={r.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح الملف</a> : r.file_path ? <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span> : null}
+        <details className="w-full rounded-xl border border-sky-200 p-3">
+          <summary className="cursor-pointer text-sm font-bold text-sky-900">ربط الملف بدرس</summary>
+          <form action={assignResourceToLesson} className="mt-3 grid gap-2">
+            <input type="hidden" name="id" value={r.id} />
+            <label className="text-sm font-semibold">اختر الدرس الذي سيظهر الملف بداخله</label>
+            <select name="lesson" defaultValue={r.lesson_id ?? ''} className="input">
+              <option value="">ملف عام — إلغاء ربطه بأي درس</option>
+              {(lessonOptions ?? []).map((lesson: any) => <option key={lesson.id} value={lesson.id}>{courseNames.get(lesson.course_id) ?? 'كورس'} — {lesson.title}</option>)}
+            </select>
+            <button className="btn">حفظ الربط</button>
+          </form>
+        </details>
         <details className="w-full rounded-xl border border-slate-200 p-3">
           <summary className="cursor-pointer text-sm font-bold text-blue-900">تعديل بيانات الملف والنشر</summary>
           <form action={updateResource} className="mt-3 grid gap-3 sm:grid-cols-2">
