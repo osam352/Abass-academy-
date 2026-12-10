@@ -45,7 +45,7 @@ export default function AssistantResourceBuilder() {
       <div className="rounded-3xl bg-gradient-to-l from-slate-950 via-blue-950 to-blue-800 p-6 text-white">
         <p className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · AI TOOLS</p>
         <h1 className="mt-3 text-2xl font-extrabold">إنشاء ورقة عمل أو امتحان</h1>
-        <p className="mt-2 text-sm leading-7 text-blue-100">اكتب الموضوع وحدد الصف، وسيُنشئ المساعد ملفًا تعليميًا ويحفظه مباشرة في المكتبة وينشره للطلاب.</p>
+        <p className="mt-2 text-sm leading-7 text-blue-100">اكتب الموضوع وحدد الصف، وسيُنشئ المساعد نسخة للطالب ونموذج إجابة للمعلم ويحفظهما كمسودتين للمراجعة قبل النشر.</p>
       </div>
 
       <form onSubmit={submit} className="card grid gap-4 sm:grid-cols-2">
