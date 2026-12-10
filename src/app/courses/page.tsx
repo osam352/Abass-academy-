@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { db, hasEnv } from '@/lib/supabase';
 import { Setup, Empty, CourseCard } from '@/components';
-import { GRADE_GROUPS } from '@/lib/ar';
+import { GRADE_GROUPS, ARABIC_BRANCHES } from '@/lib/ar';
 
 export const dynamic = 'force-dynamic';
 
-type Course = { id: string; grade: string; subject: string | null; [key: string]: any };
+type Course = { id: string; grade: string; subject: string | null; branch?: string | null; [key: string]: any };
 
-export default async function Courses({ searchParams }: { searchParams: { grade?: string; subject?: string } }) {
+export default async function Courses({ searchParams }: { searchParams: { grade?: string; subject?: string; branch?: string } }) {
   const validGrades = GRADE_GROUPS.flatMap((group) => [...group.grades]);
   const selectedGrade = validGrades.includes(searchParams.grade as any) ? searchParams.grade : undefined;
   const allCourses: Course[] = hasEnv()
@@ -18,9 +18,12 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
     : allCourses;
   const subjects = Array.from(new Set(availableCourses.map((course) => course.subject || 'اللغة العربية'))).sort();
   const selectedSubject = subjects.includes(searchParams.subject || '') ? searchParams.subject : undefined;
-  const courses = selectedSubject
+  const subjectCourses = selectedSubject
     ? availableCourses.filter((course) => (course.subject || 'اللغة العربية') === selectedSubject)
     : availableCourses;
+  const selectedBranch = selectedSubject === 'اللغة العربية' && ARABIC_BRANCHES.includes(searchParams.branch as any) ? searchParams.branch : undefined;
+  const courses = selectedBranch ? subjectCourses.filter((course) => course.branch === selectedBranch) : subjectCourses;
+  const availableBranches = ARABIC_BRANCHES.filter((branch) => subjectCourses.some((course) => course.branch === branch));
 
   return (
     <div className="space-y-7">
@@ -69,13 +72,26 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
         </section>
       )}
 
+      {selectedGrade && selectedSubject === 'اللغة العربية' && availableBranches.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-navy/10 bg-white p-4">
+          <h2 className="font-extrabold text-navy">فروع اللغة العربية</h2>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/courses?grade=${encodeURIComponent(selectedGrade)}&subject=${encodeURIComponent(selectedSubject)}`} className={`rounded-xl border px-4 py-2 text-sm font-bold ${!selectedBranch ? 'border-gold bg-gold/20' : 'border-navy/10'}`}>كل الفروع</Link>
+            {availableBranches.map((branch) => (
+              <Link key={branch} href={`/courses?grade=${encodeURIComponent(selectedGrade)}&subject=${encodeURIComponent(selectedSubject)}&branch=${encodeURIComponent(branch)}`} className={`rounded-xl border px-4 py-2 text-sm font-bold ${selectedBranch === branch ? 'border-gold bg-gold/20' : 'border-navy/10'}`}>{branch}</Link>
+            ))}
+          </div>
+          <p className="text-xs text-navy/60">تظهر الفروع التي تحتوي على كورسات منشورة لهذا الصف فقط.</p>
+        </section>
+      )}
+
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-gold-700">المحتوى المتاح</p>
-            <h2 className="text-xl font-extrabold text-navy">{selectedGrade ? [selectedSubject, selectedGrade].filter(Boolean).join(' · ') : 'الكورسات المنشورة'}</h2>
+            <h2 className="text-xl font-extrabold text-navy">{selectedGrade ? [selectedSubject, selectedBranch, selectedGrade].filter(Boolean).join(' · ') : 'الكورسات المنشورة'}</h2>
           </div>
-          {(selectedGrade || selectedSubject) && <Link href="/courses" className="text-sm font-bold text-navy underline decoration-gold decoration-2 underline-offset-4">إلغاء التصفية</Link>}
+          {(selectedGrade || selectedSubject || selectedBranch) && <Link href={selectedGrade ? `/courses?grade=${encodeURIComponent(selectedGrade)}${selectedSubject ? `&subject=${encodeURIComponent(selectedSubject)}` : ''}` : '/courses'} className="text-sm font-bold text-navy underline decoration-gold decoration-2 underline-offset-4">إلغاء تصفية الفرع</Link>}
         </div>
         {courses.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{courses.map((course) => <CourseCard key={course.id} c={course} />)}</div>
           : <Empty>{selectedGrade ? 'لا توجد كورسات منشورة لهذا الصف والاختيار حاليًا.' : 'لا توجد كورسات منشورة حاليًا.'} ستظهر الكورسات هنا بمجرد نشرها من لوحة الإدارة.</Empty>}
