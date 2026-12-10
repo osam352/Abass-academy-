@@ -10,7 +10,7 @@ create type notification_type as enum ('new_lesson', 'new_quiz', 'announcement',
 create table profiles (
     id uuid primary key references auth.users (id) on delete cascade,
     full_name text not null default '' check (char_length(full_name) <= 120),
-    grade text check (grade is null or grade in ('الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي')),
+    grade text check (grade is null or grade in ('الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي', 'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي', 'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي')),
     phone text check (phone is null or phone ~ '^[0-9+]{8,15}$'),
     role user_role not null default 'student',
     is_active boolean not null default true,
@@ -246,7 +246,7 @@ declare g text := new.raw_user_meta_data ->> 'grade';
 begin
     insert into profiles (id, full_name, grade)
     values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120),
-        case when g in ('الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي') then g end);
+        case when g in ('الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي', 'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي', 'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي') then g end);
     return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
@@ -555,8 +555,17 @@ create policy notif_delete on notifications for delete to authenticated using (u
 create policy contact_insert on contact_messages for insert to anon, authenticated with check (true);
 create policy contact_select on contact_messages for select to authenticated using (is_admin());
 -- Storage buckets and policies (Supabase only). Paths: thumbnails/<course_id>/..., resources/<resource_id>/..., lesson-media/<lesson_id>/...
-insert into storage.buckets (id, name, public) values
-    ('thumbnails', 'thumbnails', true), ('resources', 'resources', false), ('lesson-media', 'lesson-media', false)
+insert into storage.buckets (id, name, public, allowed_mime_types) values
+    ('thumbnails', 'thumbnails', true, null),
+    ('resources', 'resources', false, array[
+        'application/pdf', 'text/markdown', 'image/png', 'image/jpeg', 'image/webp',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]),
+    ('lesson-media', 'lesson-media', false, null)
 on conflict (id) do nothing;
 
 create policy "thumbnails read" on storage.objects for select to anon, authenticated using (bucket_id = 'thumbnails');
