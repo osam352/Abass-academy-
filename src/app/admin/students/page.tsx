@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { db } from '@/lib/supabase';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -68,5 +69,5 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
     {(data ?? []).map((p: any) => <form key={p.id} action={upd} className="card flex flex-wrap items-center gap-3"><input type="hidden" name="id" value={p.id} />
       <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span><span className="text-sm">{fmt(p.created_at)}</span><label className="flex items-center gap-2">الصف<select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label><span className="flex-1" />
       <select name="role" defaultValue={p.role} className="input w-32"><option value="student">طالب</option><option value="teacher">معلم</option><option value="admin">مدير</option></select>
-      <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button></form>)}</div>);
+      <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button><Link href={'/admin/students/' + p.id} className="text-sm font-bold text-blue-700 underline">متابعة الطالب</Link></form>)}</div>);
 }
