@@ -2,7 +2,7 @@
 insert into storage.buckets (id, name, public, allowed_mime_types) values
     ('thumbnails', 'thumbnails', true, null),
     ('resources', 'resources', false, array[
-        'application/pdf', 'image/png', 'image/jpeg', 'image/webp',
+        'application/pdf', 'text/markdown', 'image/png', 'image/jpeg', 'image/webp',
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.ms-powerpoint',
