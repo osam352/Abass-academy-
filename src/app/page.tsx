@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { db, hasEnv } from '@/lib/supabase';
 import { Setup, Empty, CourseCard } from '@/components';
-import { GRADES } from '@/lib/ar';
+import { GRADE_GROUPS } from '@/lib/ar';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ const features = [
 
 export default async function Home() {
   const courses = hasEnv()
-    ? ((await db().from('courses').select('*').eq('status', 'published').order('created_at').limit(6)).data ?? [])
+    ? ((await db().from('courses').select('*').eq('status', 'published').order('created_at', { ascending: false }).limit(6)).data ?? [])
     : [];
 
   return (
@@ -54,20 +54,25 @@ export default async function Home() {
         ))}
       </section>
 
-      <section aria-labelledby="grades-heading">
-        <div className="mb-5">
+      <section aria-labelledby="grades-heading" className="space-y-6">
+        <div>
           <p className="text-sm font-bold text-gold-700">اختر مرحلتك الدراسية</p>
           <h2 id="grades-heading" className="mt-1 text-2xl font-black text-navy sm:text-3xl">الصفوف الدراسية</h2>
-          <p className="mt-2 text-sm leading-6 text-navy/65">تصفح دروس اللغة العربية حسب صفك الدراسي.</p>
+          <p className="mt-2 text-sm leading-6 text-navy/65">اختر المرحلة ثم صفك للوصول إلى المواد والكورسات الخاصة به.</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {GRADES.map((grade, index) => (
-            <Link key={grade} href={`/courses?grade=${encodeURIComponent(grade)}`} className="card group flex min-h-24 items-center gap-3 border border-navy/10 transition hover:-translate-y-1 hover:border-gold hover:shadow-md">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 font-black text-navy group-hover:bg-gold/30">{index + 1}</span>
-              <span className="text-sm font-extrabold leading-6 text-navy">{grade}</span>
-            </Link>
-          ))}
-        </div>
+        {GRADE_GROUPS.map((group) => (
+          <section key={group.label} aria-label={group.label} className="space-y-3">
+            <div className="flex items-center gap-3"><h3 className="text-lg font-black text-navy">{group.label}</h3><span className="h-px flex-1 bg-gold/40" /></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {group.grades.map((grade, index) => (
+                <Link key={grade} href={`/courses?grade=${encodeURIComponent(grade)}`} className="card group flex min-h-24 flex-col justify-between gap-3 border border-navy/10 transition hover:-translate-y-1 hover:border-gold hover:shadow-md">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-gold/15 font-black text-navy group-hover:bg-gold/30">{index + 1}</span>
+                  <span className="text-sm font-extrabold leading-6 text-navy">{grade}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
       </section>
 
       <section>
