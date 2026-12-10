@@ -28,7 +28,7 @@ export default async function C({ searchParams }: { searchParams: { error?: stri
     <Err sp={searchParams} />
     <div className="space-y-5">
       {GRADE_GROUPS.map((group) => {
-        const items = (data ?? []).filter((course: any) => group.grades.includes(course.grade));
+        const items = (data ?? []).filter((course: any) => (group.grades as readonly string[]).includes(String(course.grade)));
         return <section key={group.label} className="space-y-2">
           <h2 className="border-b border-gold/40 pb-2 font-extrabold text-navy">{group.label}</h2>
           {group.grades.map((grade) => {
