@@ -23,12 +23,20 @@ function MarkdownContent({ source }: { source: string }) {
   let paragraph: string[] = [];
   let list: string[] = [];
   let ordered = false;
+  let tableRows: string[][] = [];
 
   const flushParagraph = () => {
     if (paragraph.length) {
       blocks.push(<p key={`p-${blocks.length}`} className="my-3 leading-8">{inlineText(paragraph.join(' '))}</p>);
       paragraph = [];
     }
+  };
+  const flushTable = () => {
+    if (!tableRows.length) return;
+    const rows = tableRows.filter((row) => !row.every((cell) => /^:?-{3,}:?$/.test(cell.trim())));
+    const [header, ...body] = rows;
+    blocks.push(<div key={`t-${blocks.length}`} className="my-5 overflow-x-auto"><table className="worksheet-table"><thead><tr>{(header ?? []).map((cell, index) => <th key={index}>{inlineText(cell)}</th>)}</tr></thead><tbody>{body.map((row, rowIndex) => <tr key={rowIndex}>{(header ?? []).map((_, cellIndex) => <td key={cellIndex}>{inlineText(row[cellIndex] ?? '')}</td>)}</tr>)}</tbody></table></div>);
+    tableRows = [];
   };
   const flushList = () => {
     if (list.length) {
@@ -40,11 +48,19 @@ function MarkdownContent({ source }: { source: string }) {
 
   for (const raw of lines) {
     const line = raw.trim();
-    if (!line) { flushParagraph(); flushList(); continue; }
+    if (!line) { flushParagraph(); flushList(); flushTable(); continue; }
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
     const bullet = /^[-*+]\s+(.+)$/.exec(line);
     const number = /^\d+[.)]\s+(.+)$/.exec(line);
-    if (heading) {
+    if (cells) {
+      flushParagraph(); flushList();
+      tableRows.push(cells);
+    } else if (tableRows.length) {
+      flushParagraph(); flushList(); flushTable();
+      if (heading) { /* heading is handled by the next pass below */ }
+      if (bullet || number) { list = [(bullet || number)![1]]; ordered = Boolean(number); }
+      else paragraph.push(line);
+    } else if (heading) {
       flushParagraph(); flushList();
       const level = heading[1].length;
       const className = level === 1 ? 'mb-4 mt-7 text-2xl font-black text-slate-900' : level === 2 ? 'mb-3 mt-6 text-xl font-extrabold text-blue-950' : 'mb-2 mt-5 text-lg font-bold text-blue-900';
