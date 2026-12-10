@@ -6,11 +6,18 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
   const requestedNext = url.searchParams.get('next');
-  const safeNext = requestedNext === '/update-password' ? '/update-password' : '/dashboard';
 
   if (hasEnv() && code) {
     const { error } = await db().auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(safeNext, url.origin));
+    if (!error) {
+      if (requestedNext === '/update-password') {
+        return NextResponse.redirect(new URL('/update-password', url.origin));
+      }
+      return NextResponse.redirect(new URL(
+        '/login?message=' + encodeURIComponent('تم تأكيد البريد الإلكتروني. الحساب الآن بانتظار مراجعة الإدارة وتفعيله.'),
+        url.origin,
+      ));
+    }
     console.error('Auth callback code exchange failed:', error.message);
   }
   return NextResponse.redirect(new URL('/login?error=' + encodeURIComponent('تعذر تأكيد الرابط أو انتهت صلاحيته. اطلب رابطًا جديدًا وحاول مرة أخرى.'), url.origin));
