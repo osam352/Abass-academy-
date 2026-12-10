@@ -1,11 +1,66 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { GRADES, QTYPES } from '@/lib/ar';
 
 export const dynamic = 'force-dynamic';
 
-type Search = { q?: string; grade?: string; type?: string };
+type Search = { q?: string; grade?: string; type?: string; copied?: string; error?: string };
+
+async function copyQuestion(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const s = db();
+  const questionId = String(fd.get('question') ?? '').trim();
+  const targetQuizId = String(fd.get('target_quiz') ?? '').trim();
+  if (!questionId || !targetQuizId) redirect('/admin/questions?error=' + encodeURIComponent('اختر الاختبار الذي تريد نسخ السؤال إليه.'));
+  const [{ data: source }, { data: target }] = await Promise.all([
+    s.from('questions').select('id,prompt,type,topic,points,position').eq('id', questionId).maybeSingle(),
+    s.from('quizzes').select('id,title').eq('id', targetQuizId).maybeSingle()
+  ]);
+  if (!source || !target) redirect('/admin/questions?error=' + encodeURIComponent('السؤال أو الاختبار المحدد غير متاح.'));
+  const { data: existing } = await s.from('questions').select('id').eq('id', questionId).eq('quiz_id', targetQuizId).maybeSingle();
+  if (existing) redirect('/admin/questions?error=' + encodeURIComponent('هذا السؤال موجود بالفعل في الاختبار المحدد.'));
+  const { data: last } = await s.from('questions').select('position').eq('quiz_id', targetQuizId).order('position', { ascending: false }).limit(1).maybeSingle();
+  const { data: copied, error: insertError } = await s.from('questions').insert({
+    quiz_id: targetQuizId, prompt: source.prompt, type: source.type,
+    topic: source.topic || 'عام', points: source.points, position: (last?.position ?? 0) + 1
+  }).select('id').single();
+  if (insertError || !copied) redirect('/admin/questions?error=' + encodeURIComponent(insertError?.message || 'تعذر نسخ السؤال.'));
+  const [{ data: sourceOptions }, { data: sourceKey }] = await Promise.all([
+    s.from('question_options').select('id,label,position').eq('question_id', questionId).order('position'),
+    s.from('question_keys').select('correct_option_id,accepted_answers,keywords,explanation').eq('question_id', questionId).maybeSingle()
+  ]);
+  const optionMap = new Map<string, string>();
+  if (sourceOptions?.length) {
+    const { data: newOptions, error: optionsError } = await s.from('question_options').insert(
+      sourceOptions.map((option: any) => ({ question_id: copied.id, label: option.label, position: option.position }))
+    ).select('id,label');
+    if (optionsError) {
+      await s.from('questions').delete().eq('id', copied.id);
+      redirect('/admin/questions?error=' + encodeURIComponent(optionsError.message));
+    }
+    for (const oldOption of sourceOptions as any[]) {
+      const newOption = (newOptions ?? []).find((item: any) => item.label === oldOption.label);
+      if (newOption) optionMap.set(oldOption.id, newOption.id);
+    }
+  }
+  if (sourceKey) {
+    const { error: keyError } = await s.from('question_keys').insert({
+      question_id: copied.id,
+      correct_option_id: sourceKey.correct_option_id ? optionMap.get(sourceKey.correct_option_id) ?? null : null,
+      accepted_answers: sourceKey.accepted_answers ?? [],
+      keywords: sourceKey.keywords ?? [],
+      explanation: sourceKey.explanation ?? ''
+    });
+    if (keyError) {
+      await s.from('questions').delete().eq('id', copied.id);
+      redirect('/admin/questions?error=' + encodeURIComponent(keyError.message));
+    }
+  }
+  redirect('/admin/questions?copied=1');
+}
 
 export default async function QuestionBank({ searchParams }: { searchParams: Search }) {
   await requireStaff();
@@ -25,17 +80,15 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
   }
 
   const rows = questions ?? [];
+  const [{ data: quizzes }, { data: courses }] = await Promise.all([
+    s.from('quizzes').select('id,title,course_id,status').order('title'),
+    s.from('courses').select('id,title,grade').order('title')
+  ]);
+  const quizRows = quizzes ?? [];
+  const courseRows = courses ?? [];
   const quizIds = [...new Set(rows.map((x: any) => x.quiz_id))];
-  const { data: quizzes } = quizIds.length
-    ? await s.from('quizzes').select('id,title,course_id,status').in('id', quizIds)
-    : { data: [] as any[] };
-  const courseIds = [...new Set((quizzes ?? []).map((x: any) => x.course_id))];
-  const { data: courses } = courseIds.length
-    ? await s.from('courses').select('id,title,grade').in('id', courseIds)
-    : { data: [] as any[] };
-
-  const quizMap = new Map((quizzes ?? []).map((x: any) => [x.id, x]));
-  const courseMap = new Map((courses ?? []).map((x: any) => [x.id, x]));
+  const quizMap = new Map(quizRows.map((x: any) => [x.id, x]));
+  const courseMap = new Map(courseRows.map((x: any) => [x.id, x]));
   const normalizedTerm = term.toLocaleLowerCase('ar');
   const filtered = rows.filter((question: any) => {
     const quiz: any = quizMap.get(question.quiz_id);
@@ -48,9 +101,12 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
   return <div dir="rtl" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-bold text-amber-700">إدارة المحتوى</p><h1 className="text-2xl font-extrabold">بنك الأسئلة</h1>
-        <p className="mt-1 text-sm text-slate-600">عرض الأسئلة الموجودة في اختبارات الكورسات والبحث فيها وتعديلها.</p></div>
+        <p className="mt-1 text-sm text-slate-600">ابحث عن الأسئلة، عدّلها، أو انسخها إلى اختبار آخر مع الاحتفاظ بالاختيارات والإجابة الصحيحة.</p></div>
       <Link href="/admin/courses" className="btn-ghost">إدارة الكورسات والاختبارات</Link>
     </div>
+
+    {searchParams.copied === '1' && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">تم نسخ السؤال إلى الاختبار المحدد بنجاح.</div>}
+    {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{searchParams.error}</div>}
 
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="card"><p className="text-sm text-slate-600">الأسئلة المحمّلة</p><p className="text-2xl font-extrabold">{rows.length}</p></div>
@@ -70,7 +126,11 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
     {filtered.length ? <div className="space-y-3">{filtered.map((question: any, index: number) => {
       const quiz: any = quizMap.get(question.quiz_id);
       const course: any = quiz ? courseMap.get(quiz.course_id) : null;
-      return <article key={question.id} className="card space-y-2">
+      const targetOptions = quizRows.filter((target: any) => target.id !== question.quiz_id).map((target: any) => {
+        const targetCourse: any = courseMap.get(target.course_id);
+        return { ...target, courseTitle: targetCourse?.title ?? 'كورس', grade: targetCourse?.grade ?? '' };
+      });
+      return <article key={question.id} className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-amber-700">{QTYPES[question.type] ?? question.type} · {question.topic || 'عام'} · {question.points} درجة</span>
           <span className="text-xs text-slate-500">#{index + 1}</span>
@@ -81,6 +141,15 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
           <Link href={'/admin/questions/' + question.id} className="text-sky-700 underline">تعديل السؤال</Link>
           {quiz && <Link href={'/admin/quizzes/' + quiz.id} className="text-sky-700 underline">فتح الاختبار</Link>}
         </div>
+        {targetOptions.length > 0 && <form action={copyQuestion} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_auto]">
+          <input type="hidden" name="question" value={question.id} />
+          <label><span className="mb-1 block text-sm font-bold">نسخ السؤال إلى اختبار آخر</span>
+            <select name="target_quiz" required defaultValue="" className="input"><option value="" disabled>اختر الاختبار المستهدف</option>
+              {targetOptions.map((target: any) => <option key={target.id} value={target.id}>{target.grade ? target.grade + ' · ' : ''}{target.courseTitle} · {target.title}</option>)}
+            </select>
+          </label>
+          <button className="btn self-end">نسخ السؤال</button>
+        </form>}
       </article>;
     })}</div> : <div className="card text-center text-slate-600">لا توجد أسئلة تطابق البحث الحالي.</div>}
   </div>;
