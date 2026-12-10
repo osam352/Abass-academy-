@@ -34,6 +34,6 @@ export default function LibraryResourceEditor({ id, initialTitle, initialDescrip
     <label className="block space-y-2"><span className="font-bold">محتوى الورقة أو الامتحان</span><textarea className="input min-h-[420px] w-full font-mono text-sm leading-7" value={content} onChange={e => setContent(e.target.value)} required /></label>
     {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{message}</p>}
     {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-800">{error}</p>}
-    <div className="flex flex-wrap gap-3"><button className="btn" disabled={busy || title.trim().length < 2 || content.trim().length < 30}>{busy ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button><a className="btn-secondary" href={`/dashboard/library/${id}`}>معاينة الملف</a></div>
+    <div className="flex flex-wrap gap-3"><button className="btn" disabled={busy || title.trim().length < 2 || content.trim().length < 30}>{busy ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button><a className="rounded-lg border border-slate-300 px-4 py-2 font-bold" href={`/dashboard/library/${id}`}>معاينة الملف</a></div>
   </form>;
 }
