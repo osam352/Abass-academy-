@@ -13,7 +13,9 @@ async function upload(fd: FormData) {
   const f = fd.get('file') as File | null;
   if (!f || f.size === 0) redirect('/admin/library?error=' + encodeURIComponent('اختر الملف التعليمي أولاً'));
   if (f.size > 20 * 1024 * 1024) redirect('/admin/library?error=' + encodeURIComponent('الحد الأقصى 20 ميجا'));
-  const ext = (f.name.split('.').pop() ?? 'bin').replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'bin';
+  const ext = (f.name.split('.').pop() ?? '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  const allowed = new Set(['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xlsx', 'jpg', 'jpeg', 'png', 'webp']);
+  if (!allowed.has(ext)) redirect('/admin/library?error=' + encodeURIComponent('نوع الملف غير مدعوم. ارفع PDF أو Word أو PowerPoint أو صورة'));
   const path = `${crypto.randomUUID()}.${ext}`;
   const up = await s.storage.from('resources').upload(path, f, { contentType: f.type || undefined });
   if (up.error) redirect('/admin/library?error=' + encodeURIComponent('فشل رفع الملف: ' + up.error.message));
@@ -147,5 +149,5 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
     <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
       <Field label="العنوان"><input name="title" required placeholder="مثال: مراجعة النحو – الصف الثالث الإعدادي" className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
       <Field label="الوصف"><input name="description" placeholder="وصف مختصر للملف" className="input" /></Field><Field label="الصف"><select name="grade" className="input"><option value="">كل الصفوف</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
-      <div className="md:col-span-2"><Field label="الملف (إجباري – حتى 20 ميجا)"><input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" className="input" /></Field></div><button className="btn md:col-span-2">إضافة إلى المكتبة</button></form></div>);
+      <div className="md:col-span-2"><Field label="الملف (إجباري – حتى 20 ميجا)"><input name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.jpg,.jpeg,.png,.webp" className="input" /></Field></div><button className="btn md:col-span-2">إضافة إلى المكتبة</button></form></div>);
 }
