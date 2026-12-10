@@ -20,8 +20,8 @@ async function copyQuestion(fd: FormData) {
     s.from('quizzes').select('id,title').eq('id', targetQuizId).maybeSingle()
   ]);
   if (!source || !target) redirect('/admin/questions?error=' + encodeURIComponent('السؤال أو الاختبار المحدد غير متاح.'));
-  const { data: existing } = await s.from('questions').select('id').eq('id', questionId).eq('quiz_id', targetQuizId).maybeSingle();
-  if (existing) redirect('/admin/questions?error=' + encodeURIComponent('هذا السؤال موجود بالفعل في الاختبار المحدد.'));
+  const { data: existing } = await s.from('questions').select('id').eq('quiz_id', targetQuizId).eq('prompt', source.prompt).limit(1).maybeSingle();
+  if (existing) redirect('/admin/questions?error=' + encodeURIComponent('يوجد سؤال بالنص نفسه داخل الاختبار المحدد بالفعل.'));
   const { data: last } = await s.from('questions').select('position').eq('quiz_id', targetQuizId).order('position', { ascending: false }).limit(1).maybeSingle();
   const { data: copied, error: insertError } = await s.from('questions').insert({
     quiz_id: targetQuizId, prompt: source.prompt, type: source.type,
