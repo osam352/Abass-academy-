@@ -90,7 +90,7 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
             <button className="btn sm:col-span-2">حفظ التعديلات</button>
           </form>
         </details>
-        <form action={del} onSubmit={(event) => { if (!window.confirm('هل أنت متأكد من حذف الملف نهائيًا؟')) event.preventDefault(); }}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
+        <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
       </div>
     </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
     <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
