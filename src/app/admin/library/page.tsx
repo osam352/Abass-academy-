@@ -41,19 +41,27 @@ async function updateResource(fd: FormData) {
 }
 async function assignResourceToLesson(fd: FormData) {
   'use server';
-  await requireStaff();
+  const { user, profile } = await requireStaff();
   const s = db();
   const id = str(fd, 'id');
   const lessonId = str(fd, 'lesson');
   if (!id) redirect('/admin/library?error=' + encodeURIComponent('رقم الملف غير صحيح'));
-  const { data: resource, error: resourceError } = await s.from('resources').select('id').eq('id', id).maybeSingle();
+  const { data: resource, error: resourceError } = await s.from('resources').select('id,course_id').eq('id', id).maybeSingle();
   if (resourceError || !resource) redirect('/admin/library?error=' + encodeURIComponent('الملف غير موجود'));
+  if (profile.role !== 'admin' && resource.course_id) {
+    const { data: ownedResourceCourse } = await s.from('courses').select('id').eq('id', resource.course_id).eq('teacher_id', user.id).maybeSingle();
+    if (!ownedResourceCourse) redirect('/admin/library?error=' + encodeURIComponent('لا يمكنك تعديل ملف تابع لكورس معلم آخر'));
+  }
   if (!lessonId) {
     const { error } = await s.from('resources').update({ course_id: null, unit_id: null, lesson_id: null }).eq('id', id);
     if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر إلغاء ربط الملف: ' + error.message));
   } else {
     const { data: lesson, error: lessonError } = await s.from('lessons').select('id,course_id,unit_id').eq('id', lessonId).maybeSingle();
     if (lessonError || !lesson) redirect('/admin/library?error=' + encodeURIComponent('الدرس المحدد غير موجود'));
+    if (profile.role !== 'admin') {
+      const { data: ownedCourse } = await s.from('courses').select('id').eq('id', lesson.course_id).eq('teacher_id', user.id).maybeSingle();
+      if (!ownedCourse) redirect('/admin/library?error=' + encodeURIComponent('يمكنك ربط الملفات بدروس كورساتك فقط'));
+    }
     const { error } = await s.from('resources').update({ course_id: lesson.course_id, unit_id: lesson.unit_id, lesson_id: lesson.id }).eq('id', id);
     if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر ربط الملف بالدرس: ' + error.message));
   }
