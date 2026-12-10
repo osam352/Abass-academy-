@@ -41,7 +41,10 @@ Deno.serve(async (req: Request) => {
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!token) return reply({ error: "يجب تسجيل الدخول بحساب الإدارة" }, 401);
 
-  const caller = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const caller = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: authHeader } },
+  });
   const { data: authData, error: authError } = await caller.auth.getUser(token);
   if (authError || !authData.user) return reply({ error: "جلسة الدخول غير صالحة" }, 401);
 
