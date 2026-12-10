@@ -216,7 +216,7 @@ create trigger lessons_touch before update on lessons for each row execute funct
 create trigger quizzes_touch before update on quizzes for each row execute function touch_updated_at();
 -- Helpers, triggers and server-side logic (grading happens here, never in the browser).
 
-create function is_admin() returns boolean language sql stable security definer set search_path = public as $$
+create function is_admin() returns boolean language sql stable security definer set search_path = pg_catalog, public as $
     select exists (select 1 from profiles where id = auth.uid() and role = 'admin' and is_active)
 $$;
 create function is_staff() returns boolean language sql stable security definer set search_path = public as $$
