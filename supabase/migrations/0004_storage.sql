@@ -1,6 +1,15 @@
 -- Storage buckets and policies (Supabase only). Paths: thumbnails/<course_id>/..., resources/<resource_id>/..., lesson-media/<lesson_id>/...
-insert into storage.buckets (id, name, public) values
-    ('thumbnails', 'thumbnails', true), ('resources', 'resources', false), ('lesson-media', 'lesson-media', false)
+insert into storage.buckets (id, name, public, allowed_mime_types) values
+    ('thumbnails', 'thumbnails', true, null),
+    ('resources', 'resources', false, array[
+        'application/pdf', 'image/png', 'image/jpeg', 'image/webp',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]),
+    ('lesson-media', 'lesson-media', false, null)
 on conflict (id) do nothing;
 
 create policy "thumbnails read" on storage.objects for select to anon, authenticated using (bucket_id = 'thumbnails');
