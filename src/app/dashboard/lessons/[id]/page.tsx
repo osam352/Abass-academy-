@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
+import { isStaffProfile } from '@/lib/roles';
 import { LessonContent } from './lesson-content';
 
 async function complete(fd: FormData) {
@@ -13,10 +14,20 @@ async function complete(fd: FormData) {
 }
 export const dynamic = 'force-dynamic';
 export default async function Lesson({ params, searchParams }: { params: { id: string }; searchParams: { done?: string } }) {
-  const { user } = await requireUser();
+  const { user, profile } = await requireUser();
   const s = db();
   const { data: l } = await s.from('lessons').select('*').eq('id', params.id).maybeSingle();
   if (!l) notFound();
+
+  // Check course enrollment before loading lesson materials or quiz links.
+  const { data: course } = await s.from('courses').select('id,slug,is_free').eq('id', l.course_id).maybeSingle();
+  if (!course) notFound();
+  const staff = isStaffProfile(profile);
+  const { data: enrollment } = await s.from('course_enrollments')
+    .select('course_id').eq('course_id', course.id).eq('user_id', user.id).maybeSingle();
+  const hasAccess = staff || course.is_free === true || !!enrollment || l.is_free_preview === true;
+  if (!hasAccess) redirect(`/dashboard/courses/${course.slug}`);
+
   const { data: p } = await s.from('lesson_progress').select('completed').eq('lesson_id', l.id).eq('user_id', user.id).maybeSingle();
   let video: string | null = l.video_url;
   if (!video && l.video_path) video = (await s.storage.from('lesson-media').createSignedUrl(l.video_path, 3600)).data?.signedUrl ?? null;
