@@ -80,5 +80,15 @@ Deno.serve(async (req: Request) => {
     return reply({ error: message }, 400);
   }
 
-  return reply({ ok: true, user_id: data.user.id, message: "تم إنشاء حساب الطالب بنجاح" });
+  // The auth trigger creates new profiles inactive by default; staff-created accounts
+  // are activated here because this endpoint has already verified the admin session.
+  const { error: activationError } = await admin.from("profiles")
+    .update({ is_active: true }).eq("id", data.user.id);
+  if (activationError) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    console.error("Could not activate admin-created student:", activationError.message);
+    return reply({ error: "تعذر إكمال تفعيل الحساب. لم يتم الاحتفاظ بالحساب الجزئي." }, 500);
+  }
+
+  return reply({ ok: true, user_id: data.user.id, message: "تم إنشاء حساب الطالب وتفعيله بنجاح" });
 });
