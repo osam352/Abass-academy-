@@ -10,8 +10,28 @@ import { GRADES } from '@/lib/ar';
 const back = (fd: FormData) => `/admin/courses/${str(fd, 'course')}`;
 async function saveCourse(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), grade: str(fd, 'grade'), status: str(fd, 'status'), is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0 }).eq('id', str(fd, 'course')), back(fd)); }
 async function addUnit(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('units').insert({ course_id: str(fd, 'course'), title: str(fd, 'title'), position: num(fd, 'position') ?? 0, status: 'published' }), back(fd), 'تمت إضافة الوحدة'); }
-async function addLesson(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('lessons').insert({ course_id: str(fd, 'course'), unit_id: str(fd, 'unit'), title: str(fd, 'title'), description: str(fd, 'description'), body: str(fd, 'body'), rule_text: str(fd, 'rule'), video_url: str(fd, 'video') || null, position: num(fd, 'position') ?? 0, is_free_preview: fd.get('preview') === 'on', status: str(fd, 'status') || 'published' }), back(fd), 'تمت إضافة الدرس'); }
-async function addQuiz(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('quizzes').insert({ course_id: str(fd, 'course'), lesson_id: str(fd, 'lesson') || null, title: str(fd, 'title'), time_limit_minutes: num(fd, 'minutes'), max_attempts: num(fd, 'attempts'), review_allowed: fd.get('noreview') !== 'on', status: 'draft' }), back(fd), 'تم إنشاء الاختبار (مسودة)'); }
+async function addLesson(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const courseId = str(fd, 'course');
+  const unitId = str(fd, 'unit');
+  const s = db();
+  const { data: unit } = await s.from('units').select('id').eq('id', unitId).eq('course_id', courseId).maybeSingle();
+  if (!unit) await done(Promise.resolve({ error: { message: 'الوحدة المحددة لا تتبع هذا الكورس' } }), back(fd));
+  await done(s.from('lessons').insert({ course_id: courseId, unit_id: unitId, title: str(fd, 'title'), description: str(fd, 'description'), body: str(fd, 'body'), rule_text: str(fd, 'rule'), video_url: str(fd, 'video') || null, position: num(fd, 'position') ?? 0, is_free_preview: fd.get('preview') === 'on', status: str(fd, 'status') || 'published' }), back(fd), 'تمت إضافة الدرس');
+}
+async function addQuiz(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const courseId = str(fd, 'course');
+  const lessonId = str(fd, 'lesson') || null;
+  const s = db();
+  if (lessonId) {
+    const { data: lesson } = await s.from('lessons').select('id').eq('id', lessonId).eq('course_id', courseId).maybeSingle();
+    if (!lesson) await done(Promise.resolve({ error: { message: 'الدرس المحدد لا يتبع هذا الكورس' } }), back(fd));
+  }
+  await done(s.from('quizzes').insert({ course_id: courseId, lesson_id: lessonId, title: str(fd, 'title'), time_limit_minutes: num(fd, 'minutes'), max_attempts: num(fd, 'attempts'), review_allowed: fd.get('noreview') !== 'on', status: 'draft' }), back(fd), 'تم إنشاء الاختبار (مسودة)');
+}
 const TABLES: Record<string, true> = { units: true, lessons: true, quizzes: true };
 async function del(fd: FormData) {
   'use server';
