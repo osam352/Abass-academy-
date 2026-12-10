@@ -37,6 +37,26 @@ async function updateResource(fd: FormData) {
   if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر حفظ التعديلات: ' + error.message));
   redirect('/admin/library?ok=' + encodeURIComponent('تم حفظ تعديلات الملف'));
 }
+async function assignResourceToLesson(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const s = db();
+  const id = str(fd, 'id');
+  const lessonId = str(fd, 'lesson');
+  if (!id) redirect('/admin/library?error=' + encodeURIComponent('رقم الملف غير صحيح'));
+  const { data: resource, error: resourceError } = await s.from('resources').select('id').eq('id', id).maybeSingle();
+  if (resourceError || !resource) redirect('/admin/library?error=' + encodeURIComponent('الملف غير موجود'));
+  if (!lessonId) {
+    const { error } = await s.from('resources').update({ course_id: null, unit_id: null, lesson_id: null }).eq('id', id);
+    if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر إلغاء ربط الملف: ' + error.message));
+  } else {
+    const { data: lesson, error: lessonError } = await s.from('lessons').select('id,course_id,unit_id').eq('id', lessonId).maybeSingle();
+    if (lessonError || !lesson) redirect('/admin/library?error=' + encodeURIComponent('الدرس المحدد غير موجود'));
+    const { error } = await s.from('resources').update({ course_id: lesson.course_id, unit_id: lesson.unit_id, lesson_id: lesson.id }).eq('id', id);
+    if (error) redirect('/admin/library?error=' + encodeURIComponent('تعذر ربط الملف بالدرس: ' + error.message));
+  }
+  redirect('/admin/library?ok=' + encodeURIComponent(lessonId ? 'تم ربط الملف بالدرس بنجاح' : 'تم إلغاء ربط الملف وأصبح عامًا'));
+}
 async function setResourceStatus(fd: FormData) {
   'use server';
   await requireStaff();
@@ -71,6 +91,11 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
   await requireStaff();
   const s = db();
   const { data, error: listError } = await s.from('resources').select('*').order('created_at', { ascending: false });
+  const [{ data: lessonOptions }, { data: courseOptions }] = await Promise.all([
+    s.from('lessons').select('id,title,course_id,unit_id').order('position'),
+    s.from('courses').select('id,title').order('title')
+  ]);
+  const courseNames = new Map((courseOptions ?? []).map((course: any) => [course.id, course.title]));
   const items = await Promise.all((data ?? []).map(async (r: any) => {
     if (!r.file_path) return { ...r, fileUrl: null };
     const { data: signed } = await s.storage.from('resources').createSignedUrl(r.file_path, 60 * 60);
