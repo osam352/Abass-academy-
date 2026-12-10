@@ -4,6 +4,7 @@ import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 import { Err, Field } from '@/components';
 import { done, str, num } from '@/lib/admin';
+import VideoUploader from '@/app/admin/courses/[id]/video-uploader';
 
 async function saveLesson(fd: FormData) {
   'use server';
@@ -44,6 +45,11 @@ export default async function EditLesson({ params, searchParams }: { params: { i
       <Field label="الوحدة"><select name="unit" required defaultValue={lesson.unit_id ?? ''} className="input">{(units ?? []).map((u: any) => <option key={u.id} value={u.id}>{u.title}</option>)}</select></Field>
       <Field label="وصف قصير"><input name="description" defaultValue={lesson.description ?? ''} className="input" /></Field>
       <Field label="رابط الفيديو (اختياري)"><input name="video" type="url" pattern="https://.*" defaultValue={lesson.video_url ?? ''} className="input" dir="ltr" /></Field>
+      <div className="md:col-span-2 rounded-xl border border-sky-200 bg-sky-50 p-3">
+        <h2 className="mb-2 font-extrabold">فيديو الدرس</h2>
+        <VideoUploader lessonId={lesson.id} hasVideo={Boolean(lesson.video_path || lesson.video_url)} />
+        <p className="mt-2 text-xs text-slate-600">يمكن رفع فيديو MP4 أو WebM أو MOV من الهاتف، أو وضع رابط فيديو آمن يبدأ بـ HTTPS ثم حفظ التعديلات.</p>
+      </div>
       <div className="md:col-span-2"><Field label="الشرح التفصيلي للدرس"><textarea name="body" rows={18} defaultValue={lesson.body ?? ''} className="input leading-8" placeholder={'🎯 أهداف الدرس\n📖 التمهيد\nأولًا: الشرح المبسط\n💡 أمثلة محلولة\n📝 تدريبات تطبيقية\n⭐ الخلاصة\n🏠 الواجب المنزلي'} /></Field><p className="mt-1 text-xs leading-6 text-slate-500">استخدم عناوين واضحة وأمثلة محلولة وتدريبات؛ ستظهر للطالب في أقسام ملونة ومنظمة.</p></div>
       <div className="md:col-span-2"><Field label="القاعدة أو أهم معلومة"><textarea name="rule" rows={4} defaultValue={lesson.rule_text ?? ''} className="input leading-8" /></Field></div>
       <Field label="ترتيب الدرس"><input name="position" type="number" defaultValue={lesson.position ?? 0} className="input" /></Field>
