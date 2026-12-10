@@ -36,13 +36,13 @@ async function copyQuestion(fd: FormData) {
   if (sourceOptions?.length) {
     const { data: newOptions, error: optionsError } = await s.from('question_options').insert(
       sourceOptions.map((option: any) => ({ question_id: copied.id, label: option.label, position: option.position }))
-    ).select('id,label');
+    ).select('id,label,position');
     if (optionsError) {
       await s.from('questions').delete().eq('id', copied.id);
       redirect('/admin/questions?error=' + encodeURIComponent(optionsError.message));
     }
     for (const oldOption of sourceOptions as any[]) {
-      const newOption = (newOptions ?? []).find((item: any) => item.label === oldOption.label);
+      const newOption = (newOptions ?? []).find((item: any) => item.label === oldOption.label && item.position === oldOption.position);
       if (newOption) optionMap.set(oldOption.id, newOption.id);
     }
   }
@@ -86,7 +86,6 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
   ]);
   const quizRows = quizzes ?? [];
   const courseRows = courses ?? [];
-  const quizIds = [...new Set(rows.map((x: any) => x.quiz_id))];
   const quizMap = new Map(quizRows.map((x: any) => [x.id, x]));
   const courseMap = new Map(courseRows.map((x: any) => [x.id, x]));
   const normalizedTerm = term.toLocaleLowerCase('ar');
