@@ -56,6 +56,14 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
         </div>
         <iframe title="درس أغلى من الذهب التفاعلي" src="/lessons/agla-min-althahab.html" className="h-[82vh] min-h-[620px] w-full border-0" loading="lazy" />
       </section>
+    ) : l.title === 'الصداقة' ? (
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+          <p className="font-bold text-slate-800">درس الصداقة التفاعلي الكامل</p>
+          <a href="/lessons/alsadaqa.html" target="_blank" rel="noopener noreferrer" className="btn">فتح الدرس في صفحة مستقلة</a>
+        </div>
+        <iframe title="درس الصداقة التفاعلي" src="/lessons/alsadaqa.html" className="h-[82vh] min-h-[620px] w-full border-0" loading="lazy" />
+      </section>
     ) : <LessonContent body={l.body ?? ''} title={l.title ?? ''} />}
     {l.rule_text && <section className="lesson-rule"><div className="text-sm font-bold text-amber-800">⭐ تذكّر القاعدة</div><p className="mt-2 text-lg font-bold leading-8 text-slate-900">{l.rule_text}</p></section>}
     {attachments.length > 0 && <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3"><h2 className="text-lg font-extrabold text-sky-950">📎 مرفقات الدرس</h2>{attachments.map((item: any) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div><div className="font-bold">{item.title}</div>{item.description && <p className="text-sm text-slate-600">{item.description}</p>}</div>{item.fileUrl ? <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح / تحميل الملف</a> : <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span>}</div>)}</section>}
