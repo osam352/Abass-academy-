@@ -4,6 +4,7 @@ import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
 import { isStaffProfile } from '@/lib/roles';
 import { LessonContent } from './lesson-content';
+import { KidsLessonContent } from './kids-lesson-content';
 
 async function complete(fd: FormData) {
   'use server';
@@ -19,8 +20,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   const { data: l } = await s.from('lessons').select('*').eq('id', params.id).maybeSingle();
   if (!l) notFound();
 
-  // Check course enrollment before loading lesson materials or quiz links.
-  const { data: course } = await s.from('courses').select('id,slug,is_free').eq('id', l.course_id).maybeSingle();
+  const { data: course } = await s.from('courses').select('id,slug,is_free,grade').eq('id', l.course_id).maybeSingle();
   if (!course) notFound();
   const staff = isStaffProfile(profile);
   const { data: enrollment } = await s.from('course_enrollments')
@@ -28,6 +28,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   const hasAccess = staff || course.is_free === true || !!enrollment || l.is_free_preview === true;
   if (!hasAccess) redirect(`/dashboard/courses/${course.slug}`);
 
+  const isFirstPrimary = String(course.grade ?? '').includes('الأول الابتدائي');
   const { data: p } = await s.from('lesson_progress').select('completed').eq('lesson_id', l.id).eq('user_id', user.id).maybeSingle();
   let video: string | null = l.video_url;
   if (!video && l.video_path) video = (await s.storage.from('lesson-media').createSignedUrl(l.video_path, 3600)).data?.signedUrl ?? null;
@@ -40,7 +41,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
     const { data: signed } = await s.storage.from('resources').createSignedUrl(resource.file_path, 3600);
     return { ...resource, fileUrl: signed?.signedUrl ?? null };
   }));
-  return (<div dir="rtl" className="lesson-page space-y-5">
+  return (<div dir="rtl" className={`lesson-page space-y-5 ${isFirstPrimary ? 'first-primary-page' : ''}`}>
     <header className="lesson-hero">
       <div className="text-sm font-bold text-amber-700">عباس أكاديمي · رحلة التعلّم</div>
       <h1 className="mt-2 text-3xl font-extrabold text-slate-900">{l.title}</h1>
@@ -64,7 +65,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
         </div>
         <iframe title="درس الصداقة التفاعلي" src="/lessons/alsadaqa.html" className="h-[82vh] min-h-[620px] w-full border-0" loading="lazy" />
       </section>
-    ) : <LessonContent body={l.body ?? ''} title={l.title ?? ''} />}
+    ) : isFirstPrimary ? <KidsLessonContent body={l.body ?? ''} title={l.title ?? ''} /> : <LessonContent body={l.body ?? ''} title={l.title ?? ''} />}
     {l.rule_text && <section className="lesson-rule"><div className="text-sm font-bold text-amber-800">⭐ تذكّر القاعدة</div><p className="mt-2 text-lg font-bold leading-8 text-slate-900">{l.rule_text}</p></section>}
     {attachments.length > 0 && <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3"><h2 className="text-lg font-extrabold text-sky-950">📎 مرفقات الدرس</h2>{attachments.map((item: any) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div><div className="font-bold">{item.title}</div>{item.description && <p className="text-sm text-slate-600">{item.description}</p>}</div>{item.fileUrl ? <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح / تحميل الملف</a> : <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span>}</div>)}</section>}
     {p?.completed || searchParams.done ? <div className="rounded-xl bg-green-50 p-4 font-bold text-green-800">✓ أحسنت! تم تسجيل إكمال الدرس.</div> : <form action={complete}><input type="hidden" name="id" value={l.id} /><button className="btn-gold">أكملت الدرس ✓</button></form>}
