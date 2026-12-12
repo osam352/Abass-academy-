@@ -23,20 +23,28 @@ export default async function A({ params, searchParams }: { params: { id: string
   if (!a) notFound();
   const { data: q } = await s.from('quizzes').select('title,time_limit_minutes').eq('id', a.quiz_id).single();
   if (a.status === 'in_progress') {
-    const { data: selectedRows } = await s.from('quiz_attempt_questions')
+    const { data: selectedRows, error: selectionError } = await s.from('quiz_attempt_questions')
       .select('question_id,position')
       .eq('attempt_id', a.id)
       .order('position');
-    const selectedIds = (selectedRows ?? []).map((row: any) => row.question_id);
-    const { data: questionRows } = selectedIds.length
+    // Until the additive migration is applied, keep legacy attempts usable.
+    const selectedIds = !selectionError && selectedRows?.length
+      ? selectedRows.map((row: any) => row.question_id)
+      : null;
+    const { data: questionRows } = selectedIds
       ? await s.from('questions')
           .select('id,type,prompt,position,question_options(id,label,position)')
           .in('id', selectedIds)
-      : { data: [] as any[] };
+      : await s.from('questions')
+          .select('id,type,prompt,position,question_options(id,label,position)')
+          .eq('quiz_id', a.quiz_id)
+          .order('position');
     const positionById = new Map((selectedRows ?? []).map((row: any) => [row.question_id, row.position]));
     const qs = [...(questionRows ?? [])].sort(
       (left: any, right: any) =>
-        Number(positionById.get(left.id) ?? 0) - Number(positionById.get(right.id) ?? 0)
+        selectedIds
+          ? Number(positionById.get(left.id) ?? 0) - Number(positionById.get(right.id) ?? 0)
+          : Number(left.position) - Number(right.position)
     );
     const end = q?.time_limit_minutes ? new Date(new Date(a.started_at).getTime() + q.time_limit_minutes * 60000) : null;
     return (<div className="space-y-4"><Err sp={searchParams} /><h1 className="text-2xl font-extrabold">{q?.title}</h1>
