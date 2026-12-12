@@ -21,6 +21,7 @@ export default async function A() {
       { href: '/admin/students', title: 'الطلاب والمستخدمون', desc: 'إنشاء الحسابات وتفعيلها وتنظيم الصفوف.', icon: '👥' },
       { href: '/admin/reports', title: 'تقارير الطلاب', desc: 'متابعة الأداء والنتائج.', icon: '📊' },
       { href: '/admin/messages', title: 'الرسائل', desc: 'متابعة رسائل الطلاب.', icon: '✉️' },
+      { href: '/admin/password-requests', title: 'استعادة كلمات المرور', desc: 'مراجعة طلبات الطلاب دون رسائل بريد.', icon: '🔐' },
     ] : []),
   ];
   return <div className="space-y-6" dir="rtl">
