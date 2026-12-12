@@ -14,6 +14,8 @@ async function createStudent(fd: FormData) {
   const email = str(fd, 'email').toLowerCase();
   const password = String(fd.get('password') ?? '');
   const grade = str(fd, 'grade');
+  const phone = str(fd, 'phone');
+  if (!/^\\+?[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('اكتب رقم هاتف صحيحًا للطالب.'));
   if (fullName.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 10 || password.length > 128 || !GRADES.includes(grade as typeof GRADES[number])) {
     redirect('/admin/students?error=' + encodeURIComponent('راجع الاسم والبريد وكلمة المرور والصف الدراسي'));
   }
@@ -28,7 +30,7 @@ async function createStudent(fd: FormData) {
     response = await fetch(url + '/functions/v1/admin-create-student', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + session.access_token },
-      body: JSON.stringify({ full_name: fullName, email, password, grade }),
+      body: JSON.stringify({ full_name: fullName, email, password, grade, phone }),
       cache: 'no-store',
     });
   } catch {
@@ -62,6 +64,7 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
       <p className="text-sm text-slate-600">يُنشأ الحساب مباشرة، ويُسند إليه دور طالب فقط. استخدم كلمة مرور مؤقتة قوية وسلّمها للطالب بطريقة خاصة.</p>
       <form action={createStudent} className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm font-semibold">اسم الطالب<input name="full_name" required minLength={2} maxLength={120} className="input" placeholder="الاسم بالكامل" /></label>
+        <label className="grid gap-1 text-sm font-semibold">رقم الهاتف<input name="phone" type="tel" required inputMode="tel" maxLength={16} className="input" placeholder="01xxxxxxxxx" dir="ltr" /></label>
         <label className="grid gap-1 text-sm font-semibold">البريد الإلكتروني<input name="email" type="email" required maxLength={254} className="input" placeholder="student@example.com" dir="ltr" /></label>
         <label className="grid gap-1 text-sm font-semibold">كلمة مرور مؤقتة<input name="password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" className="input" placeholder="10 أحرف على الأقل" /></label>
         <label className="grid gap-1 text-sm font-semibold">الصف الدراسي<select name="grade" required defaultValue="" className="input"><option value="" disabled>اختر الصف</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label>
