@@ -45,6 +45,32 @@ export default async function SmartQuizzesPage() {
   }
 
   const quizIds = (quizzes ?? []).map((q: any) => q.id);
+
+  // Adaptive guidance: recommend already-published quizzes that cover the student's
+  // weakest topics. This does not generate or expose unreviewed questions.
+  const [{ data: analytics }, { data: topicRows }] = await Promise.all([
+    s.rpc('student_analytics', { uid: user.id }),
+    quizIds.length
+      ? s.from('questions').select('quiz_id,topic').in('quiz_id', quizIds)
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const weakTopics: string[] = Array.isArray(analytics?.weak_topics) ? analytics.weak_topics : [];
+  const topicCoverage = new Map<string, Set<string>>();
+  for (const row of topicRows ?? []) {
+    if (!topicCoverage.has(row.quiz_id)) topicCoverage.set(row.quiz_id, new Set());
+    topicCoverage.get(row.quiz_id)!.add(String(row.topic ?? 'عام'));
+  }
+  const adaptiveRecommendations = weakTopics.length
+    ? [...(quizzes ?? [])]
+        .map((quiz: any) => ({
+          quiz,
+          matched: weakTopics.filter((topic) => topicCoverage.get(quiz.id)?.has(topic) ?? false),
+        }))
+        .filter((item) => item.matched.length > 0)
+        .sort((a, b) => b.matched.length - a.matched.length)
+        .slice(0, 3)
+    : [];
+
   const { data: attempts } = quizIds.length
     ? await s.from('quiz_attempts').select('id,quiz_id,status,pct,started_at,submitted_at').eq('user_id', user.id).in('quiz_id', quizIds).order('started_at', { ascending: false })
     : { data: [] as any[] };
@@ -71,6 +97,21 @@ export default async function SmartQuizzesPage() {
       <div className="card"><p className="text-sm text-slate-600">المحاولات المكتملة</p><p className="text-2xl font-extrabold">{completed.length}</p></div>
       <div className="card"><p className="text-sm text-slate-600">متوسط نتائجك</p><p className="text-2xl font-extrabold">{average === null ? '—' : average + '%'}</p></div>
     </section>
+
+    {weakTopics.length > 0 && <section className="card space-y-3 border-r-4 border-amber-400">
+      <div>
+        <p className="text-xs font-bold text-amber-700">توجيه تكيفي حسب أدائك</p>
+        <h2 className="mt-1 text-lg font-extrabold">ابدأ بمراجعة الموضوعات التي تحتاج إلى تقوية</h2>
+        <p className="mt-1 text-sm text-slate-600">استنادًا إلى نتائج محاولاتك السابقة: {weakTopics.join('، ')}.</p>
+      </div>
+      {adaptiveRecommendations.length ? <div className="grid gap-2 md:grid-cols-3">
+        {adaptiveRecommendations.map(({ quiz, matched }: any) => <article key={quiz.id} className="rounded-xl bg-amber-50 p-3">
+          <p className="font-bold">{quiz.title}</p>
+          <p className="mt-1 text-xs text-slate-600">يراجع: {matched.join('، ')}</p>
+          <Link href={'/dashboard/quizzes/' + quiz.id} className="mt-2 inline-flex text-sm font-bold text-sky-800 underline">ابدأ المراجعة</Link>
+        </article>)}
+      </div> : <p className="text-sm text-slate-600">لا يوجد اختبار منشور يغطي هذه الموضوعات حاليًا. سيظل ترشيحها ظاهرًا حتى يضيف المعلم اختبارًا معتمدًا لها.</p>}
+    </section>}
 
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-xl font-extrabold">اختبارات صفك</h2>
