@@ -20,6 +20,9 @@ create table if not exists public.quiz_attempt_questions (
 
 alter table public.quiz_attempt_questions enable row level security;
 
+-- Students read only the questions belonging to their own attempts (RLS applies).
+grant select on table public.quiz_attempt_questions to authenticated;
+
 drop policy if exists attempt_questions_select on public.quiz_attempt_questions;
 create policy attempt_questions_select on public.quiz_attempt_questions
 for select to authenticated
