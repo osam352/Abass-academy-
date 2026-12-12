@@ -15,7 +15,7 @@ async function createStudent(fd: FormData) {
   const password = String(fd.get('password') ?? '');
   const grade = str(fd, 'grade');
   const phone = str(fd, 'phone');
-  if (!/^\+?[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('اكتب رقم هاتف صحيحًا للطالب.'));
+  if (!/^[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('اكتب رقم هاتف صحيحًا للطالب.'));
   if (fullName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10 || password.length > 128 || !GRADES.includes(grade as typeof GRADES[number])) {
     redirect('/admin/students?error=' + encodeURIComponent('راجع الاسم والبريد وكلمة المرور والصف الدراسي'));
   }
@@ -49,7 +49,7 @@ async function upd(fd: FormData) {
   const role = str(fd, 'role');
   const grade = str(fd, 'grade');
   const phone = str(fd, 'phone');
-  if (phone && !/^\+?[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('رقم الهاتف يجب أن يتكون من 8 إلى 15 رقمًا.'));
+  if (phone && !/^[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('رقم الهاتف يجب أن يتكون من 8 إلى 15 رقمًا.'));
   if (!['student', 'teacher', 'admin'].includes(role) || (grade && !GRADES.includes(grade as typeof GRADES[number]))) redirect('/admin/students?error=' + encodeURIComponent('الدور أو الصف الدراسي غير صحيح'));
   if (id === user.id) await done(Promise.resolve({ error: { message: 'لا يمكنك تعديل حسابك' } }), '/admin/students');
   await done(db().from('profiles').update({ role, grade: grade || null, phone: phone || null, is_active: fd.get('active') === 'on' }).eq('id', id), '/admin/students');
