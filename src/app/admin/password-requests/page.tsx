@@ -44,7 +44,7 @@ export default async function PasswordRequests({ searchParams }: { searchParams:
     </div>
     {(requests ?? []).filter((r: any) => r.status === 'pending').length === 0 && <div className="card text-center text-slate-600">لا توجد طلبات معلقة حاليًا.</div>}
     {(requests ?? []).filter((r: any) => r.status === 'pending').map((r: any) => {
-      const match = (students ?? []).find((p: any) => p.full_name?.trim().replace(/\\s+/g, ' ').toLocaleLowerCase() === r.full_name.trim().replace(/\\s+/g, ' ').toLocaleLowerCase() && p.phone?.replace(/[\\s-]/g, '') === r.phone);
+      const match = (students ?? []).find((p: any) => p.full_name?.trim().replace(/\s+/g, ' ').toLocaleLowerCase() === r.full_name.trim().replace(/\s+/g, ' ').toLocaleLowerCase() && p.phone?.replace(/[\s-]/g, '') === r.phone);
       return <article key={r.id} className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-lg">{r.full_name}</b><span className="text-xs text-slate-500">{fmt(r.created_at)}</span></div>
         <div className="text-sm">الهاتف: <b dir="ltr">{r.phone}</b></div>
