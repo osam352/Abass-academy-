@@ -38,12 +38,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    // Vercel injects the short-lived OIDC token as a request header in deployed functions.
-    // Keep the environment-variable fallback for local development only.
-    // No provider API key is stored in the repository or exposed to the browser.
-    const oidcToken = request.headers.get('x-vercel-oidc-token')?.trim()
-      || process.env.VERCEL_OIDC_TOKEN?.trim();
-    if (!oidcToken) {
+    // Vercel provides the short-lived OIDC token to the server runtime as an
+    // environment variable. Never trust an incoming browser-supplied token header.
+    // AI_GATEWAY_API_KEY is supported as a secure server-side fallback for local setups.
+    const gatewayToken = process.env.VERCEL_OIDC_TOKEN?.trim()
+      || process.env.AI_GATEWAY_API_KEY?.trim();
+    if (!gatewayToken) {
       return NextResponse.json({
         error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية. يرجى مراجعة إعدادات ربط Vercel AI Gateway.'
       }, { status: 503 });
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${oidcToken}`
+        Authorization: `Bearer ${gatewayToken}`
       },
       body: JSON.stringify({
         model: MODEL,
@@ -107,6 +107,11 @@ export async function POST(request: Request) {
     });
 
     if (!upstream.ok) {
+      // Log only the HTTP status; never log credentials, prompts, or student content.
+      console.error('[assistant] AI Gateway request failed', {
+        status: upstream.status,
+        statusText: upstream.statusText
+      });
       // Keep credentials and provider internals out of the response shown to students.
       if (upstream.status === 401 || upstream.status === 403) {
         return NextResponse.json({ error: 'تعذر التحقق من خدمة المساعد. راجع ربط Vercel AI Gateway.' }, { status: 503 });
