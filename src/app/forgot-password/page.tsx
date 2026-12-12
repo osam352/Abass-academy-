@@ -6,9 +6,9 @@ import { Setup, Err, Field } from '@/components';
 async function submitRequest(fd: FormData) {
   'use server';
   if (!hasEnv()) redirect('/forgot-password?error=' + encodeURIComponent('خدمة الحسابات غير متاحة حاليًا.'));
-  const full_name = String(fd.get('full_name') ?? '').trim().replace(/\\s+/g, ' ');
-  const phone = String(fd.get('phone') ?? '').replace(/[\\s-]/g, '');
-  if (full_name.length < 2 || full_name.length > 120 || !/^\\+?[0-9]{8,15}$/.test(phone)) {
+  const full_name = String(fd.get('full_name') ?? '').trim().replace(/\s+/g, ' ');
+  const phone = String(fd.get('phone') ?? '').replace(/[^0-9]/g, '');
+  if (full_name.length < 2 || full_name.length > 120 || !/^[0-9]{8,15}$/.test(phone)) {
     redirect('/forgot-password?error=' + encodeURIComponent('راجع الاسم ورقم الهاتف.'));
   }
   const { error } = await db().from('password_reset_requests').insert({ full_name, phone });
