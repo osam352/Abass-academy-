@@ -40,6 +40,13 @@ using (
 create index if not exists quiz_attempt_questions_question_idx
   on public.quiz_attempt_questions(question_id);
 
+-- Preserve the full question set for all attempts created before this migration.
+insert into public.quiz_attempt_questions (attempt_id, question_id, position)
+select a.id, qu.id, row_number() over (partition by a.id order by qu.position, qu.id)::integer
+from public.quiz_attempts a
+join public.questions qu on qu.quiz_id = a.quiz_id
+on conflict (attempt_id, question_id) do nothing;
+
 create or replace function public.start_quiz_attempt(qid uuid)
 returns uuid
 language plpgsql
@@ -93,8 +100,10 @@ begin
       sum(coalesce((e.value ->> 'correct')::integer, 0))::numeric
         / nullif(sum(coalesce((e.value ->> 'total')::integer, 0)), 0) as accuracy
     from public.quiz_attempts old_attempt
+    join public.quizzes previous_quiz on previous_quiz.id = old_attempt.quiz_id
     cross join lateral jsonb_each(coalesce(old_attempt.topic_stats, '{}'::jsonb)) e
     where old_attempt.user_id = auth.uid()
+      and previous_quiz.course_id = q.course_id
       and old_attempt.status = 'submitted'
     group by e.key
   ),
