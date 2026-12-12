@@ -23,12 +23,26 @@ export default async function A({ params, searchParams }: { params: { id: string
   if (!a) notFound();
   const { data: q } = await s.from('quizzes').select('title,time_limit_minutes').eq('id', a.quiz_id).single();
   if (a.status === 'in_progress') {
-    const { data: qs } = await s.from('questions').select('id,type,prompt,position,question_options(id,label,position)').eq('quiz_id', a.quiz_id).order('position');
+    const { data: selectedRows } = await s.from('quiz_attempt_questions')
+      .select('question_id,position')
+      .eq('attempt_id', a.id)
+      .order('position');
+    const selectedIds = (selectedRows ?? []).map((row: any) => row.question_id);
+    const { data: questionRows } = selectedIds.length
+      ? await s.from('questions')
+          .select('id,type,prompt,position,question_options(id,label,position)')
+          .in('id', selectedIds)
+      : { data: [] as any[] };
+    const positionById = new Map((selectedRows ?? []).map((row: any) => [row.question_id, row.position]));
+    const qs = [...(questionRows ?? [])].sort(
+      (left: any, right: any) =>
+        Number(positionById.get(left.id) ?? 0) - Number(positionById.get(right.id) ?? 0)
+    );
     const end = q?.time_limit_minutes ? new Date(new Date(a.started_at).getTime() + q.time_limit_minutes * 60000) : null;
     return (<div className="space-y-4"><Err sp={searchParams} /><h1 className="text-2xl font-extrabold">{q?.title}</h1>
       {end && <div className="card">الوقت ينتهي عند {end.toLocaleTimeString('ar-EG')}. التسليم المتأخر يُعلَّم في النتيجة.</div>}
       <form action={submit} className="space-y-4"><input type="hidden" name="id" value={a.id} />
-        {(qs ?? []).map((x: any, i: number) => (<div key={x.id} className="card"><div className="text-xs text-gold-600">{QTYPES[x.type]}</div><p className="font-bold">{i + 1}. {x.prompt}</p>
+        {qs.map((x: any, i: number) => (<div key={x.id} className="card"><div className="text-xs text-gold-600">{QTYPES[x.type]}</div><p className="font-bold">{i + 1}. {x.prompt}</p>
           {x.question_options?.length ? <div className="mt-2 space-y-1">{[...x.question_options].sort((p: any, r: any) => p.position - r.position).map((o: any) => <label key={o.id} className="flex items-center gap-2"><input type="radio" name={`o_${x.id}`} value={o.id} />{o.label}</label>)}</div> : <input name={`t_${x.id}`} className="input mt-2" />}</div>))}
         <button className="btn-gold">تسليم الإجابات</button></form></div>);
   }
