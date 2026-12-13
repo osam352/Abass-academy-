@@ -26,6 +26,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json().catch(() => null);
+    const dictionaryMode = body?.mode === 'dictionary';
     const messages = Array.isArray(body?.messages)
       ? body.messages
           .filter((m: any) => (m?.role === 'user' || m?.role === 'assistant') && typeof m?.content === 'string')
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
     const gatewayMessages = [
       {
         role: 'system',
-        content: `${SYSTEM_PROMPT}\n\nوضع المستخدم: ${teacherMode ? 'معلم أو مسؤول منصة' : 'طالب'}\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح:\n${lessonContext}`
+        content: `${SYSTEM_PROMPT}\n${dictionaryMode ? '\nوضع القاموس الذكي: تعامل مع آخر سؤال من المستخدم باعتباره كلمة عربية مطلوب شرحها. قدّم المعنى الدقيق بحسب السياق، والجذر إن أمكن، ونوع الكلمة، والمرادفات، والأضداد إن وجدت، ومثالًا في جملة، وتنبيهًا للفروق بين المعاني عند تعددها. لا تخمّن الجذر أو المعنى؛ اذكر بوضوح إذا لم تكن متأكدًا. نظّم الإجابة بعناوين قصيرة مناسبة للمرحلة الدراسية.' : ''}\n\nوضع المستخدم: ${teacherMode ? 'معلم أو مسؤول منصة' : 'طالب'}\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح:\n${lessonContext}`
       },
       ...messages.map((message: ChatMessage) => ({
         role: message.role,
