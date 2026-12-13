@@ -6,20 +6,18 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
-
-// Verified against Vercel AI Gateway's live model catalog.
-const MODEL = `google/${process.env.GEMINI_MODEL?.trim() || 'gemini-3-flash'}`;
+const MODEL = 'openai/gpt-6-astra';
 
 const SYSTEM_PROMPT = `أنت «مساعد عباس أكاديمي»، مساعد تعليمي متخصص في اللغة العربية والمناهج المصرية من الصف الأول الابتدائي حتى الصف الثالث الإعدادي.
 - خاطب الطالب بلغة عربية سهلة تناسب عمره وصفه الدراسي، واجعل الشرح قصير الجمل ومتدرجًا، وزد التفصيل عندما يطلب ذلك.
-- للصفوف الابتدائية: استخدم كلمات بسيطة وأمثلة من الحياة اليومية، وأسئلة قصيرة وتدريبات مناسبة للعمر، ولا تستخدم مصطلحات نحوية متقدمة إلا عند الحاجة مع شرحها.
+- للصفوف الابتدائية: استخدم كلمات بسيطة وأمثلة من الحياة اليومية، وأسئلة قصيرة وتدريبات مناسبة للعمر.
 - للصفوف الإعدادية: قدّم القاعدة، ثم أمثلة محلولة، ثم تدريبًا متدرجًا، وبيّن سبب الإعراب أو الإجابة.
 - اعتمد أولاً على سياق الدروس المنشورة المرفق. لا تدّع أن معلومة واردة في درس المنصة إن لم تكن موجودة فيه.
 - إذا لم تجد الإجابة في الدروس المتاحة، وضّح ذلك ثم قدّم شرحًا عامًا صحيحًا بحذر.
-- إذا كان المستخدم معلّمًا أو إداريًا، ساعده في إعداد شرح الدروس وأهدافها وأنشطتها وأسئلتها ونماذج التقييم باللغة العربية.
-- لا تكشف مفاتيح تصحيح الاختبارات أو إجاباتها السرية أو بيانات الطلاب، ولا تدّع أنك صححت درجات رسمية.
-- عند شرح النحو: اذكر القاعدة، ثم مثالًا محلولًا، ثم سؤالًا قصيرًا ليتحقق الطالب من فهمه.
-- لا تخرج عن التعليم واللغة العربية ومهام المعلم التعليمية. `;
+- إذا كان المستخدم معلّمًا أو إداريًا، ساعده في إعداد الشروح والأهداف والأنشطة والأسئلة والتقييمات.
+- لا تكشف مفاتيح تصحيح الاختبارات أو بيانات الطلاب، ولا تدّع أنك صححت درجات رسمية.
+- عند شرح النحو: اذكر القاعدة، ثم مثالًا محلولًا، ثم سؤالًا قصيرًا للتحقق من الفهم.
+- لا تخرج عن التعليم واللغة العربية ومهام المعلم التعليمية.`;
 
 export async function POST(request: Request) {
   const { profile } = await requireUser();
@@ -39,16 +37,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    // In Vercel Functions, the platform supplies the short-lived OIDC token
-    // on the incoming Request as x-vercel-oidc-token. Local development can
-    // still use VERCEL_OIDC_TOKEN or an AI Gateway API key from the server environment.
-    const gatewayToken = request.headers.get('x-vercel-oidc-token')?.trim()
-      || process.env.VERCEL_OIDC_TOKEN?.trim()
-      || process.env.AI_GATEWAY_API_KEY?.trim();
+    const gatewayToken = process.env.AI_GATEWAY_API_KEY?.trim()
+      || request.headers.get('x-vercel-oidc-token')?.trim()
+      || process.env.VERCEL_OIDC_TOKEN?.trim();
     if (!gatewayToken) {
-      return NextResponse.json({
-        error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية. يرجى مراجعة إعدادات ربط Vercel AI Gateway.'
-      }, { status: 503 });
+      return NextResponse.json({ error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية.' }, { status: 503 });
     }
 
     const supabase = db();
@@ -85,12 +78,9 @@ export async function POST(request: Request) {
     const gatewayMessages = [
       {
         role: 'system',
-        content: `${SYSTEM_PROMPT}\n${dictionaryMode ? '\nوضع القاموس الذكي: تعامل مع آخر سؤال من المستخدم باعتباره كلمة عربية مطلوب شرحها. قدّم المعنى الدقيق بحسب السياق، والجذر إن أمكن، ونوع الكلمة، والمرادفات، والأضداد إن وجدت، ومثالًا في جملة، وتنبيهًا للفروق بين المعاني عند تعددها. لا تخمّن الجذر أو المعنى؛ اذكر بوضوح إذا لم تكن متأكدًا. نظّم الإجابة بعناوين قصيرة مناسبة للمرحلة الدراسية.' : ''}\n\nوضع المستخدم: ${teacherMode ? 'معلم أو مسؤول منصة' : 'طالب'}\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح:\n${lessonContext}`
+        content: `${SYSTEM_PROMPT}\n${dictionaryMode ? '\nوضع القاموس الذكي: اشرح معنى الكلمة بحسب السياق، والجذر إن أمكن، ونوع الكلمة، والمرادفات والأضداد، ومثالًا واضحًا. لا تخمّن.' : ''}\n\nوضع المستخدم: ${teacherMode ? 'معلم أو مسؤول منصة' : 'طالب'}\nالصف الدراسي: ${grade || 'غير محدد'}\n\nمحتوى الدروس المنشورة المتاح:\n${lessonContext}`
       },
-      ...messages.map((message: ChatMessage) => ({
-        role: message.role,
-        content: message.content
-      }))
+      ...messages
     ];
 
     const upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
@@ -103,39 +93,41 @@ export async function POST(request: Request) {
         model: MODEL,
         messages: gatewayMessages,
         temperature: 0.35,
-        max_tokens: 900
+        max_tokens: 900,
+        stream: true
       }),
       signal: AbortSignal.timeout(45000)
     });
 
-    if (!upstream.ok) {
-      // Log only the HTTP status; never log credentials, prompts, or student content.
-      console.error('[assistant] AI Gateway request failed', {
+    if (!upstream.ok || !upstream.body) {
+      console.error('[assistant] AI Gateway streaming request failed', {
         status: upstream.status,
         statusText: upstream.statusText
       });
-      // Keep credentials and provider internals out of the response shown to students.
       if (upstream.status === 401 || upstream.status === 403) {
-        return NextResponse.json({ error: 'تعذر التحقق من خدمة المساعد. راجع ربط Vercel AI Gateway.' }, { status: 503 });
+        return NextResponse.json({ error: 'تعذر التحقق من خدمة المساعد. راجع صلاحية AI Gateway.' }, { status: 503 });
       }
       if (upstream.status === 402) {
-        return NextResponse.json({ error: 'خدمة المساعد تحتاج إلى تفعيل الرصيد أو إعدادات الفوترة في AI Gateway.' }, { status: 503 });
+        return NextResponse.json({ error: 'خدمة المساعد تحتاج إلى رصيد أو إعدادات فوترة.' }, { status: 503 });
       }
       if (upstream.status === 429) {
         return NextResponse.json({ error: 'طلبات المساعد كثيرة حالياً. انتظر قليلاً ثم أعد المحاولة.' }, { status: 429 });
       }
-      return NextResponse.json({ error: 'تعذر الاتصال بمحرك المساعد الآن. حاول مرة أخرى بعد قليل.' }, { status: 502 });
+      return NextResponse.json({ error: 'تعذر الاتصال بمحرك المساعد الآن.' }, { status: 502 });
     }
 
-    const result = await upstream.json();
-    const answer = result?.choices?.[0]?.message?.content;
-    if (typeof answer !== 'string' || !answer.trim()) {
-      return NextResponse.json({ error: 'وصل رد غير مكتمل من محرك المساعد. أعد المحاولة.' }, { status: 502 });
-    }
-
-    return NextResponse.json({ answer: answer.trim() });
+    return new Response(upstream.body, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no'
+      }
+    });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
+    console.error('[assistant] request setup failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }, { status: 500 });
   }
 }
