@@ -18,7 +18,10 @@ export default async function Dash() {
   const a: any = an.data ?? { courses: [], attempts: [], weak_topics: [] };
   return (<div className="space-y-6">
     <h1 className="text-2xl font-extrabold">أهلًا {profile.full_name || 'يا طالب'}</h1>
-    <Link href="/change-password" className="inline-flex rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy hover:bg-navy hover:text-white">تغيير كلمة المرور</Link>
+    <div className="grid gap-3 md:grid-cols-2">
+      <Link href="/dashboard/mistakes" className="card flex items-center justify-between gap-3 border-gold hover:bg-gold-50"><span><b>📦 صندوق الأخطاء</b><span className="mt-1 block text-sm text-navy/70">راجع إجاباتك وتعلّم من أخطائك</span></span><span className="text-xl">←</span></Link>
+      <Link href="/change-password" className="card text-sm font-bold text-navy hover:bg-navy hover:text-white">تغيير كلمة المرور</Link>
+    </div>
     {navFor(profile).admin && <Link href="/admin" className="btn-gold">{navFor(profile).adminLabel}</Link>}
     <div className="grid gap-3 md:grid-cols-3">
       <div className="card"><div className="text-sm">متوسط الاختبارات</div><div className="text-3xl font-extrabold">{a.average_pct ?? '—'}{a.average_pct != null && '%'}</div></div>
