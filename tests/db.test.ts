@@ -50,6 +50,17 @@ describe('migrations and profile creation', () => {
         const s = await rows(`select grade from profiles where id = $1`, [ids.s1]);
         expect(s[0].grade).toBe('الصف الثالث الإعدادي');
     });
+
+    it('temporary passwords require a forced change that only the secure completion function can clear', async () => {
+        await as('admin');
+        expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(false);
+        await db.query(`update profiles set must_change_password=true where id = $1`, [ids.s1]);
+        await as('s1');
+        expect(await fails(`update profiles set must_change_password=false where id = $1`, [ids.s1])).toBe(true);
+        expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(true);
+        await db.query(`select public.complete_password_change()`);
+        expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(false);
+    });
     it('seed created 2 published courses, 2 lessons, 2 quizzes and 13 keyed questions', async () => {
         await as('admin');
         expect((await rows(`select count(*)::int n from courses where status='published'`))[0].n).toBe(2);
