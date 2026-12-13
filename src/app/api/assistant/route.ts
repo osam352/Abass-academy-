@@ -39,11 +39,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    // Vercel provides the short-lived OIDC token to the server runtime as an
-    // environment variable. Never trust an incoming browser-supplied token header.
-    // AI_GATEWAY_API_KEY is supported as a secure server-side fallback for local setups.
-    const gatewayToken = process.env.VERCEL_OIDC_TOKEN?.trim()
-      || process.env.AI_GATEWAY_API_KEY?.trim();
+    // In deployed Vercel Functions, OIDC is delivered on the trusted request
+    // context as x-vercel-oidc-token; in builds/local setups it may be an env var.
+    // Keep an explicitly configured Gateway key as the first-choice credential.
+    const gatewayToken = process.env.AI_GATEWAY_API_KEY?.trim()
+      || request.headers.get('x-vercel-oidc-token')?.trim()
+      || process.env.VERCEL_OIDC_TOKEN?.trim();
     if (!gatewayToken) {
       return NextResponse.json({
         error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية. يرجى مراجعة إعدادات ربط Vercel AI Gateway.'
