@@ -10,10 +10,13 @@ export async function session() {
   const { data: profile } = await s.from('profiles').select('*').eq('id', user.id).single();
   return { user, profile: profile as any };
 }
-export async function requireUser() {
+export async function requireUser(options: { allowPasswordChange?: boolean } = {}) {
   const x = await session();
   if (!x.user || !x.profile) redirect('/login');
   if (!isActive(x.profile)) redirect('/login?error=' + encodeURIComponent('هذا الحساب غير نشط'));
+  if (x.profile.must_change_password && !options.allowPasswordChange) {
+    redirect('/change-password?required=1');
+  }
   return x;
 }
 export async function requireStaff() {
