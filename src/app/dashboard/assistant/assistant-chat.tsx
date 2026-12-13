@@ -26,6 +26,10 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [dictionaryTerm, setDictionaryTerm] = useState('');
+  const [dictionaryResult, setDictionaryResult] = useState('');
+  const [dictionaryBusy, setDictionaryBusy] = useState(false);
+  const [dictionaryError, setDictionaryError] = useState('');
   const starters = useMemo(() => isTeacher ? teacherStarters : studentStarters, [isTeacher]);
 
   async function send(text = input) {
@@ -50,6 +54,21 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
     } finally {
       setBusy(false);
     }
+  }
+
+  async function lookupWord(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = dictionaryTerm.trim();
+    if (!term || dictionaryBusy) return;
+    setDictionaryBusy(true); setDictionaryError(''); setDictionaryResult('');
+    try {
+      const response = await fetch('/api/dictionary?term=' + encodeURIComponent(term));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || 'تعذر البحث عن الكلمة.');
+      setDictionaryResult(data.definition);
+    } catch (e) {
+      setDictionaryError(e instanceof Error ? e.message : 'حدث خطأ أثناء البحث.');
+    } finally { setDictionaryBusy(false); }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -99,6 +118,15 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           <span aria-hidden="true" className="text-xl">←</span>
         </Link>
       )}
+
+      <details className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50 shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-extrabold text-amber-950"><span className="flex items-center gap-2"><span aria-hidden="true">📖</span> قاموس اللغة العربية</span><span className="text-xs font-semibold">ابحث عن معنى كلمة</span></summary>
+        <div className="space-y-3 border-t border-amber-200 p-4">
+          <form onSubmit={lookupWord} className="flex gap-2"><input value={dictionaryTerm} onChange={e => setDictionaryTerm(e.target.value)} maxLength={60} placeholder="اكتب كلمة عربية..." aria-label="الكلمة المراد البحث عن معناها" className="input min-w-0 flex-1 bg-white" /><button type="submit" disabled={dictionaryBusy || !dictionaryTerm.trim()} className="rounded-xl bg-amber-800 px-4 py-2 font-bold text-white disabled:opacity-50">{dictionaryBusy ? 'بحث...' : 'ابحث'}</button></form>
+          {dictionaryError && <p role="alert" className="text-sm text-red-700">{dictionaryError}</p>}
+          {dictionaryResult && <div className="whitespace-pre-wrap rounded-xl border border-amber-200 bg-white p-3 text-sm leading-8 text-slate-800">{dictionaryResult}<p className="mt-2 border-t pt-2 text-xs text-slate-500">المصدر: ويكاموس العربي. قد تختلف الدلالة بحسب سياق الجملة.</p></div>}
+        </div>
+      </details>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
