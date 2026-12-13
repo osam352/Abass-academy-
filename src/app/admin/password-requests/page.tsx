@@ -25,7 +25,7 @@ async function review(fd: FormData) {
       normPhone(p.phone ?? '') === normPhone(req.phone ?? '')
     );
     if (!match) redirect('/admin/password-requests?error=' + encodeURIComponent('لم يتم العثور على حساب مطابق. راجع الاسم ورقم الهاتف.'));
-    const { error: flagError } = await s.from('profiles').update({ must_change_password: true }).eq('id', match.id);
+    const { error: flagError } = await s.rpc('require_password_change', { p_user_id: match.id });
     if (flagError) redirect('/admin/password-requests?error=' + encodeURIComponent('تعذر تفعيل إلزام تغيير كلمة المرور.'));
   }
 
