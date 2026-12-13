@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/supabase';
+import { getVercelOidcToken } from '@vercel/oidc';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,12 +40,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
-    // In deployed Vercel Functions, OIDC is delivered on the trusted request
-    // context as x-vercel-oidc-token; in builds/local setups it may be an env var.
-    // Keep an explicitly configured Gateway key as the first-choice credential.
-    const gatewayToken = process.env.AI_GATEWAY_API_KEY?.trim()
-      || request.headers.get('x-vercel-oidc-token')?.trim()
-      || process.env.VERCEL_OIDC_TOKEN?.trim();
+    // Use Vercel's supported OIDC helper so the current request-context token
+    // is resolved and refreshed correctly. Prefer OIDC on Vercel; use a Gateway
+    // API key only as a fallback for non-Vercel/local environments.
+    const oidcToken = await getVercelOidcToken({
+      project: 'prj_7SX1Bd7jdsSftFouALkJ6MzXd1RV',
+      team: 'team_fg4jHDsKkIcHoaQ8yy6z3iih'
+    }).catch(() => null);
+    const gatewayToken = oidcToken?.trim() || process.env.AI_GATEWAY_API_KEY?.trim();
     if (!gatewayToken) {
       return NextResponse.json({
         error: 'خدمة المساعد غير مفعّلة في بيئة التشغيل الحالية. يرجى مراجعة إعدادات ربط Vercel AI Gateway.'
