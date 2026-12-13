@@ -33,7 +33,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
     const question = text.trim();
     if (!question || busy) return;
     const next: Message[] = [...messages, { role: 'user', content: question }];
-    setMessages(next);
+    setMessages([...next, { role: 'assistant', content: '' }]);
     setInput('');
     setError('');
     setBusy(true);
@@ -43,10 +43,52 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: next.slice(-10), mode: dictionaryMode ? 'dictionary' : 'chat' })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.error || 'تعذر إرسال السؤال.');
-      setMessages([...next, { role: 'assistant', content: data.answer }]);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data?.error || 'تعذر إرسال السؤال.');
+      }
+      if (!response.body) throw new Error('المتصفح لا يدعم استقبال الرد المتدفق.');
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let answer = '';
+      let finished = false;
+      while (!finished) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const event = JSON.parse(payload);
+            const piece = event?.choices?.[0]?.delta?.content;
+            if (typeof piece === 'string' && piece) {
+              answer += piece;
+              setMessages([...next, { role: 'assistant', content: answer }]);
+            }
+          } catch {
+            // Ignore non-JSON SSE control frames.
+          }
+        }
+        if (done) finished = true;
+      }
+      if (buffer.startsWith('data:')) {
+        const payload = buffer.slice(5).trim();
+        if (payload && payload !== '[DONE]') {
+          try {
+            const event = JSON.parse(payload);
+            const piece = event?.choices?.[0]?.delta?.content;
+            if (typeof piece === 'string') answer += piece;
+          } catch {}
+        }
+      }
+      if (!answer.trim()) throw new Error('وصل رد فارغ من المساعد. حاول مرة أخرى.');
+      setMessages([...next, { role: 'assistant', content: answer }]);
     } catch (e) {
+      setMessages(next);
       setError(e instanceof Error ? e.message : 'حدث خطأ. حاول مرة أخرى.');
     } finally {
       setBusy(false);
@@ -116,13 +158,13 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
                 : 'max-w-[96%] whitespace-pre-wrap rounded-2xl rounded-tl-sm border border-blue-100 bg-blue-50 px-4 py-3 leading-8 text-slate-800 sm:px-5'}>
                 <div className="mb-1 flex items-center justify-between gap-4 text-xs font-bold text-blue-950">
                   <span>{message.role === 'user' ? 'سؤالك' : 'مساعد عباس أكاديمي'}</span>
-                  {message.role === 'assistant' && index > 0 && <button type="button" onClick={() => void copyAnswer(message.content)} className="text-blue-700 underline">نسخ الرد</button>}
+                  {message.role === 'assistant' && index > 0 && message.content && <button type="button" onClick={() => void copyAnswer(message.content)} className="text-blue-700 underline">نسخ الرد</button>}
                 </div>
-                {message.content}
+                {message.content || (busy && index === messages.length - 1 ? 'يكتب الآن...' : '')}
               </div>
             </div>
           ))}
-          {busy && <div className="flex justify-end"><div className="rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-900" role="status">جاري إعداد الإجابة...</div></div>}
+          {busy && <div className="text-xs text-blue-700" role="status">يصل الرد تدريجيًا...</div>}
         </div>
         {messages.length === 1 && (
           <div className="mt-5 border-t border-slate-100 pt-4">
