@@ -89,7 +89,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-blue-100">
           <button type="button" onClick={() => setDictionaryMode(false)} aria-pressed={!dictionaryMode} className={`rounded-lg px-3 py-2 transition ${!dictionaryMode ? 'bg-amber-300 font-bold text-slate-950' : 'bg-white/10'}`}>المساعد التعليمي</button>
           <button type="button" onClick={() => setDictionaryMode(true)} aria-pressed={dictionaryMode} className={`rounded-lg px-3 py-2 transition ${dictionaryMode ? 'bg-amber-300 font-bold text-slate-950' : 'bg-white/10'}`}>📖 القاموس الذكي</button>
-          {!dictionaryMode && <span className="rounded-lg bg-white/10 px-3 py-2">شرح مبسط</span>
+          {!dictionaryMode && <span className="rounded-lg bg-white/10 px-3 py-2">شرح مبسط</span>}
           <span className="rounded-lg bg-white/10 px-3 py-2">أمثلة محلولة</span>
           <span className="rounded-lg bg-white/10 px-3 py-2">تدريبات تفاعلية</span>
           {isTeacher && <span className="rounded-lg bg-white/10 px-3 py-2">إعداد الدروس</span>}
