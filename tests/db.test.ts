@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const root = join(__dirname, '..');
 const STUB = `
 create schema auth;
-create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb not null default '{}');
+create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb not null default '{}', updated_at timestamptz not null default now());
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema storage;
@@ -51,13 +51,17 @@ describe('migrations and profile creation', () => {
         expect(s[0].grade).toBe('الصف الثالث الإعدادي');
     });
 
-    it('temporary passwords require a forced change that only the secure completion function can clear', async () => {
+    it('temporary passwords require a newer Auth password update before the forced-change flag can clear', async () => {
         await as('admin');
         expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(false);
-        await db.query(`update profiles set must_change_password=true where id = $1`, [ids.s1]);
+        await db.query(`select public.require_password_change($1)`, [ids.s1]);
+        expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(true);
         await as('s1');
         expect(await fails(`update profiles set must_change_password=false where id = $1`, [ids.s1])).toBe(true);
-        expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(true);
+        expect(await fails(`select public.complete_password_change()`)).toBe(true);
+        await db.exec('reset role');
+        await db.query(`update auth.users set updated_at = now() + interval '1 second' where id = $1`, [ids.s1]);
+        await as('s1');
         await db.query(`select public.complete_password_change()`);
         expect((await rows(`select must_change_password from profiles where id = $1`, [ids.s1]))[0].must_change_password).toBe(false);
     });
