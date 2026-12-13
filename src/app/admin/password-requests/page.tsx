@@ -4,8 +4,8 @@ import { db } from '@/lib/supabase';
 import { requireAdmin } from '@/lib/auth';
 import { Err, fmt } from '@/components';
 
-const normName = (value: string) => value.trim().replace(/\\s+/g, ' ').toLocaleLowerCase();
-const normPhone = (value: string) => value.replace(/\\D/g, '');
+const normName = (value: string) => value.trim().toLocaleLowerCase().split(' ').filter(Boolean).join(' ');
+const normPhone = (value: string) => Array.from(value).filter((char) => char >= '0' && char <= '9').join('');
 
 async function review(fd: FormData) {
   'use server';
