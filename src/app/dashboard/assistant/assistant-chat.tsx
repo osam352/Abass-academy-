@@ -118,7 +118,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
     <section dir="rtl" className="mx-auto max-w-4xl space-y-4">
       <div className="overflow-hidden rounded-3xl bg-gradient-to-l from-slate-950 via-blue-950 to-blue-800 p-5 text-white shadow-lg sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · AI</div>
+          <div className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · FREE LOCAL ASSISTANT</div>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs">{isTeacher ? 'وضع المعلم' : grade || 'مساعد الطالب'}</span>
         </div>
         <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">المساعد التعليمي المجاني للغة العربية</h1>
