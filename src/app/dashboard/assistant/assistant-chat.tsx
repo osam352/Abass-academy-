@@ -121,9 +121,9 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           <div className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · AI</div>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs">{isTeacher ? 'وضع المعلم' : grade || 'مساعد الطالب'}</span>
         </div>
-        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">المساعد الذكي للغة العربية</h1>
+        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">المساعد التعليمي المجاني للغة العربية</h1>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">
-          {isTeacher ? 'مساعد لإعداد الشروح والأهداف والأنشطة والتدريبات والاختبارات للصفوف من الأول الابتدائي حتى الثالث الإعدادي.' : 'اسأل، افهم، وتدرّب. شروح وأمثلة وتدريبات تراعي صفك الدراسي ومحتوى دروس المنصة.'}
+          {isTeacher ? 'مساعد لإعداد الشروح والأهداف والأنشطة والتدريبات والاختبارات للصفوف من الأول الابتدائي حتى الثالث الإعدادي.' : 'اسأل، افهم، وتدرّب. بحث وشرح إرشادي من محتوى دروس المنصة وبنك الأسئلة، دون استخدام خدمة ذكاء اصطناعي مدفوعة.'}
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-blue-100">
           <span className="rounded-lg bg-amber-300 px-3 py-2 font-bold text-slate-950">المساعد التعليمي</span>
@@ -137,7 +137,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
 
       {isTeacher && (
         <Link href="/dashboard/assistant/create" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 transition hover:bg-amber-100">
-          <span><strong className="block">إنشاء ورقة عمل أو امتحان بالذكاء الاصطناعي</strong><span className="mt-1 block text-xs">إنشاء الملف وحفظه مباشرة في المكتبة التعليمية</span></span>
+          <span><strong className="block">إنشاء ورقة عمل أو امتحان من بنك الأسئلة</strong><span className="mt-1 block text-xs">اختيار أسئلة منشورة وحفظ نسخة الطالب ونموذج المعلم للمراجعة</span></span>
           <span aria-hidden="true" className="text-xl">←</span>
         </Link>
       )}
@@ -189,7 +189,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           {busy ? '...' : 'إرسال'}
         </button>
       </form>
-      <p className="text-xs leading-6 text-slate-500">المساعد أداة تعليمية مساندة وقد يخطئ أحيانًا. لا ترسل بيانات شخصية أو كلمات مرور، وراجع المعلم عند الحاجة.</p>
+      <p className="text-xs leading-6 text-slate-500">هذا مساعد محلي مجاني يبحث في محتوى الأكاديمية وبنك الأسئلة، ولا يستخدم نموذجًا مدفوعًا. راجع المعلم عند الحاجة، ولا ترسل بيانات شخصية أو كلمات مرور.</p>
     </section>
   );
 }
