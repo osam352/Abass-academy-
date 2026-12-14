@@ -45,7 +45,7 @@ export default function AssistantResourceBuilder() {
       <div className="rounded-3xl bg-gradient-to-l from-slate-950 via-blue-950 to-blue-800 p-6 text-white">
         <p className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · AI TOOLS</p>
         <h1 className="mt-3 text-2xl font-extrabold">إنشاء ورقة عمل أو امتحان</h1>
-        <p className="mt-2 text-sm leading-7 text-blue-100">اكتب الموضوع وحدد الصف، وسيُنشئ المساعد نسخة للطالب ونموذج إجابة للمعلم ويحفظهما كمسودتين للمراجعة قبل النشر.</p>
+        <p className="mt-2 text-sm leading-7 text-blue-100">حدد الصف والموضوع، وسيختار النظام أسئلة منشورة من بنك الأكاديمية ويُنشئ نسخة للطالب ونموذج إجابة للمعلم كمسودتين للمراجعة.</p>
       </div>
 
       <form onSubmit={submit} className="card grid gap-4 sm:grid-cols-2">
@@ -85,7 +85,7 @@ export default function AssistantResourceBuilder() {
 
       {message && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-7 text-emerald-900">{message}<div className="mt-3 flex flex-wrap gap-3"><a href={resourceId ? `/dashboard/library/${resourceId}` : '/dashboard/library'} className="font-bold underline">مراجعة نسخة الطالب</a>{answerKeyId ? <a href={`/dashboard/library/${answerKeyId}`} className="font-bold underline">فتح نموذج الإجابة الخاص بالمعلم</a> : <a href="/admin/library" className="font-bold underline">فتح مكتبة المعلم ونموذج الإجابة</a>}</div></div>}
       {error && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{error}</div>}
-      <p className="text-xs leading-6 text-slate-500">يُنشأ الملف بصيغة Markdown، ويتضمن نموذج الإجابة في قسم مستقل. راجع المحتوى قبل استخدامه في التقييم الرسمي.</p>
+      <p className="text-xs leading-6 text-slate-500">يُنشأ الملف محليًا من الأسئلة المعتمدة الموجودة بالفعل في بنك الأسئلة، دون API مدفوع. راجع المحتوى قبل استخدامه في التقييم الرسمي.</p>
     </section>
   );
 }
