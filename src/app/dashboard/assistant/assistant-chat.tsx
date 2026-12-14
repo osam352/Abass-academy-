@@ -25,7 +25,6 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
   const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', content: welcome }]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [dictionaryMode, setDictionaryMode] = useState(false);
   const [error, setError] = useState('');
   const starters = useMemo(() => isTeacher ? teacherStarters : studentStarters, [isTeacher]);
 
@@ -41,7 +40,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: next.slice(-10), mode: dictionaryMode ? 'dictionary' : 'chat' })
+        body: JSON.stringify({ messages: next.slice(-10), mode: 'chat' })
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -122,16 +121,14 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           <div className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · AI</div>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs">{isTeacher ? 'وضع المعلم' : grade || 'مساعد الطالب'}</span>
         </div>
-        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">{dictionaryMode ? 'القاموس الذكي' : 'المساعد الذكي للغة العربية'}</h1>
+        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">المساعد الذكي للغة العربية</h1>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">
-          {dictionaryMode ? 'اكتب أي كلمة عربية لمعرفة معناها، وجذرها، ومرادفاتها وأضدادها، مع مثال واضح يناسب مرحلتك الدراسية.' : isTeacher
-            ? 'مساعد لإعداد الشروح والأهداف والأنشطة والتدريبات والاختبارات للصفوف من الأول الابتدائي حتى الثالث الإعدادي.'
-            : 'اسأل، افهم، وتدرّب. شروح وأمثلة وتدريبات تراعي صفك الدراسي ومحتوى دروس المنصة.'}
+          {isTeacher ? 'مساعد لإعداد الشروح والأهداف والأنشطة والتدريبات والاختبارات للصفوف من الأول الابتدائي حتى الثالث الإعدادي.' : 'اسأل، افهم، وتدرّب. شروح وأمثلة وتدريبات تراعي صفك الدراسي ومحتوى دروس المنصة.'}
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-blue-100">
-          <button type="button" onClick={() => setDictionaryMode(false)} aria-pressed={!dictionaryMode} className={`rounded-lg px-3 py-2 transition ${!dictionaryMode ? 'bg-amber-300 font-bold text-slate-950' : 'bg-white/10'}`}>المساعد التعليمي</button>
-          <button type="button" onClick={() => setDictionaryMode(true)} aria-pressed={dictionaryMode} className={`rounded-lg px-3 py-2 transition ${dictionaryMode ? 'bg-amber-300 font-bold text-slate-950' : 'bg-white/10'}`}>📖 القاموس الذكي</button>
-          {!dictionaryMode && <span className="rounded-lg bg-white/10 px-3 py-2">شرح مبسط</span>}
+          <span className="rounded-lg bg-amber-300 px-3 py-2 font-bold text-slate-950">المساعد التعليمي</span>
+          <Link href="/dashboard/dictionary" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">📖 افتح القاموس العربي</Link>
+          <span className="rounded-lg bg-white/10 px-3 py-2">شرح مبسط</span>
           <span className="rounded-lg bg-white/10 px-3 py-2">أمثلة محلولة</span>
           <span className="rounded-lg bg-white/10 px-3 py-2">تدريبات تفاعلية</span>
           {isTeacher && <span className="rounded-lg bg-white/10 px-3 py-2">إعداد الدروس</span>}
@@ -184,7 +181,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
       {error && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900" role="alert">{error}</div>}
       <form onSubmit={onSubmit} className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
-          placeholder={dictionaryMode ? 'اكتب الكلمة التي تريد معرفة معناها...' : isTeacher ? 'اكتب طلب إعداد الدرس أو الاختبار...' : 'اكتب سؤالك في اللغة العربية...'} maxLength={3000} rows={2}
+          placeholder={isTeacher ? 'اكتب طلب إعداد الدرس أو الاختبار...' : 'اكتب سؤالك في اللغة العربية...'} maxLength={3000} rows={2}
           className="min-w-0 flex-1 resize-y rounded-xl border-0 bg-transparent px-3 py-2 leading-7 outline-none focus:ring-0"
           aria-label="اكتب رسالتك" />
         <button type="submit" disabled={busy || !input.trim()}
