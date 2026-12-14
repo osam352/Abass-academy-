@@ -107,7 +107,7 @@ export async function POST(request: Request) {
     });
     const pool = relevantQuestions;
     if (!pool.length) {
-      return NextResponse.json({ error: 'بنك الأسئلة المنشور لهذا الصف فارغ. أضف أسئلة واعتمدها أولًا.' }, { status: 409 });
+      return NextResponse.json({ error: 'لم أجد أسئلة منشورة مرتبطة بالموضوع الذي أدخلته. راجع الموضوع أو أضف أسئلة مناسبة في بنك الأسئلة.' }, { status: 409 });
     }
 
     const selected = [...pool]
@@ -133,6 +133,18 @@ export async function POST(request: Request) {
       optionGroups.set(option.question_id, group);
     }
     const keyMap = new Map((keys ?? []).map((key: any) => [key.question_id, key]));
+    const missingKeys = chosen.filter((question: any) => !keyMap.has(question.id));
+    if (missingKeys.length) {
+      return NextResponse.json({ error: 'بعض الأسئلة المختارة لا تحتوي على مفتاح إجابة محفوظ. راجع بنك الأسئلة وأكمل مفاتيح الإجابة أولًا.' }, { status: 409 });
+    }
+    const invalidChoiceQuestions = chosen.filter((question: any) => {
+      if (!['mcq', 'true_false', 'parse'].includes(question.type)) return false;
+      const key: any = keyMap.get(question.id);
+      return !(optionGroups.get(question.id) ?? []).some(option => option.id === key?.correct_option_id);
+    });
+    if (invalidChoiceQuestions.length) {
+      return NextResponse.json({ error: 'بعض أسئلة الاختيار لا تحتوي على إجابة صحيحة مرتبطة بأحد الاختيارات. أصلحها في بنك الأسئلة أولًا.' }, { status: 409 });
+    }
 
     const studentQuestions = chosen.map((question: any, index: number) =>
       questionText(question, optionGroups.get(question.id) ?? [], index)
