@@ -44,7 +44,7 @@ function questionText(
   ];
   if (options.length) {
     lines.push(...options.map((option, optionIndex) =>
-      `${String.fromCharCode(1571 + optionIndex)}. ${escapeMarkdown(option.label)}`
+      `${(['أ', 'ب', 'ج', 'د', 'هـ', 'و'][optionIndex] ?? String(optionIndex + 1))}. ${escapeMarkdown(option.label)}`
     ));
   }
   return lines.join('\n');
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
       const searchable = `${question.topic ?? ''} ${question.prompt ?? ''}`.toLocaleLowerCase('ar');
       return topicWords.some((word: string) => searchable.includes(word));
     });
-    const pool = relevantQuestions.length >= 5 ? relevantQuestions : (questionRows ?? []);
+    const pool = relevantQuestions;
     if (!pool.length) {
       return NextResponse.json({ error: 'بنك الأسئلة المنشور لهذا الصف فارغ. أضف أسئلة واعتمدها أولًا.' }, { status: 409 });
     }
