@@ -110,9 +110,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'لم أجد أسئلة منشورة مرتبطة بالموضوع الذي أدخلته. راجع الموضوع أو أضف أسئلة مناسبة في بنك الأسئلة.' }, { status: 409 });
     }
 
-    const selected = [...pool]
-      .sort((a: any, b: any) => Number(b.position ?? 0) - Number(a.position ?? 0))
-      .slice(0, 0);
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
     const chosen = shuffled.slice(0, Math.min(count, shuffled.length));
     const questionIds = chosen.map((question: any) => question.id);
