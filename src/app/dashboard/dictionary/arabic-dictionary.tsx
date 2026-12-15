@@ -100,8 +100,9 @@ export default function ArabicDictionary() {
 
       <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 text-sm leading-6 text-indigo-950">
         <b>المرجع المعجمي المساعد:</b> {classicalDictionaryReference.title} — {classicalDictionaryReference.author}. {classicalDictionaryReference.description}
-        <a href={classicalDictionaryReference.url} target="_blank" rel="noreferrer" className="mr-2 font-bold underline">فتح المرجع</a>
-        <p className="mt-2 text-xs">المعنى الدراسي من كتاب المنهج يظل أولًا. ولا نعرض معنى من المرجع المعجمي إلا بعد مراجعته وتوثيقه.</p>
+        <a href={classicalDictionaryReference.url} target="_blank" rel="noreferrer" className="mr-2 font-bold underline">فتح فهرس القاموس</a>
+        <a href={classicalDictionaryReference.searchUrl} target="_blank" rel="noreferrer" className="mr-2 inline-flex rounded-lg bg-indigo-700 px-3 py-2 font-bold text-white underline-offset-2 hover:bg-indigo-800">البحث في النص الكامل للقاموس المحيط</a>
+        <p className="mt-2 text-xs">أُضيف رابط للبحث في النص الكامل للقاموس المحيط عبر المكتبة الإسلامية. نتائج البحث الخارجي تُفتح في مصدرها، أما قاعدة الأكاديمية المحلية فتضم المداخل التي جرى توثيقها وإدخالها فقط. المعنى الدراسي من كتاب المنهج يظل أولًا.</p>
       </div>
       <p className="text-xs leading-6 text-slate-500">قاموس تعليمي من إعداد ABASS ACADEMY. المعاني مبسطة وقد يتغير معنى الكلمة بحسب سياق النص.</p>
     </section>
