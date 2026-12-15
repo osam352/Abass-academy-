@@ -19,7 +19,7 @@ async function saveCourse(fd: FormData) {
   if (subject === 'الدراسات الاجتماعية' && !['الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي'].includes(grade)) {
     await done(Promise.resolve({ error: { message: 'الدراسات الاجتماعية متاحة هنا للصفوف الرابع والخامس والسادس الابتدائي فقط.' } }), back(fd));
   }
-  await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), grade, subject, branch, status: str(fd, 'status'), is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0 }).eq('id', str(fd, 'course')), back(fd));
+  await done(db().from('courses').update({ title: str(fd, 'title'), description: str(fd, 'description'), level: str(fd, 'level'), grade, subject, branch, status: str(fd, 'status'), is_free: true, price_egp: 0 }).eq('id', str(fd, 'course')), back(fd));
 }
 async function addUnit(fd: FormData) { 'use server'; await requireStaff(); await done(db().from('units').insert({ course_id: str(fd, 'course'), title: str(fd, 'title'), position: num(fd, 'position') ?? 0, status: 'published' }), back(fd), 'تمت إضافة الوحدة'); }
 async function addLesson(fd: FormData) {
@@ -76,7 +76,7 @@ export default async function Manage({ params, searchParams }: { params: { id: s
     <form action={saveCourse} className="card grid gap-3 md:grid-cols-2">{hid}<Field label="العنوان"><input name="title" defaultValue={c.title} className="input" /></Field><Field label="المستوى"><input name="level" defaultValue={c.level} className="input" /></Field><Field label="الصف"><select name="grade" defaultValue={c.grade} className="input">{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="المادة"><select name="subject" defaultValue={c.subject || 'اللغة العربية'} className="input">{SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}</select></Field><Field label="فرع اللغة العربية"><select name="branch" defaultValue={c.branch || ''} className="input"><option value="">غير مصنف</option>{ARABIC_BRANCHES.map((branch) => <option key={branch} value={branch}>{branch}</option>)}</select></Field>
       <div className="md:col-span-2"><Field label="الوصف"><textarea name="description" defaultValue={c.description} className="input" /></Field></div>
       <Field label="الحالة"><select name="status" defaultValue={c.status} className="input"><option value="draft">مسودة</option><option value="published">منشور</option></select></Field>
-      <div className="flex items-end gap-3"><label className="flex gap-2"><input type="checkbox" name="paid" defaultChecked={!c.is_free} /> مدفوع</label><input name="price" type="number" min="0" defaultValue={c.price_egp} className="input w-28" /></div><button className="btn md:col-span-2">حفظ</button></form>
+      <p className="self-center rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">جميع كورسات الأكاديمية مجانية للطلاب.</p><button className="btn md:col-span-2">حفظ</button></form>
 
     <h2 className="text-xl font-extrabold">الوحدات</h2>
     <ul className="space-y-2">{(units.data ?? []).map((u: any) => <li key={u.id} className="card flex items-center justify-between"><span>{u.position}. {u.title} ({u.status === 'published' ? 'منشورة' : 'مسودة'})</span>{rowAct('units', u)}</li>)}</ul>
