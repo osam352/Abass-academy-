@@ -31,6 +31,8 @@ describe('Arabic dictionary search', () => {
     expect(searchDictionary('العسرة')[0].lexicalMeaning).toContain('خلاف الميسرة');
     expect(searchDictionary('الوفاء')[0].lexicalMeaning).toContain('ضد الغدر');
     expect(searchDictionary('ضد الغدر').some((entry) => entry.word === 'الوفاء')).toBe(true);
+    expect(searchDictionary('الفضيلة')[0].lexicalMeaning).toContain('الدرجة الرفيعة');
+    expect(searchDictionary('النجاح')[0].lexicalMeaning).toContain('الظفر بالشيء');
   });
 
   it('does not invent meanings for unknown words', () => {
