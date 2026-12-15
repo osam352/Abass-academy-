@@ -81,12 +81,12 @@ export async function POST(request: Request) {
 
     const grade = typeof profile?.grade === 'string' ? profile.grade : '';
     const teacherMode = ['admin', 'teacher'].includes(String(profile?.role ?? '').toLowerCase());
+    const dictionaryAnswer = findDictionaryAnswer(latestQuestion);
+    if (dictionaryAnswer) return streamAnswer(dictionaryAnswer);
+
     if (!grade && !teacherMode) {
       return streamAnswer('لم يُحدد صفك الدراسي في حسابك بعد. اطلب من إدارة الأكاديمية مراجعة بيانات حسابك حتى أعرض لك دروس صفك بدقة.');
     }
-
-    const dictionaryAnswer = findDictionaryAnswer(latestQuestion);
-    if (dictionaryAnswer) return streamAnswer(dictionaryAnswer);
 
     const supabase = db();
     let lessonQuery = supabase
