@@ -10,12 +10,25 @@ type Props = {
   submitAction: (formData: FormData) => void | Promise<void>;
 };
 
+function stableOrder(key: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 export default function QuestionByQuestion({ attemptId, questions, submitAction }: Props) {
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const ordered = useMemo(() => questions.map((question) => ({
     ...question,
-    question_options: [...(question.question_options ?? [])].sort((a, b) => a.position - b.position)
+    question_options: [...(question.question_options ?? [])].sort((a, b) => {
+      const aOrder = stableOrder(`${attemptId}:${question.id}:${a.id}`);
+      const bOrder = stableOrder(`${attemptId}:${question.id}:${b.id}`);
+      return aOrder - bOrder || a.id.localeCompare(b.id);
+    })
   })), [questions]);
   const question = ordered[current];
 
