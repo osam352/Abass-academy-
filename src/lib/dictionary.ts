@@ -43,7 +43,7 @@ export const dictionaryEntries: DictionaryEntry[] = [
 {word:'البيئة',meaning:'كل ما يحيط بالكائن الحي ويؤثر فيه.',kind:'اسم',example:'نحافظ على نظافة البيئة.'},
 {word:'المثابرة',meaning:'الاستمرار في العمل بجد دون يأس.',kind:'اسم',root:'ث ب ر',synonym:'المواظبة',antonym:'الكسل',example:'المثابرة تقود إلى التفوق.'},
 {word:'العزيمة',meaning:'قوة الإرادة والإصرار على تحقيق الهدف.',kind:'اسم',root:'ع ز م',synonym:'الإصرار',antonym:'التردد',example:'حقق هدفه بعزيمة قوية.'},
-{word:'الكرم',meaning:'حب العطاء والسخاء.',kind:'اسم',root:'ك ر م',synonym:'الجود',antonym:'البخل',example:'الكرم من شيم العرب.'},
+{word:'الكرم',meaning:'حب العطاء والسخاء.',kind:'اسم',root:'ك ر م',synonym:'الجود',antonym:'البخل',example:'الكرم من شيم العرب.',lexicalMeaning:'ضد اللؤم، ومن دلالاته صفة الكريم وسعة الخلق.',lexicalRoot:'ك ر م',lexicalSource:'القاموس المحيط، باب الميم، فصل الكاف، مادة الكرم.',lexicalSourceUrl:'https://www.islamweb.net/ar/library/content/123/7087/%D9%81%D8%B5%D9%84-%D8%A7%D9%84%D9%83%D8%A7%D9%81'},
 {word:'التسامح',meaning:'العفو عن الآخرين واحترام اختلافهم.',kind:'مصدر',root:'س م ح',synonym:'العفو',antonym:'التعصب',example:'التسامح ينشر المحبة.'},
 {word:'الوعي',meaning:'الفهم والإدراك لما يحدث حول الإنسان.',kind:'اسم',root:'و ع ي',synonym:'الإدراك',example:'الوعي أساس السلوك السليم.'},
 {word:'الاستقامة',meaning:'الالتزام بالحق والسلوك الصحيح.',kind:'اسم',root:'ق و م',synonym:'الصلاح',antonym:'الانحراف',example:'الاستقامة طريق الخير.'},
