@@ -27,6 +27,7 @@ describe('Arabic dictionary search', () => {
     const karam = searchDictionary('الكرم')[0];
     expect(karam.lexicalMeaning).toContain('ضد اللؤم');
     expect(karam.lexicalSourceUrl).toContain('/7087/');
+    expect(searchDictionary('ضد اللؤم').some((entry) => entry.word === 'الكرم')).toBe(true);
   });
 
   it('does not invent meanings for unknown words', () => {
