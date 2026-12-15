@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/auth';
 import { isStaffProfile } from '@/lib/roles';
 import { LessonContent } from './lesson-content';
 import { KidsLessonContent } from './kids-lesson-content';
+import { InteractivePractice } from './interactive-practice';
 
 async function complete(fd: FormData) {
   'use server';
@@ -66,6 +67,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
         <iframe title="درس الصداقة التفاعلي" src="/lessons/alsadaqa.html" className="h-[82vh] min-h-[620px] w-full border-0" loading="lazy" />
       </section>
     ) : isFirstPrimary ? <KidsLessonContent body={l.body ?? ''} title={l.title ?? ''} /> : <LessonContent body={l.body ?? ''} title={l.title ?? ''} />}
+    {l.title === 'نص الاستماع: سيدة المقاومة المصرية – آمنة دهشان' && <InteractivePractice topic={l.title} />}
     {l.rule_text && <section className="lesson-rule"><div className="text-sm font-bold text-amber-800">⭐ تذكّر القاعدة</div><p className="mt-2 text-lg font-bold leading-8 text-slate-900">{l.rule_text}</p></section>}
     {attachments.length > 0 && <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3"><h2 className="text-lg font-extrabold text-sky-950">📎 مرفقات الدرس</h2>{attachments.map((item: any) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div><div className="font-bold">{item.title}</div>{item.description && <p className="text-sm text-slate-600">{item.description}</p>}</div>{item.fileUrl ? <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح / تحميل الملف</a> : <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span>}</div>)}</section>}
     {p?.completed || searchParams.done ? <div className="rounded-xl bg-green-50 p-4 font-bold text-green-800">✓ أحسنت! تم تسجيل إكمال الدرس.</div> : <form action={complete}><input type="hidden" name="id" value={l.id} /><button className="btn-gold">أكملت الدرس ✓</button></form>}
