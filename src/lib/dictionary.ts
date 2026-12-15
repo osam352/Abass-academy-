@@ -14,7 +14,19 @@ export type DictionaryEntry = {
   lesson?: string;
   source?: string;
   sourceUrl?: string;
+  /** معنى معجمي إضافي بعد مراجعته في القاموس المحيط؛ لا يحل محل معنى المنهج. */
+  lexicalMeaning?: string;
+  lexicalRoot?: string;
+  lexicalSource?: string;
+  lexicalSourceUrl?: string;
 };
+
+export const classicalDictionaryReference = {
+  title: 'القاموس المحيط',
+  author: 'مجد الدين الفيروزآبادي',
+  description: 'مرجع معجمي مساعد للتحقق من الدلالات والجذور، مع صياغة شرح مبسط للطلاب.',
+  url: 'https://www.islamweb.net/ar/library/content/123/0/index.php',
+} as const;
 
 // الحقول غير الموثقة تظل فارغة حتى تُراجع من مصدر تعليمي معتمد.
 export const dictionaryEntries: DictionaryEntry[] = [
