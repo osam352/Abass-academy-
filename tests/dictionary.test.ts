@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchDictionary } from '../src/lib/dictionary';
+import { classicalDictionaryReference, dictionaryEntries, searchDictionary } from '../src/lib/dictionary';
 
 describe('Arabic dictionary search', () => {
   it('normalizes tashkeel and supports the definite article', () => {
@@ -17,6 +17,13 @@ describe('Arabic dictionary search', () => {
     expect(searchDictionary('حصيفًا').some((entry) => entry.lesson === 'الصداقة')).toBe(true);
     expect(searchDictionary('العسرة').some((entry) => entry.antonym?.includes('اليسر'))).toBe(true);
     expect(searchDictionary('التعصب').some((entry) => entry.meaning === 'التشدد.')).toBe(true);
+  });
+
+  it('registers Al-Qamus Al-Muhit as an auxiliary source without replacing school meanings', () => {
+    expect(classicalDictionaryReference.title).toBe('القاموس المحيط');
+    expect(classicalDictionaryReference.author).toContain('الفيروزآبادي');
+    expect(searchDictionary('الأمانة')[0].meaning).toBe('حفظ الحقوق وأداء ما اؤتمن الإنسان عليه.');
+    expect(dictionaryEntries.every((entry) => !entry.lexicalMeaning || Boolean(entry.lexicalSource))).toBe(true);
   });
 
   it('does not invent meanings for unknown words', () => {
