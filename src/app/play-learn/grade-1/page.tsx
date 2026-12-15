@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type Question = { prompt: string; options: string[]; answer: string; explain: string; hint: string };
 type Stage = { title: string; icon: string; description: string; questions: Question[] };
@@ -47,6 +47,19 @@ export default function GradeOnePlayPage() {
   const [choice, setChoice] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [lionPlaying, setLionPlaying] = useState(false);
+  const lionAudio = useRef<HTMLAudioElement | null>(null);
+
+  function playLion() {
+    if (!lionAudio.current) {
+      lionAudio.current = new Audio("https://commons.wikimedia.org/wiki/Special:Redirect/file/Lion_raring-sound1TamilNadu178.ogg");
+      lionAudio.current.onended = () => setLionPlaying(false);
+      lionAudio.current.onerror = () => setLionPlaying(false);
+    }
+    lionAudio.current.currentTime = 0;
+    setLionPlaying(true);
+    void lionAudio.current.play().catch(() => setLionPlaying(false));
+  }
   const stage = stages[stageIndex];
   const question = stage.questions[questionIndex];
   const isCorrect = choice === question.answer;
@@ -99,6 +112,19 @@ export default function GradeOnePlayPage() {
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
             <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${((questionIndex + 1) / stage.questions.length) * 100}%` }} />
           </div>
+          {stageIndex === 0 && questionIndex === 0 && <div className="mt-6 overflow-hidden rounded-2xl border-2 border-amber-200 bg-amber-50">
+            <div className="grid items-center gap-4 p-4 sm:grid-cols-2">
+              <img src="https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=900&auto=format&fit=crop&q=85" alt="أسد" className="h-48 w-full rounded-xl object-cover" loading="lazy" />
+              <div className="text-center sm:text-right">
+                <p className="text-sm font-bold text-amber-800">هيا نتعلم حرف الألف</p>
+                <p className="mt-1 text-5xl font-black text-slate-900">أ</p>
+                <p className="mt-2 text-2xl font-black text-slate-900">أَسَد 🦁</p>
+                <p className="mt-2 text-sm leading-6 text-slate-700">ألف في أول كلمة أسد. انطق: أَ — أَسَد.</p>
+                <button type="button" onClick={playLion} className="mt-3 rounded-xl bg-amber-600 px-5 py-3 font-bold text-white hover:bg-amber-700">{lionPlaying ? "🔊 يستمع إلى زئير الأسد" : "▶ اسمع زئير الأسد"}</button>
+              </div>
+            </div>
+            <p className="px-4 pb-3 text-xs text-slate-500">الصوت: تسجيل أسد من Wikimedia Commons (ملكية عامة).</p>
+          </div>}
           <h2 className="mt-7 text-xl font-black leading-9 text-slate-900 sm:text-2xl">{question.prompt}</h2>
           <div className="mt-5 grid gap-3">
             {question.options.map((option, index) => {
