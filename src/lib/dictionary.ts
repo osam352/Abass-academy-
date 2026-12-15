@@ -25,7 +25,7 @@ export const classicalDictionaryReference = {
   author: 'مجد الدين الفيروزآبادي',
   description: 'مرجع معجمي مساعد للتحقق من الدلالات والجذور، ولا يحل محل معنى كتاب المنهج.',
   url: 'https://www.islamweb.net/ar/library/content/123/0/index.php',
-  searchUrl: 'https://www.islamweb.net/ar/library/content/123/5240/index.php?page=ummasearch',
+  searchUrl: 'https://www.islamweb.net/ar/library/content/123/1/القاموس-المحيط?idfrom=1&idto=8553',
 } as const;
 
 // مصدر واحد للقاموس. مفردات الدروس من جداول «كلماتي الجديدة» المنشورة.
@@ -156,6 +156,10 @@ export const dictionaryEntries: DictionaryEntry[] = [
     example: 'يعتز المرء بأصدقائه الخلصاء.',
     grade: 'الثالث الإعدادي', lesson: 'الصداقة',
     source: 'كتاب الطالب – جدول كلماتي الجديدة، ص ٣٨',
+    lexicalMeaning: 'يذكر القاموس «البهزر» بمعنى الحصيف العاقل؛ وهو شاهد معجمي على معنى الحصيف.',
+    lexicalRoot: 'ب هـ ز ر (لفظ شاهد في القاموس، وليس جذر كلمة حصيف)',
+    lexicalSource: 'القاموس المحيط، باب الراء، فصل الباء، مادة بهزر.',
+    lexicalSourceUrl: 'https://www.islamweb.net/ar/library/content/123/2343/فصل-الباء',
   },
   {
     word: 'حري', meaning: 'جدير.',
