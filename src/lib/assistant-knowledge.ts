@@ -42,7 +42,12 @@ export function findDictionaryAnswer(question: string): string | null {
     if (entry.synonym) lines.push(`المرادف: ${entry.synonym}`);
     if (entry.antonym) lines.push(`المضاد: ${entry.antonym}`);
     if (entry.example) lines.push(`مثال: ${entry.example}`);
-    if (entry.source) lines.push(`المصدر: ${entry.source}`);
+    if (entry.source) lines.push(`المصدر الدراسي: ${entry.source}`);
+    if (entry.lexicalMeaning) {
+      lines.push(`المعنى المعجمي في القاموس المحيط: ${entry.lexicalMeaning}`);
+      if (entry.lexicalRoot) lines.push(`الجذر المعجمي: ${entry.lexicalRoot}`);
+      if (entry.lexicalSource) lines.push(`توثيق المادة: ${entry.lexicalSource}`);
+    }
     return lines.join('\n');
   });
 
