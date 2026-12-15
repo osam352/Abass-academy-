@@ -1,3 +1,5 @@
+import { InteractivePractice } from './interactive-practice';
+
 const sectionStyles = ['border-sky-200 bg-sky-50','border-emerald-200 bg-emerald-50','border-violet-200 bg-violet-50','border-amber-200 bg-amber-50','border-rose-200 bg-rose-50'];
 const headingIcons = ['🎯','💡','📖','🔎','🧠','📝','🌟','🏠'];
 function isHeading(line: string) {
@@ -35,6 +37,7 @@ export function LessonContent({ body, title }: { body: string; title: string }) 
     else groups[groups.length - 1].lines.push(line);
   }
   const isFael = title.includes('اسم الفاعل');
+  const practiceTopic = ['اسم الزمان', 'اسم المكان', 'اسم المفعول', 'اسم الآلة', 'صيغ المبالغة'].find(topic => title.includes(topic));
   return <div className="space-y-4">
     {isFael && <IsmFaelDiagram />}
     {title.includes('أغلى من الذهب') && <div className="lesson-illustration">
@@ -49,5 +52,6 @@ export function LessonContent({ body, title }: { body: string; title: string }) 
       </div>
     </section>)}
     {!body.trim() && <div className="lesson-section">سيتم إضافة محتوى هذا الدرس قريبًا.</div>}
+    {practiceTopic && <InteractivePractice topic={practiceTopic} />}
   </div>;
 }
