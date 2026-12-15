@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/supabase';
+import { buildLessonReply, findDictionaryAnswer } from '@/lib/assistant-knowledge';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -84,6 +85,9 @@ export async function POST(request: Request) {
       return streamAnswer('لم يُحدد صفك الدراسي في حسابك بعد. اطلب من إدارة الأكاديمية مراجعة بيانات حسابك حتى أعرض لك دروس صفك بدقة.');
     }
 
+    const dictionaryAnswer = findDictionaryAnswer(latestQuestion);
+    if (dictionaryAnswer) return streamAnswer(dictionaryAnswer);
+
     const supabase = db();
     let lessonQuery = supabase
       .from('lessons')
@@ -129,36 +133,21 @@ export async function POST(request: Request) {
       })
       .filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
+      .slice(0, 1);
 
     if (!ranked.length) {
       const lessonList = available.slice(0, 12).map((lesson, index) =>
         `${index + 1}. ${lesson.title} — ${lesson.courseTitle}`
-      ).join('\n');
+      ).join('\\n');
       const answer = lessonList
-        ? `أنا المساعد التعليمي المجاني للأكاديمية، وأبحث في الدروس المنشورة فقط حتى لا أقدّم لك معلومة غير موثقة. لم أجد درسًا يطابق سؤالك بوضوح.\n\nهذه بعض الدروس المتاحة في صفك:\n${lessonList}\n\nاكتب اسم الدرس كما يظهر في القائمة، أو افتح القاموس العربي للبحث عن معنى كلمة.`
-        : 'لا توجد دروس منشورة متاحة لهذا الصف في قاعدة بيانات الأكاديمية حتى الآن. لا أريد اختلاق شرح غير موجود في المحتوى. يمكنك مراجعة إدارة الأكاديمية للتأكد من نشر الدروس.';
+        ? `لم أجد تطابقًا واضحًا مع سؤالك داخل الدروس المنشورة. هذه بعض الدروس المتاحة في صفك:\\n\\n${lessonList}\\n\\nاكتب عنوان الدرس أو كلمة من محتواه بصورة أدق، وسأبحث فيها. ويمكنك استخدام القاموس العربي لمعاني الكلمات.`
+        : 'لا توجد دروس منشورة متاحة لهذا الصف في قاعدة بيانات الأكاديمية حتى الآن. لا أريد اختلاق شرح غير موجود في المحتوى.';
       return streamAnswer(answer);
     }
 
     const selected = ranked.map(({ lesson }) => lesson);
-    const lessonSections = selected.map((lesson, index) => {
-      const content = [lesson.description, lesson.ruleText, lesson.body]
-        .filter(Boolean)
-        .join('\n\n')
-        .slice(0, 4200);
-      return `الدرس ${index + 1}: ${lesson.title}\nالكورس: ${lesson.courseTitle}\nالصف: ${lesson.grade}\nالمحتوى المنشور:\n${content || 'لا يوجد نص تفصيلي محفوظ لهذا الدرس.'}`;
-    });
+    const answer = buildLessonReply(selected);
 
-    const answer = [
-      'وجدت محتوى مرتبطًا بسؤالك داخل دروس ABASS ACADEMY. سأعرض لك ما هو منشور في المنصة دون إضافة معلومات على أنها من كتاب الوزارة:',
-      '',
-      ...lessonSections,
-      '',
-      'إذا أردت شرح جزء محدد، اكتب عنوانه أو انسخ الفقرة هنا، وسأساعدك في تنظيمها وفهمها. هذا الإصدار يعمل محليًا بالبحث في محتوى الأكاديمية، ولا يستخدم نموذجًا مدفوعًا أو يرسل سؤالك إلى خدمة ذكاء اصطناعي خارجية.'
-    ].join('\n');
-
-    return streamAnswer(answer);
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
     console.error('[assistant-local] request failed', error instanceof Error ? error.name : 'unknown');
