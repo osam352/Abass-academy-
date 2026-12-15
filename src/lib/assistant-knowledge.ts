@@ -43,7 +43,7 @@ export function findDictionaryAnswer(question: string): string | null {
     if (entry.antonym) lines.push(`المضاد: ${entry.antonym}`);
     if (entry.example) lines.push(`مثال: ${entry.example}`);
     if (entry.source) lines.push(`المصدر: ${entry.source}`);
-    return lines.join('\\n');
+    return lines.join('\n');
   });
 
   return [
@@ -52,7 +52,7 @@ export function findDictionaryAnswer(question: string): string | null {
     ...sections,
     '',
     'إذا كانت الكلمة من درس محدد، اكتب اسم الدرس لأبحث في محتواه المنشور أيضًا.'
-  ].join('\\n');
+  ].join('\n');
 }
 
 export function buildLessonReply(
@@ -72,7 +72,7 @@ export function buildLessonReply(
   const lesson = lessons[0];
   const content = [lesson.description, lesson.ruleText, lesson.body]
     .filter(Boolean)
-    .join('\\n\\n')
+    .join('\n\n')
     .slice(0, 2600);
 
   return [
@@ -82,5 +82,5 @@ export function buildLessonReply(
     content || 'هذا الدرس منشور، لكن لا يحتوي حاليًا على شرح نصي محفوظ.',
     '',
     'هذه المعلومات من محتوى الدرس المنشور في الأكاديمية. لم أضف قاعدة أو معلومة من خارج المحتوى. اسأل عن نقطة محددة لأبحث عنها داخل الدرس.'
-  ].join('\\n');
+  ].join('\n');
 }
