@@ -17,7 +17,7 @@ async function create(fd: FormData) {
   if (subject === 'الدراسات الاجتماعية' && !PRIMARY_GRADES.includes(grade)) {
     await done(Promise.resolve({ error: { message: 'الدراسات الاجتماعية متاحة هنا للصفوف الرابع والخامس والسادس الابتدائي فقط.' } }), '/admin/courses');
   }
-  await done(db().from('courses').insert({ slug: str(fd, 'slug'), title: str(fd, 'title'), description: str(fd, 'description'), grade, subject, branch, level: str(fd, 'level') || 'أساسي', is_free: fd.get('paid') !== 'on', price_egp: num(fd, 'price') ?? 0, teacher_id: user.id }), '/admin/courses', 'تم إنشاء الكورس (مسودة)');
+  await done(db().from('courses').insert({ slug: str(fd, 'slug'), title: str(fd, 'title'), description: str(fd, 'description'), grade, subject, branch, level: str(fd, 'level') || 'أساسي', is_free: true, price_egp: 0, teacher_id: user.id }), '/admin/courses', 'تم إنشاء الكورس (مسودة)');
 }
 export const dynamic = 'force-dynamic';
 export default async function C({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
@@ -53,8 +53,6 @@ export default async function C({ searchParams }: { searchParams: { error?: stri
       <Field label="فرع اللغة العربية"><select name="branch" className="input" defaultValue=""><option value="">اختر الفرع</option>{ARABIC_BRANCHES.map((branch) => <option key={branch} value={branch}>{branch}</option>)}</select></Field>
       <Field label="المستوى"><input name="level" defaultValue="أساسي" className="input" /></Field>
       <div className="md:col-span-2"><Field label="الوصف"><textarea name="description" className="input" /></Field></div>
-      <label className="flex items-center gap-2"><input type="checkbox" name="paid" /> مدفوع</label>
-      <Field label="السعر (جنيه)"><input name="price" type="number" min="0" className="input" /></Field>
       <button className="btn md:col-span-2">إنشاء الكورس</button>
     </form>
   </div>);
