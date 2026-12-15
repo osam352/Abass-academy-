@@ -274,7 +274,7 @@ export const dictionaryEntries: DictionaryEntry[] = [
 
 export type DictionarySearchResult = {
   matches: DictionaryEntry[];
-  related: DictionaryEntry[];
+  related: Array<{ entry: DictionaryEntry; relation: 'مرادف' | 'مضاد' | 'مرادف ومضاد' }>;
 };
 
 function normalizedTerm(value: string): string {
@@ -309,12 +309,17 @@ export function searchDictionaryWithRelated(query: string): DictionarySearchResu
 
   const matches = searchDictionary(query);
   const matchedWords = new Set(matches.map((entry) => entry.word));
-  const related = dictionaryEntries.filter((entry) => {
-    if (matchedWords.has(entry.word)) return false;
-    const nearby = [entry.synonym, entry.antonym]
-      .filter(Boolean)
-      .some((value) => normAr(value).includes(normalized) || normalized.includes(normAr(value)));
-    return nearby;
+  const related = dictionaryEntries.flatMap((entry) => {
+    if (matchedWords.has(entry.word)) return [];
+    const synonymMatch = Boolean(entry.synonym && (
+      normAr(entry.synonym).includes(normalized) || normalized.includes(normAr(entry.synonym))
+    ));
+    const antonymMatch = Boolean(entry.antonym && (
+      normAr(entry.antonym).includes(normalized) || normalized.includes(normAr(entry.antonym))
+    ));
+    if (!synonymMatch && !antonymMatch) return [];
+    const relation = synonymMatch && antonymMatch ? 'مرادف ومضاد' : synonymMatch ? 'مرادف' : 'مضاد';
+    return [{ entry, relation }];
   });
 
   return { matches, related };
