@@ -48,7 +48,28 @@ export default function GradeOnePlayPage() {
   const [score, setScore] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [lionPlaying, setLionPlaying] = useState(false);
+  const [speaking, setSpeaking] = useState<string | null>(null);
   const lionAudio = useRef<HTMLAudioElement | null>(null);
+
+  function speakArabic(text: string, label: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      alert("ميزة النطق غير مدعومة في هذا المتصفح.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "ar-EG";
+    utterance.rate = 0.78;
+    utterance.pitch = 1.25;
+    const voices = window.speechSynthesis.getVoices();
+    utterance.voice = voices.find((voice) => voice.lang.toLowerCase() === "ar-eg")
+      || voices.find((voice) => voice.lang.toLowerCase().startsWith("ar"))
+      || null;
+    utterance.onstart = () => setSpeaking(label);
+    utterance.onend = () => setSpeaking(null);
+    utterance.onerror = () => setSpeaking(null);
+    window.speechSynthesis.speak(utterance);
+  }
 
   function playLion() {
     if (!lionAudio.current) {
@@ -119,8 +140,13 @@ export default function GradeOnePlayPage() {
                 <p className="text-sm font-bold text-amber-800">هيا نتعلم حرف الألف</p>
                 <p className="mt-1 text-5xl font-black text-slate-900">أ</p>
                 <p className="mt-2 text-2xl font-black text-slate-900">أَسَد 🦁</p>
-                <p className="mt-2 text-sm leading-6 text-slate-700">ألف في أول كلمة أسد. انطق: أَ — أَسَد.</p>
-                <button type="button" onClick={playLion} className="mt-3 rounded-xl bg-amber-600 px-5 py-3 font-bold text-white hover:bg-amber-700">{lionPlaying ? "🔊 يستمع إلى زئير الأسد" : "▶ اسمع زئير الأسد"}</button>
+                <p className="mt-2 text-sm leading-6 text-slate-700">استمع إلى نطق الحرف، ثم الكلمة، وكرر بصوتك.</p>
+                <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+                  <button type="button" onClick={() => speakArabic("أَ", "letter")} className="rounded-xl bg-blue-700 px-4 py-3 font-bold text-white hover:bg-blue-800">{speaking === "letter" ? "🔊 يُنطق الحرف..." : "🔊 اسمع الحرف (أَ)"}</button>
+                  <button type="button" onClick={() => speakArabic("أَسَد", "word")} className="rounded-xl bg-indigo-700 px-4 py-3 font-bold text-white hover:bg-indigo-800">{speaking === "word" ? "🔊 تُنطق الكلمة..." : "🔊 اسمع كلمة أسد"}</button>
+                  <button type="button" onClick={playLion} className="rounded-xl bg-amber-600 px-4 py-3 font-bold text-white hover:bg-amber-700">{lionPlaying ? "🔊 زئير الأسد..." : "🦁 اسمع زئير الأسد"}</button>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-500">النطق الآلي بنبرة طفولية؛ قد يختلف الصوت حسب إمكانات الهاتف والمتصفح.</p>
               </div>
             </div>
             <p className="px-4 pb-3 text-xs text-slate-500">الصوت: تسجيل أسد من Wikimedia Commons (ملكية عامة).</p>
