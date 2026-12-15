@@ -53,22 +53,49 @@ export default function GradeOnePlayPage() {
 
   function speakArabic(text: string, label: string) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      alert("ميزة النطق غير مدعومة في هذا المتصفح.");
+      setSpeaking("unsupported");
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ar-EG";
-    utterance.rate = 0.78;
-    utterance.pitch = 1.25;
-    const voices = window.speechSynthesis.getVoices();
-    utterance.voice = voices.find((voice) => voice.lang.toLowerCase() === "ar-eg")
-      || voices.find((voice) => voice.lang.toLowerCase().startsWith("ar"))
-      || null;
-    utterance.onstart = () => setSpeaking(label);
-    utterance.onend = () => setSpeaking(null);
-    utterance.onerror = () => setSpeaking(null);
-    window.speechSynthesis.speak(utterance);
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    setSpeaking("loading");
+
+    let started = false;
+    const startSpeaking = () => {
+      if (started) return;
+      started = true;
+      const voices = synth.getVoices();
+      const arabicVoice = voices.find((voice) => voice.lang.toLowerCase() === "ar-eg")
+        || voices.find((voice) => voice.lang.toLowerCase().startsWith("ar"));
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "ar-EG";
+      utterance.rate = 0.82;
+      utterance.pitch = 1.12;
+      if (arabicVoice) utterance.voice = arabicVoice;
+      utterance.onstart = () => setSpeaking(label);
+      utterance.onend = () => setSpeaking(null);
+      utterance.onerror = () => setSpeaking("unavailable");
+      synth.speak(utterance);
+      synth.resume();
+    };
+
+    // On many Android phones, the voice list is populated after the page first loads.
+    const voices = synth.getVoices();
+    if (voices.length > 0) {
+      startSpeaking();
+    } else {
+      const onVoicesChanged = () => {
+        if (synth.getVoices().length > 0) {
+          synth.removeEventListener("voiceschanged", onVoicesChanged);
+          startSpeaking();
+        }
+      };
+      synth.addEventListener("voiceschanged", onVoicesChanged);
+      window.setTimeout(() => {
+        synth.removeEventListener("voiceschanged", onVoicesChanged);
+        startSpeaking();
+      }, 900);
+    }
   }
 
   function playLion() {
@@ -146,7 +173,7 @@ export default function GradeOnePlayPage() {
                   <button type="button" onClick={() => speakArabic("أَسَد", "word")} className="rounded-xl bg-indigo-700 px-4 py-3 font-bold text-white hover:bg-indigo-800">{speaking === "word" ? "🔊 تُنطق الكلمة..." : "🔊 اسمع كلمة أسد"}</button>
                   <button type="button" onClick={playLion} className="rounded-xl bg-amber-600 px-4 py-3 font-bold text-white hover:bg-amber-700">{lionPlaying ? "🔊 زئير الأسد..." : "🦁 اسمع زئير الأسد"}</button>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-500">النطق الآلي بنبرة طفولية؛ قد يختلف الصوت حسب إمكانات الهاتف والمتصفح.</p>
+                <p className="mt-2 text-xs leading-5 text-slate-500">{speaking === "unavailable" ? "تعذر تشغيل النطق. تأكد من تفعيل محرك تحويل النص إلى كلام وتثبيت صوت عربي في إعدادات الهاتف." : speaking === "unsupported" ? "المتصفح لا يدعم النطق الصوتي." : speaking === "loading" ? "جارٍ تجهيز الصوت..." : "النطق الآلي بنبرة مرحة؛ يعتمد توفر الصوت العربي على إعدادات الهاتف."}</p>
               </div>
             </div>
             <p className="px-4 pb-3 text-xs text-slate-500">الصوت: تسجيل أسد من Wikimedia Commons (ملكية عامة).</p>
