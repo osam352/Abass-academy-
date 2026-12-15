@@ -12,6 +12,13 @@ describe('Arabic dictionary search', () => {
     expect(searchDictionary('أمان').some((entry) => entry.word === 'الأمانة')).toBe(true);
   });
 
+  it('includes verified vocabulary from the published grade-nine lessons', () => {
+    expect(searchDictionary('السياج').some((entry) => entry.lesson === 'أغلى من الذهب')).toBe(true);
+    expect(searchDictionary('حصيفًا').some((entry) => entry.lesson === 'الصداقة')).toBe(true);
+    expect(searchDictionary('العسرة').some((entry) => entry.antonym?.includes('اليسر'))).toBe(true);
+    expect(searchDictionary('التعصب').some((entry) => entry.meaning === 'التشدد.')).toBe(true);
+  });
+
   it('does not invent meanings for unknown words', () => {
     expect(searchDictionary('كلمة غير موجودة')).toEqual([]);
   });
