@@ -1,9 +1,9 @@
 /** Mirrors the SQL function norm_ar(): strips tashkeel/tatweel, unifies alef/ya/ta-marbuta forms, collapses spaces. */
 export function normAr(t: string | null | undefined): string {
   return (t ?? '')
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/\\s+/g, ' ').trim();
+    .replace(/\s+/g, ' ').trim();
 }
 /** Client-side helper for UX only (never used for grading; grading is in the database). */
 export const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
