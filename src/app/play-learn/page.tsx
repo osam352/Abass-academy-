@@ -92,6 +92,11 @@ export default function PlayAndLearnPage() {
         </div>
       </section>
 
+      <section className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 sm:flex sm:items-center sm:justify-between">
+        <div><p className="font-black text-amber-950">🌟 مسار الصف الأول الابتدائي</p><p className="mt-1 text-sm leading-6 text-amber-900">حروف وكلمات وقصص الوحدة الأولى في ألعاب مناسبة للصغار.</p></div>
+        <a href="/play-learn/grade-1" className="mt-4 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 sm:mt-0">ابدأ مغامرة الصف الأول ←</a>
+      </section>
+
       <section className="grid gap-3 sm:grid-cols-3" aria-label="اختيار اللعبة">
         {games.map((item) => (
           <button key={item.id} type="button" onClick={() => chooseGame(item.id)} aria-pressed={gameId === item.id}
