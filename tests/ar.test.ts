@@ -6,7 +6,14 @@ import { normAr, pct } from '../src/lib/ar';
 
 const samples = ['لُوس أَنجلوس', 'إيمان  وآمال', 'مَدْرَسَة', 'مـــدرسه', 'على', 'يَنْطَفِئُ', '  فاعل  ', 'ٱلكتاب', ''];
 describe('normAr', () => {
-  it('normalizes Arabic text', () => { expect(normAr('لُوس أَنجلوس')).toBe('لوس انجلوس'); expect(normAr('مَدْرَسَة')).toBe('مدرسه'); });
+  it('normalizes Arabic diacritics, letter variants, and whitespace', () => {
+    expect(normAr('لُوس أَنجلوس')).toBe('لوس انجلوس');
+    expect(normAr('مَدْرَسَة')).toBe('مدرسه');
+    expect(normAr('كِتاب')).toBe('كتاب');
+    expect(normAr('آمال')).toBe('امال');
+    expect(normAr('على')).toBe('علي');
+    expect(normAr('  كتاب  جديد\n')).toBe('كتاب جديد');
+  });
   it('matches the SQL function norm_ar on every sample', async () => {
     const db = new PGlite();
     const sql = readFileSync(join(__dirname, '../supabase/migrations/0002_functions.sql'), 'utf8');
