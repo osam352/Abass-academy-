@@ -57,6 +57,10 @@ describe('Arabic dictionary search', () => {
   it('keeps Al-Qamus Al-Muhit as a verified auxiliary source', () => {
     expect(classicalDictionaryReference.title).toBe('القاموس المحيط');
     expect(classicalDictionaryReference.author).toContain('الفيروزآبادي');
+    expect(classicalDictionaryReference.searchUrl).toContain('/القاموس-المحيط');
+    const hasQamusWitness = dictionaryEntries.find((entry) => entry.word === 'حصيفًا');
+    expect(hasQamusWitness?.lexicalSource).toContain('القاموس المحيط');
+    expect(hasQamusWitness?.lexicalSourceUrl).toContain('/2343/');
     expect(dictionaryEntries.every((entry) => Boolean(entry.source))).toBe(true);
     expect(dictionaryEntries.every((entry) => !entry.lexicalMeaning || Boolean(entry.lexicalSource && entry.lexicalSourceUrl))).toBe(true);
   });
