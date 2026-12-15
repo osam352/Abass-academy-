@@ -13,11 +13,12 @@ export type DictionaryEntry = {
   grade?: string;
   lesson?: string;
   source?: string;
+  sourceUrl?: string;
 };
 
 // الحقول غير الموثقة تظل فارغة حتى تُراجع من مصدر تعليمي معتمد.
 export const dictionaryEntries: DictionaryEntry[] = [
-{word:'كتاب',meaning:'الصُّحُفُ المجموعةُ، ويُطلق أيضًا على الرسالة.',plural:'كُتُب',kind:'اسم',root:'ك ت ب',example:'قرأتُ كتابًا مفيدًا.',source:'المعجم الوسيط – مجمع اللغة العربية بالقاهرة'},
+{word:'كتاب',meaning:'الصُّحُفُ المجموعةُ، ويُطلق أيضًا على الرسالة.',plural:'كُتُب',kind:'اسم',root:'ك ت ب',example:'قرأتُ كتابًا مفيدًا.',source:'المعجم الوسيط – مجمع اللغة العربية بالقاهرة',sourceUrl:'https://www.arabicacademy.gov.eg/ar/محرك-البحث/الكِتابُ?exact_search=true'},
 {word:'الأمانة',meaning:'حفظ الحقوق وأداء ما اؤتمن الإنسان عليه.',kind:'اسم',root:'أ م ن',synonym:'الصدق',antonym:'الخيانة',example:'الأمانة خلق كريم.'},
 {word:'الشجاعة',meaning:'قوة القلب والثبات عند مواجهة الصعوبات.',kind:'اسم',root:'ش ج ع',synonym:'الإقدام',antonym:'الجبن',example:'أظهر الجندي شجاعة.'},
 {word:'التعاون',meaning:'عمل الأشخاص معًا لتحقيق هدف مشترك.',kind:'مصدر',root:'ع و ن',synonym:'التآزر',antonym:'التخاذل',example:'بالتعاون ننجح.'},
