@@ -104,6 +104,7 @@ export function searchDictionary(query: string): DictionaryEntry[] {
       entry.word, entry.meaning, entry.singular, entry.plural,
       entry.kind, entry.root, entry.synonym, entry.antonym,
       entry.example, entry.grade, entry.lesson, entry.source,
+      entry.lexicalMeaning, entry.lexicalRoot, entry.lexicalSource,
     ].filter(Boolean).map((value) => normAr(value)).join(' ');
     return [...terms].some((term) => searchable.includes(term));
   });
