@@ -20,8 +20,8 @@ $$;
 -- Arabic normalisation used for grading text answers: strips tashkeel and tatweel, unifies alef, ya and ta marbuta.
 create function norm_ar(t text) returns text language sql immutable as $$
     select btrim(regexp_replace(
-        translate(regexp_replace(coalesce(t, ''), '[\u064B-\u065F\u0670\u0640]', '', 'g'), 'إأآٱىة', 'اااايه'),
-        '\s+', ' ', 'g'))
+        translate(regexp_replace(coalesce(t, ''), '[ًٌٍَُِّْٰـ]', '', 'g'), 'إأآٱىة', 'اااايه'),
+        '[[:space:]]+', ' ', 'g'))
 $$;
 
 -- New auth user -> profile. The role is ALWAYS student; user metadata is never trusted for roles.
