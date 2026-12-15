@@ -83,14 +83,11 @@ export default function ArabicDictionary() {
               <h2 className="font-black text-indigo-950">كلمات قريبة</h2>
               <p className="mt-1 text-sm text-indigo-900">هذه الكلمات مرتبطة بالمرادف أو المضاد، وليست هي الكلمة التي بحثت عنها.</p>
               <ul className="mt-3 space-y-2">
-                {result.related.map((item) => {
-                  const relation = [item.synonym, item.antonym]
-                    .filter(Boolean)
-                    .some((value) => value && value.split(/[،,]/).some((part) => part.trim() === query.trim()))
-                    ? 'مرادف أو مضاد'
-                    : 'مرتبطة بالمعنى';
-                  return <li key={item.word} className="rounded-xl bg-white px-3 py-2 text-sm"><b>{item.word}</b> — {relation}</li>;
-                })}
+                {result.related.map(({ entry, relation }) => (
+                  <li key={entry.word} className="rounded-xl bg-white px-3 py-2 text-sm">
+                    <b>{entry.word}</b> — {relation} للكلمة التي بحثت عنها
+                  </li>
+                ))}
               </ul>
             </section>
           )}
