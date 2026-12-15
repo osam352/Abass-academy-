@@ -28,6 +28,9 @@ describe('Arabic dictionary search', () => {
     expect(karam.lexicalMeaning).toContain('ضد اللؤم');
     expect(karam.lexicalSourceUrl).toContain('/7087/');
     expect(searchDictionary('ضد اللؤم').some((entry) => entry.word === 'الكرم')).toBe(true);
+    expect(searchDictionary('العسرة')[0].lexicalMeaning).toContain('خلاف الميسرة');
+    expect(searchDictionary('الوفاء')[0].lexicalMeaning).toContain('ضد الغدر');
+    expect(searchDictionary('ضد الغدر').some((entry) => entry.word === 'الوفاء')).toBe(true);
   });
 
   it('does not invent meanings for unknown words', () => {
