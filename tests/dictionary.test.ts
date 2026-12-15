@@ -24,6 +24,9 @@ describe('Arabic dictionary search', () => {
     expect(classicalDictionaryReference.author).toContain('الفيروزآبادي');
     expect(searchDictionary('الأمانة')[0].meaning).toBe('حفظ الحقوق وأداء ما اؤتمن الإنسان عليه.');
     expect(dictionaryEntries.every((entry) => !entry.lexicalMeaning || Boolean(entry.lexicalSource))).toBe(true);
+    const karam = searchDictionary('الكرم')[0];
+    expect(karam.lexicalMeaning).toContain('ضد اللؤم');
+    expect(karam.lexicalSourceUrl).toContain('/7087/');
   });
 
   it('does not invent meanings for unknown words', () => {
