@@ -67,45 +67,33 @@ export default function GradeOnePlayPage() {
       setSpeaking("unsupported");
       return;
     }
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    setSpeaking("loading");
 
-    let started = false;
-    const startSpeaking = () => {
-      if (started) return;
-      started = true;
+    const synth = window.speechSynthesis;
+    try {
+      synth.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "ar-EG";
+      utterance.rate = 0.78;
+      utterance.pitch = 1.08;
+
+      // Use an Egyptian Arabic voice when available. If the voice list has not
+      // loaded yet, let the device speech engine choose using the ar-EG locale.
       const voices = synth.getVoices();
       const arabicVoice = voices.find((voice) => voice.lang.toLowerCase() === "ar-eg")
         || voices.find((voice) => voice.lang.toLowerCase().startsWith("ar"));
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "ar-EG";
-      utterance.rate = 0.82;
-      utterance.pitch = 1.12;
       if (arabicVoice) utterance.voice = arabicVoice;
+
       utterance.onstart = () => setSpeaking(label);
       utterance.onend = () => setSpeaking(null);
       utterance.onerror = () => setSpeaking("unavailable");
+
+      setSpeaking("loading");
+      // Speak immediately inside the button click; delaying can lose Android's
+      // user-gesture permission for audio playback.
       synth.speak(utterance);
       synth.resume();
-    };
-
-    // On many Android phones, the voice list is populated after the page first loads.
-    const voices = synth.getVoices();
-    if (voices.length > 0) {
-      startSpeaking();
-    } else {
-      const onVoicesChanged = () => {
-        if (synth.getVoices().length > 0) {
-          synth.removeEventListener("voiceschanged", onVoicesChanged);
-          startSpeaking();
-        }
-      };
-      synth.addEventListener("voiceschanged", onVoicesChanged);
-      window.setTimeout(() => {
-        synth.removeEventListener("voiceschanged", onVoicesChanged);
-        startSpeaking();
-      }, 900);
+    } catch {
+      setSpeaking("unavailable");
     }
   }
 
@@ -196,8 +184,8 @@ export default function GradeOnePlayPage() {
               const answer = choice !== null && option === question.answer;
               return <button key={option} type="button" disabled={choice !== null}
                 onClick={() => { setChoice(option); if (option === question.answer) setScore((v) => v + 10); }}
-                className={`rounded-xl border-2 p-4 text-right text-lg font-bold transition disabled:cursor-default ${answer ? "border-green-500 bg-green-50 text-green-900" : selected ? "border-orange-400 bg-orange-50 text-orange-900" : "border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400"}`}>
-                <span className="ml-3 inline-grid h-8 w-8 place-items-center rounded-full bg-white text-sm">{["أ", "ب", "ج"][index]}</span>{option}
+                className={`flex items-center gap-4 rounded-xl border-2 p-4 text-right font-bold transition disabled:cursor-default ${answer ? "border-green-500 bg-green-50 text-green-900" : selected ? "border-orange-400 bg-orange-50 text-orange-900" : "border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400"}`}>
+                <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-base font-black text-blue-800">{["أ", "ب", "ج"][index]}</span><span className="text-2xl leading-relaxed">{option}</span>
               </button>;
             })}
           </div>
