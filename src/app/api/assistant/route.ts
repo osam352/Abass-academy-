@@ -138,7 +138,7 @@ export async function POST(request: Request) {
     if (!ranked.length) {
       const lessonList = available.slice(0, 12).map((lesson, index) =>
         `${index + 1}. ${lesson.title} — ${lesson.courseTitle}`
-      ).join('\\n');
+      ).join('\n');
       const answer = lessonList
         ? `لم أجد تطابقًا واضحًا مع سؤالك داخل الدروس المنشورة. هذه بعض الدروس المتاحة في صفك:\\n\\n${lessonList}\\n\\nاكتب عنوان الدرس أو كلمة من محتواه بصورة أدق، وسأبحث فيها. ويمكنك استخدام القاموس العربي لمعاني الكلمات.`
         : 'لا توجد دروس منشورة متاحة لهذا الصف في قاعدة بيانات الأكاديمية حتى الآن. لا أريد اختلاق شرح غير موجود في المحتوى.';
@@ -147,7 +147,7 @@ export async function POST(request: Request) {
 
     const selected = ranked.map(({ lesson }) => lesson);
     const answer = buildLessonReply(selected);
-
+    return streamAnswer(answer);
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
     console.error('[assistant-local] request failed', error instanceof Error ? error.name : 'unknown');
