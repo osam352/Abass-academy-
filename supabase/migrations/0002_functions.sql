@@ -20,7 +20,7 @@ $$;
 -- Arabic normalisation used for grading text answers: strips tashkeel and tatweel, unifies alef, ya and ta marbuta.
 create function norm_ar(t text) returns text language sql immutable as $$
     select btrim(regexp_replace(
-        translate(regexp_replace(coalesce(t, ''), '[ًٌٍَُِّْٰـ]', '', 'g'), 'إأآٱىة', 'اااايه'),
+        translate(regexp_replace(coalesce(t, ''), '[ً-ٰٟـ]', '', 'g'), 'إأآٱىة', 'اااايه'),
         '[[:space:]]+', ' ', 'g'))
 $$;
 
