@@ -146,6 +146,7 @@ export default function GamesPage() {
       </section>
 
       <Lion3D />
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-7 text-amber-900">تنبيه تعليمي: الأصوات الحالية محاكاة لفظية آلية وليست تسجيلات حقيقية للحيوانات؛ سنضيف التسجيلات الأصلية عند تجهيز ملفات صوتية موثوقة.</p>
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-gold/40 bg-amber-50 p-4"><div className="text-2xl">🔤</div><h2 className="mt-2 font-black text-navy">صيد الحروف</h2><p className="mt-1 text-sm leading-6 text-navy/70">اختر الحرف الذي تبدأ به الكلمة.</p></div>
@@ -175,7 +176,7 @@ export default function GamesPage() {
               <p className="mt-2 text-sm text-navy/70">{current.hint}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button onClick={speak} className="rounded-xl border border-sky-300 bg-white px-4 py-2 font-bold text-sky-800 hover:bg-sky-50">🔊 استمع إلى الكلمة</button>
-                {current.sound && <button onClick={animalSound} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-900 hover:bg-amber-100">🗣️ استمع إلى نطق اسم الصوت</button>}
+                {current.sound && <button onClick={animalSound} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-900 hover:bg-amber-100">🗣️ محاكاة لفظية لصوت الحيوان</button>}
               </div>
             </div>
             <h3 className="mt-6 text-center text-lg font-extrabold text-navy">ما الحرف الأول في كلمة {current.word}؟</h3>
@@ -276,7 +277,7 @@ export default function GamesPage() {
         </div>
         <div className="mt-5 rounded-2xl bg-violet-50 p-6 text-center">
           <div className="text-7xl" role="img" aria-label={missingCurrent.word}>{missingCurrent.emoji}</div>
-          <p className="mt-3 text-3xl font-black tracking-widest text-navy">؟ {missingCurrent.word.slice(1)}</p>
+          <p className="mt-3 text-3xl font-black tracking-widest text-navy">؟ {missingCurrent.word.slice(2)}</p>
           <p className="mt-2 text-sm text-navy/70">{missingChoice ? missingCurrent.hint : 'اختر الحرف الناقص لإكمال الكلمة.'}</p>
         </div>
         <div className="mt-4 flex justify-center gap-3">
