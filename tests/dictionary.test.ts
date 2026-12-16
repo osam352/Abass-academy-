@@ -24,7 +24,7 @@ describe('Arabic dictionary search', () => {
   it('searches documented meanings and tolerates one typing error without inventing entries', () => {
     expect(searchDictionary('متهلل').some((entry) => entry.word === 'باشًّا')).toBe(true);
     expect(searchDictionary('السياج').some((entry) => entry.word === 'السياج')).toBe(true);
-    expect(searchDictionary('كتا')).toEqual([]);
+    expect(searchDictionary('كتتب').some((entry) => entry.word === 'كتاب')).toBe(true);
     expect(searchDictionary('زقنبوت')).toEqual([]);
   });
 
