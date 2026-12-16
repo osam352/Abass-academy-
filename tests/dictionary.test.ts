@@ -21,6 +21,13 @@ describe('Arabic dictionary search', () => {
     expect(searchDictionary('الصبر').some((entry) => entry.word === 'الصبر')).toBe(true);
   });
 
+  it('searches documented meanings and tolerates one typing error without inventing entries', () => {
+    expect(searchDictionary('متهلل').some((entry) => entry.word === 'باشًّا')).toBe(true);
+    expect(searchDictionary('السياج').some((entry) => entry.word === 'السياج')).toBe(true);
+    expect(searchDictionary('كتا')).toEqual([]);
+    expect(searchDictionary('زقنبوت')).toEqual([]);
+  });
+
   it('matches a partial word and a root without searching meanings or examples', () => {
     expect(searchDictionary('سياج').some((entry) => entry.word === 'السياج')).toBe(true);
     expect(searchDictionary('ك ت ب').some((entry) => entry.word === 'كتاب')).toBe(true);
