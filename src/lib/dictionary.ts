@@ -305,13 +305,13 @@ function editDistanceAtMostOne(a: string, b: string): boolean {
 export function searchDictionary(query: string): DictionaryEntry[] {
   const normalized = normalizedTerm(query);
   if (!normalized) return [];
-  const compactQuery = normalized.replace(/\\s+/g, '');
+  const compactQuery = normalized.replace(/\s+/g, '');
   const queryTokens = normalized.split(/\\s+/).filter(Boolean);
 
   return dictionaryEntries
     .map((entry) => {
       const word = normalizedTerm(entry.word);
-      const root = normAr(entry.root ?? '').replace(/\\s+/g, '');
+      const root = normAr(entry.root ?? '').replace(/\s+/g, '');
       const meaning = normalizedTerm(entry.meaning);
       const synonym = normalizedTerm(entry.synonym ?? '');
       const antonym = normalizedTerm(entry.antonym ?? '');
