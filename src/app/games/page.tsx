@@ -10,6 +10,10 @@ const rounds = [
   { emoji: '🍌', word: 'مَوْز', letter: 'م', choices: ['ن', 'م', 'ل'], hint: 'فاكهة صفراء لذيذة.' },
   { emoji: '🐝', word: 'نَحْلَة', letter: 'ن', choices: ['ن', 'ه', 'و'], hint: 'حشرة تصنع العسل.' },
   { emoji: '🏠', word: 'بَيْت', letter: 'ب', choices: ['ت', 'ث', 'ب'], hint: 'مكان نعيش فيه.' },
+  { emoji: '🦆', word: 'بَطَّة', letter: 'ب', choices: ['ب', 'ت', 'ث'], hint: 'طائر يعيش قرب الماء.', sound: 'بط بط' },
+  { emoji: '🐱', word: 'قِطَّة', letter: 'ق', choices: ['ف', 'ق', 'ك'], hint: 'حيوان أليف يحب الحليب.', sound: 'مياو مياو' },
+  { emoji: '🐄', word: 'بَقَرَة', letter: 'ب', choices: ['ن', 'ب', 'ت'], hint: 'حيوان يعطينا اللبن.', sound: 'مووو' },
+  { emoji: '🐎', word: 'حِصَان', letter: 'ح', choices: ['ج', 'خ', 'ح'], hint: 'حيوان سريع نركبه.', sound: 'صهيل الحصان' },
 ];
 
 const wordRounds = [
@@ -45,13 +49,21 @@ export default function GamesPage() {
     else { setIndex((value) => value + 1); setSelected(null); }
   }
 
-  function speak() {
+  function speakText(text: string) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(current.word.replace(/[ًٌٍَُِّْٰ]/g, ''));
+    const utterance = new SpeechSynthesisUtterance(text.replace(/[ًٌٍَُِّْٰ]/g, ''));
     utterance.lang = 'ar-EG';
     utterance.rate = 0.8;
     window.speechSynthesis.speak(utterance);
+  }
+
+  function speak() {
+    speakText(current.word);
+  }
+
+  function animalSound() {
+    if (current.sound) speakText(`صوت ${current.word}: ${current.sound}`);
   }
 
   function restart() { setIndex(0); setSelected(null); setScore(0); setFinished(false); }
@@ -111,7 +123,10 @@ export default function GamesPage() {
               <div className="text-7xl" role="img" aria-label={current.word}>{current.emoji}</div>
               <h2 className="mt-3 text-3xl font-black tracking-wide text-navy">{current.word}</h2>
               <p className="mt-2 text-sm text-navy/70">{current.hint}</p>
-              <button onClick={speak} className="mt-4 rounded-xl border border-sky-300 bg-white px-4 py-2 font-bold text-sky-800 hover:bg-sky-50">🔊 استمع إلى الكلمة</button>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <button onClick={speak} className="rounded-xl border border-sky-300 bg-white px-4 py-2 font-bold text-sky-800 hover:bg-sky-50">🔊 استمع إلى الكلمة</button>
+                {current.sound && <button onClick={animalSound} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-900 hover:bg-amber-100">🐾 اسمع محاكاة صوت الحيوان</button>}
+              </div>
             </div>
             <h3 className="mt-6 text-center text-lg font-extrabold text-navy">ما الحرف الأول في كلمة {current.word}؟</h3>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
