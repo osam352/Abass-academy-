@@ -74,14 +74,25 @@ export async function POST(request: Request) {
           .filter((message: ChatMessage) => message.content.length > 0)
       : [];
 
-    const latestQuestion = [...messages].reverse().find(message => message.role === 'user')?.content;
+    const userQuestions = messages.filter(message => message.role === 'user').map(message => message.content);
+    const latestQuestion = userQuestions[userQuestions.length - 1];
     if (!latestQuestion) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
     }
 
+    // Keep short follow-up questions connected to the student's previous topic.
+    // This improves natural multi-turn use without inventing missing lesson content.
+    const previousQuestion = userQuestions[userQuestions.length - 2];
+    const normalizedLatest = normalizeArabic(latestQuestion);
+    const isFollowUp = normalizedLatest.split(' ').length <= 4 ||
+      /^(اشرحها|وضحها|اكمل|اكمل الشرح|مثال|هات مثال|ما معناها|ما معناه|لماذا|كيف ذلك|اعربها|اعربه|حلها|راجعها)$/.test(normalizedLatest);
+    const questionForSearch = isFollowUp && previousQuestion
+      ? `${previousQuestion}\n${latestQuestion}`
+      : latestQuestion;
+
     const grade = typeof profile?.grade === 'string' ? profile.grade : '';
     const teacherMode = ['admin', 'teacher'].includes(String(profile?.role ?? '').toLowerCase());
-    const dictionaryAnswer = findDictionaryAnswer(latestQuestion);
+    const dictionaryAnswer = findDictionaryAnswer(questionForSearch);
     if (dictionaryAnswer) return streamAnswer(dictionaryAnswer);
 
     if (!grade && !teacherMode) {
@@ -116,7 +127,7 @@ export async function POST(request: Request) {
       };
     });
 
-    const keywords = getKeywords(latestQuestion);
+    const keywords = getKeywords(questionForSearch);
     const ranked = available
       .map(lesson => {
         const title = normalizeArabic(lesson.title);
