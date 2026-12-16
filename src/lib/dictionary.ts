@@ -313,15 +313,11 @@ export function searchDictionary(query: string): DictionaryEntry[] {
       const word = normalizedTerm(entry.word);
       const root = normAr(entry.root ?? '').replace(/\s+/g, '');
       const meaning = normalizedTerm(entry.meaning);
-      const synonym = normalizedTerm(entry.synonym ?? '');
-      const antonym = normalizedTerm(entry.antonym ?? '');
       const rank = word === normalized ? 0
         : word.startsWith(normalized) || normalized.startsWith(word) || word.includes(normalized) ? 1
         : root && (root.includes(compactQuery) || compactQuery.includes(root)) ? 2
         : meaning.includes(normalized) || queryTokens.some((token) => token.length > 2 && meaning.includes(token)) ? 3
-        : synonym.includes(normalized) ? 4
-        : antonym.includes(normalized) ? 5
-        : normalized.length >= 4 && editDistanceAtMostOne(word, normalized) ? 6
+        : normalized.length >= 4 && editDistanceAtMostOne(word, normalized) ? 4
         : 99;
       return { entry, rank };
     })
