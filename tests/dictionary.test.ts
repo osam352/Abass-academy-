@@ -61,6 +61,9 @@ describe('Arabic dictionary search', () => {
     const hasQamusWitness = dictionaryEntries.find((entry) => entry.word === 'حصيفًا');
     expect(hasQamusWitness?.lexicalSource).toContain('القاموس المحيط');
     expect(hasQamusWitness?.lexicalSourceUrl).toContain('/2343/');
+    const unrelatedEntry = dictionaryEntries.find((entry) => entry.word === 'الخلصاء');
+    expect(unrelatedEntry?.lexicalSource).toBeUndefined();
+    expect(searchDictionary('حصيفًا').some((entry) => entry.word === 'حصيفًا')).toBe(true);
     expect(dictionaryEntries.every((entry) => Boolean(entry.source))).toBe(true);
     expect(dictionaryEntries.every((entry) => !entry.lexicalMeaning || Boolean(entry.lexicalSource && entry.lexicalSourceUrl))).toBe(true);
   });
