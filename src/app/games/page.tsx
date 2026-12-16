@@ -24,6 +24,14 @@ const matchRounds = [
   { emoji: '🐝', answer: 'نَحْلَة', choices: ['نَحْلَة', 'فَرَاشَة', 'نَمْلَة'], hint: 'حشرة تصنع العسل.' },
 ];
 
+const listenRounds = [
+  { word: 'أَسَد', emoji: '🦁', choices: [{ word: 'أَسَد', emoji: '🦁' }, { word: 'جَمَل', emoji: '🐪' }, { word: 'سَمَكَة', emoji: '🐟' }] },
+  { word: 'مَوْز', emoji: '🍌', choices: [{ word: 'تُفَّاحَة', emoji: '🍎' }, { word: 'مَوْز', emoji: '🍌' }, { word: 'عِنَب', emoji: '🍇' }] },
+  { word: 'قَمَر', emoji: '🌙', choices: [{ word: 'شَمْس', emoji: '☀️' }, { word: 'نَجْم', emoji: '⭐' }, { word: 'قَمَر', emoji: '🌙' }] },
+  { word: 'قَلَم', emoji: '✏️', choices: [{ word: 'كِتَاب', emoji: '📘' }, { word: 'قَلَم', emoji: '✏️' }, { word: 'بَاب', emoji: '🚪' }] },
+  { word: 'نَحْلَة', emoji: '🐝', choices: [{ word: 'فَرَاشَة', emoji: '🦋' }, { word: 'نَمْلَة', emoji: '🐜' }, { word: 'نَحْلَة', emoji: '🐝' }] },
+];
+
 const missingRounds = [
   { emoji: '🐟', word: 'سَمَكَة', missing: 'س', choices: ['س', 'ش', 'ص'], hint: 'تبدأ بحرف السين.' },
   { emoji: '🍌', word: 'مَوْز', missing: 'م', choices: ['ن', 'م', 'ل'], hint: 'تبدأ بحرف الميم.' },
@@ -55,6 +63,10 @@ export default function GamesPage() {
   const [missingIndex, setMissingIndex] = useState(0);
   const [missingChoice, setMissingChoice] = useState<string | null>(null);
   const [missingScore, setMissingScore] = useState(0);
+  const [listenIndex, setListenIndex] = useState(0);
+  const [listenChoice, setListenChoice] = useState<string | null>(null);
+  const [listenScore, setListenScore] = useState(0);
+  const listenCurrent = listenRounds[listenIndex];
   const missingCurrent = missingRounds[missingIndex];
   const matchCurrent = matchRounds[matchIndex];
   const current = rounds[index];
@@ -106,6 +118,21 @@ export default function GamesPage() {
     setMatchChoice(choice);
     if (choice === matchCurrent.answer) setMatchScore((value) => value + 1);
   }
+  function chooseListen(choice: string) {
+    if (listenChoice) return;
+    setListenChoice(choice);
+    if (choice === listenCurrent.word) setListenScore((value) => value + 1);
+  }
+  function nextListen() {
+    setListenIndex((value) => (value + 1) % listenRounds.length);
+    setListenChoice(null);
+  }
+  function restartListen() {
+    setListenIndex(0);
+    setListenChoice(null);
+    setListenScore(0);
+  }
+
   function chooseMissing(choice: string) {
     if (missingChoice) return;
     setMissingChoice(choice);
@@ -294,6 +321,37 @@ export default function GamesPage() {
           <div className="flex gap-2">
             <button type="button" onClick={restartMissing} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة اللعبة</button>
             <button type="button" onClick={nextMissing} disabled={!missingChoice} className="btn-gold disabled:opacity-40">التالي ←</button>
+          </div>
+        </div>
+      </section>
+      <section className="rounded-3xl border border-sky-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-sky-700">اللعبة الخامسة</p>
+            <h2 className="mt-1 text-2xl font-black text-navy">🎧 اسمع واختر الصورة</h2>
+            <p className="mt-1 text-sm text-navy/70">استمع إلى الكلمة، ثم اختر الصورة المناسبة لها.</p>
+          </div>
+          <span className="rounded-full bg-sky-50 px-4 py-2 text-sm font-bold text-sky-800">⭐ نقاطك: {listenScore}</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-sky-50 p-6 text-center">
+          <div className="text-5xl">🔊</div>
+          <p className="mt-2 font-bold text-navy">اضغط للاستماع إلى الكلمة</p>
+          <button type="button" onClick={() => speakText(listenCurrent.word)} className="mt-4 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white hover:bg-sky-800">▶ استمع إلى الكلمة</button>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {listenCurrent.choices.map((choice) => {
+            const correct = choice.word === listenCurrent.word;
+            const chosen = choice.word === listenChoice;
+            const style = listenChoice && correct ? 'border-emerald-500 bg-emerald-100 text-emerald-900' : listenChoice && chosen ? 'border-rose-400 bg-rose-100 text-rose-900' : 'border-slate-200 bg-white text-navy hover:border-sky-400 hover:bg-sky-50';
+            return <button key={choice.word} type="button" onClick={() => chooseListen(choice.word)} disabled={!!listenChoice} className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-5 text-lg font-black transition ${style}`}><span className="text-5xl" role="img" aria-label={choice.word}>{choice.emoji}</span><span>{listenChoice ? choice.word : '؟'}</span></button>;
+          })}
+        </div>
+        {listenChoice && <p className={`mt-4 rounded-xl p-4 text-center font-bold ${listenChoice === listenCurrent.word ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`} aria-live="polite">{listenChoice === listenCurrent.word ? '🌟 أحسنت! اخترت الصورة الصحيحة.' : `الكلمة التي سمعتها هي: ${listenCurrent.word}`}</p>}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-bold text-navy/65">السؤال {listenIndex + 1} من {listenRounds.length}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={restartListen} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة اللعبة</button>
+            <button type="button" onClick={nextListen} disabled={!listenChoice} className="btn-gold disabled:opacity-40">التالي ←</button>
           </div>
         </div>
       </section>
