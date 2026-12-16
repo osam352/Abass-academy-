@@ -16,6 +16,14 @@ const rounds = [
   { emoji: '🐎', word: 'حِصَان', letter: 'ح', choices: ['ج', 'خ', 'ح'], hint: 'حيوان سريع نركبه.', sound: 'صهيل الحصان' },
 ];
 
+const matchRounds = [
+  { emoji: '🍎', answer: 'تُفَّاحَة', choices: ['تُفَّاحَة', 'مَوْزَة', 'عِنَب'], hint: 'فاكهة نأكلها، وقد تكون حمراء أو خضراء.' },
+  { emoji: '🦁', answer: 'أَسَد', choices: ['قِطَّة', 'أَسَد', 'حِصَان'], hint: 'حيوان يُعرف بلقب ملك الغابة.' },
+  { emoji: '🚲', answer: 'دَرَّاجَة', choices: ['سَيَّارَة', 'طَائِرَة', 'دَرَّاجَة'], hint: 'وسيلة نتحرك بها ولها عجلتان.' },
+  { emoji: '🌙', answer: 'قَمَر', choices: ['شَمْس', 'قَمَر', 'نَجْم'], hint: 'نراه مضيئًا في السماء ليلًا.' },
+  { emoji: '🐝', answer: 'نَحْلَة', choices: ['نَحْلَة', 'فَرَاشَة', 'نَمْلَة'], hint: 'حشرة تصنع العسل.' },
+];
+
 const wordRounds = [
   { emoji: '🚪', word: 'باب', letters: ['ب', 'ا', 'ب'], pool: ['ب', 'ا', 'م', 'ب'] },
   { emoji: '✏️', word: 'قلم', letters: ['ق', 'ل', 'م'], pool: ['ل', 'ق', 'ن', 'م'] },
@@ -33,6 +41,10 @@ export default function GamesPage() {
   const [wordPicked, setWordPicked] = useState<number[]>([]);
   const [wordScore, setWordScore] = useState(0);
   const [wordChecked, setWordChecked] = useState(false);
+  const [matchIndex, setMatchIndex] = useState(0);
+  const [matchChoice, setMatchChoice] = useState<string | null>(null);
+  const [matchScore, setMatchScore] = useState(0);
+  const matchCurrent = matchRounds[matchIndex];
   const current = rounds[index];
   const wordCurrent = wordRounds[wordIndex];
   const builtWord = wordPicked.map((picked) => wordCurrent.pool[picked]).join('');
@@ -77,6 +89,17 @@ export default function GamesPage() {
       if (answer === wordCurrent.word) setWordScore((value) => value + 1);
     }
   }
+  function chooseMatch(choice: string) {
+    if (matchChoice) return;
+    setMatchChoice(choice);
+    if (choice === matchCurrent.answer) setMatchScore((value) => value + 1);
+  }
+  function nextMatch() {
+    setMatchIndex((value) => (value + 1) % matchRounds.length);
+    setMatchChoice(null);
+  }
+  function restartMatch() { setMatchIndex(0); setMatchChoice(null); setMatchScore(0); }
+
   function nextWord() {
     setWordIndex((value) => (value + 1) % wordRounds.length);
     setWordPicked([]);
@@ -182,6 +205,36 @@ export default function GamesPage() {
           <div className="flex gap-2">
             <button type="button" onClick={() => { setWordPicked([]); setWordChecked(false); }} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة</button>
             <button type="button" onClick={nextWord} disabled={!wordChecked} className="btn-gold disabled:opacity-40">التالي ←</button>
+          </div>
+        </div>
+      </section>
+      <section className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-emerald-700">اللعبة الثالثة</p>
+            <h2 className="mt-1 text-2xl font-black text-navy">🖼️ طابق الصورة بالكلمة</h2>
+            <p className="mt-1 text-sm text-navy/70">انظر إلى الصورة، ثم اختر الكلمة الصحيحة.</p>
+          </div>
+          <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800">⭐ نقاطك: {matchScore}</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-emerald-50 p-6 text-center">
+          <div className="text-7xl" role="img" aria-label="صورة السؤال">{matchCurrent.emoji}</div>
+          <p className="mt-3 font-bold text-navy">{matchChoice ? matchCurrent.hint : 'ما اسم هذا الشيء؟'}</p>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {matchCurrent.choices.map((choice) => {
+            const correct = choice === matchCurrent.answer;
+            const chosen = choice === matchChoice;
+            const style = matchChoice && correct ? 'border-emerald-500 bg-emerald-100 text-emerald-900' : matchChoice && chosen ? 'border-rose-400 bg-rose-100 text-rose-900' : 'border-slate-200 bg-white text-navy hover:border-emerald-400 hover:bg-emerald-50';
+            return <button key={choice} type="button" onClick={() => chooseMatch(choice)} disabled={!!matchChoice} className={`rounded-xl border-2 p-4 text-lg font-black transition ${style}`}>{choice}</button>;
+          })}
+        </div>
+        {matchChoice && <p className={`mt-4 rounded-xl p-4 text-center font-bold ${matchChoice === matchCurrent.answer ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`} aria-live="polite">{matchChoice === matchCurrent.answer ? '🌟 ممتاز! هذه هي الكلمة الصحيحة.' : `ليست صحيحة هذه المرة. الإجابة الصحيحة: ${matchCurrent.answer}`}</p>}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-bold text-navy/65">السؤال {matchIndex + 1} من {matchRounds.length}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={restartMatch} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة اللعبة</button>
+            <button type="button" onClick={nextMatch} disabled={!matchChoice} className="btn-gold disabled:opacity-40">التالي ←</button>
           </div>
         </div>
       </section>
