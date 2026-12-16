@@ -323,7 +323,7 @@ export function searchDictionaryWithRelated(query: string): DictionarySearchResu
       normAr(entry.antonym).includes(normalized) || normalized.includes(normAr(entry.antonym))
     ));
     if (!synonymMatch && !antonymMatch) return [];
-    const relation = (synonymMatch && antonymMatch ? 'مرادف ومضاد' : synonymMatch ? 'مرادف' : 'مضاد') as const;
+    const relation: DictionarySearchResult['related'][number]['relation'] = synonymMatch && antonymMatch ? 'مرادف ومضاد' : synonymMatch ? 'مرادف' : 'مضاد';
     return [{ entry, relation }];
   });
 
