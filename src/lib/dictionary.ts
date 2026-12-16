@@ -286,19 +286,42 @@ function normalizedTerm(value: string): string {
   return normAr(value).replace(/^ال(?=.{2,}$)/, '');
 }
 
-/** يطابق الكلمة والجذر فقط؛ المرادف والمضاد لا يحلان محل المدخل الأصلي. */
+/** مسافة تحريرية بسيطة لاقتراح الكلمة عند وجود خطأ كتابي واحد. */
+function editDistanceAtMostOne(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  if (i < a.length || j < b.length) edits++;
+  return edits <= 1;
+}
+
+/** يبحث باللفظ والجذر أولًا، ثم بالمعنى والمرادفات، مع تسامح محدود مع الخطأ الكتابي. */
 export function searchDictionary(query: string): DictionaryEntry[] {
   const normalized = normalizedTerm(query);
   if (!normalized) return [];
+  const compactQuery = normalized.replace(/\\s+/g, '');
+  const queryTokens = normalized.split(/\\s+/).filter(Boolean);
 
   return dictionaryEntries
     .map((entry) => {
       const word = normalizedTerm(entry.word);
-      const root = normAr(entry.root ?? '').replace(/\s+/g, '');
-      const compactQuery = normalized.replace(/\s+/g, '');
+      const root = normAr(entry.root ?? '').replace(/\\s+/g, '');
+      const meaning = normalizedTerm(entry.meaning);
+      const synonym = normalizedTerm(entry.synonym ?? '');
+      const antonym = normalizedTerm(entry.antonym ?? '');
       const rank = word === normalized ? 0
-        : word.includes(normalized) || normalized.includes(word) ? 1
+        : word.startsWith(normalized) || normalized.startsWith(word) || word.includes(normalized) ? 1
         : root && (root.includes(compactQuery) || compactQuery.includes(root)) ? 2
+        : meaning.includes(normalized) || queryTokens.some((token) => token.length > 2 && meaning.includes(token)) ? 3
+        : synonym.includes(normalized) ? 4
+        : antonym.includes(normalized) ? 5
+        : normalized.length >= 4 && editDistanceAtMostOne(word, normalized) ? 6
         : 99;
       return { entry, rank };
     })
