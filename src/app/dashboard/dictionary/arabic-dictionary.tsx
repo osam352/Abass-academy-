@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from 'react';
 
-import { classicalDictionaryReference, searchDictionaryWithRelated } from '@/lib/dictionary';
+import { classicalDictionaryReference, dictionaryEntries, searchDictionaryWithRelated } from '@/lib/dictionary';
 
 export default function ArabicDictionary() {
   const [query, setQuery] = useState('');
+  const [showIndex, setShowIndex] = useState(false);
   const result = useMemo(() => searchDictionaryWithRelated(query), [query]);
   const total = result.matches.length;
 
@@ -26,6 +27,31 @@ export default function ArabicDictionary() {
           className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-4 text-lg outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
         />
       </label>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <div>
+          <p className="font-black text-slate-900">مداخل القاموس الموثقة</p>
+          <p className="mt-1 text-sm text-slate-600">عدد المداخل المتاحة حاليًا: {dictionaryEntries.length}</p>
+        </div>
+        <button type="button" onClick={() => setShowIndex((value) => !value)} aria-expanded={showIndex}
+          className="rounded-xl bg-blue-800 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900">
+          {showIndex ? 'إخفاء فهرس الكلمات' : 'تصفح الكلمات'}
+        </button>
+      </div>
+
+      {showIndex && (
+        <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
+          <p className="mb-3 text-sm leading-6 text-slate-600">اختر كلمة لعرض معناها ومصدرها. الكلمات غير المدرجة لا تُعرض لها معانٍ تخمينية.</p>
+          <div className="flex flex-wrap gap-2">
+            {dictionaryEntries.map((entry) => (
+              <button key={entry.word} type="button" onClick={() => { setQuery(entry.word); setShowIndex(false); }}
+                className="rounded-full border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-900 hover:bg-blue-100">
+                {entry.word}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {query.trim() ? (
         <div className="space-y-4">
