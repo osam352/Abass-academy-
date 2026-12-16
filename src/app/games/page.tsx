@@ -11,12 +11,26 @@ const rounds = [
   { emoji: '🏠', word: 'بَيْت', letter: 'ب', choices: ['ت', 'ث', 'ب'], hint: 'مكان نعيش فيه.' },
 ];
 
+const wordRounds = [
+  { emoji: '🚪', word: 'باب', letters: ['ب', 'ا', 'ب'], pool: ['ب', 'ا', 'م', 'ب'] },
+  { emoji: '✏️', word: 'قلم', letters: ['ق', 'ل', 'م'], pool: ['ل', 'ق', 'ن', 'م'] },
+  { emoji: '🌹', word: 'ورد', letters: ['و', 'ر', 'د'], pool: ['د', 'و', 'ز', 'ر'] },
+  { emoji: '🐅', word: 'نمر', letters: ['ن', 'م', 'ر'], pool: ['م', 'ن', 'ر', 'س'] },
+  { emoji: '🌴', word: 'تمر', letters: ['ت', 'م', 'ر'], pool: ['ر', 'ت', 'م', 'ب'] },
+];
+
 export default function GamesPage() {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [wordIndex, setWordIndex] = useState(0);
+  const [wordPicked, setWordPicked] = useState<number[]>([]);
+  const [wordScore, setWordScore] = useState(0);
+  const [wordChecked, setWordChecked] = useState(false);
   const current = rounds[index];
+  const wordCurrent = wordRounds[wordIndex];
+  const builtWord = wordPicked.map((picked) => wordCurrent.pool[picked]).join('');
   const progress = useMemo(() => Math.round(((index + (selected ? 1 : 0)) / rounds.length) * 100), [index, selected]);
 
   function choose(letter: string) {
@@ -40,6 +54,21 @@ export default function GamesPage() {
   }
 
   function restart() { setIndex(0); setSelected(null); setScore(0); setFinished(false); }
+  function pickWordLetter(letterIndex: number) {
+    if (wordChecked || wordPicked.length >= wordCurrent.letters.length || wordPicked.includes(letterIndex)) return;
+    const next = [...wordPicked, letterIndex];
+    setWordPicked(next);
+    if (next.length === wordCurrent.letters.length) {
+      const answer = next.map((picked) => wordCurrent.pool[picked]).join('');
+      setWordChecked(true);
+      if (answer === wordCurrent.word) setWordScore((value) => value + 1);
+    }
+  }
+  function nextWord() {
+    setWordIndex((value) => (value + 1) % wordRounds.length);
+    setWordPicked([]);
+    setWordChecked(false);
+  }
 
   return (
     <div className="space-y-7">
@@ -97,6 +126,46 @@ export default function GamesPage() {
             </div>
           </>
         )}
+      </section>
+      <section className="rounded-3xl border border-gold/30 bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-amber-700">اللعبة الثانية</p>
+            <h2 className="mt-1 text-2xl font-black text-navy">🧩 كوّن الكلمة</h2>
+            <p className="mt-1 text-sm text-navy/70">رتّب الحروف لتكوين اسم الصورة.</p>
+          </div>
+          <span className="rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">⭐ نقاطك: {wordScore}</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-sky-50 p-5 text-center">
+          <div className="text-6xl" role="img" aria-label={wordCurrent.word}>{wordCurrent.emoji}</div>
+          <p className="mt-2 text-lg font-extrabold text-navy">اختر الحروف بالترتيب الصحيح</p>
+          <div className="mt-4 flex min-h-14 items-center justify-center gap-2" aria-live="polite">
+            {wordCurrent.letters.map((_, i) => (
+              <span key={i} className="grid h-12 w-12 place-items-center rounded-xl border-2 border-sky-200 bg-white text-2xl font-black text-navy">
+                {wordPicked[i] !== undefined ? wordCurrent.pool[wordPicked[i]] : '؟'}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          {wordCurrent.pool.map((letter, i) => (
+            <button key={i} type="button" onClick={() => pickWordLetter(i)} disabled={wordChecked || wordPicked.includes(i)} className="grid h-14 w-14 place-items-center rounded-xl border-2 border-slate-200 bg-white text-2xl font-black text-navy shadow-sm transition hover:border-gold hover:bg-amber-50 disabled:opacity-40">
+              {letter}
+            </button>
+          ))}
+        </div>
+        {wordChecked && (
+          <div className={builtWord === wordCurrent.word ? 'mt-4 rounded-xl bg-emerald-50 p-4 text-center font-bold text-emerald-800' : 'mt-4 rounded-xl bg-amber-50 p-4 text-center font-bold text-amber-900'} aria-live="polite">
+            {builtWord === wordCurrent.word ? '🌟 أحسنت! كوّنت الكلمة بشكل صحيح.' : `حاول مرة أخرى. الكلمة الصحيحة: ${wordCurrent.word}`}
+          </div>
+        )}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-bold text-navy/65">التدريب {wordIndex + 1} من {wordRounds.length}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => { setWordPicked([]); setWordChecked(false); }} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة</button>
+            <button type="button" onClick={nextWord} disabled={!wordChecked} className="btn-gold disabled:opacity-40">التالي ←</button>
+          </div>
+        </div>
       </section>
       <p className="text-center text-sm text-navy/60">إعداد ABASS ACADEMY · الأستاذ أسامة عباس</p>
     </div>
