@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from 'react';
+import Lion3D from '@/components/lion-3d';
 
 const rounds = [
   { emoji: '🦁', word: 'أَسَد', letter: 'ا', choices: ['ا', 'ب', 'ت'], hint: 'حيوان قوي يبدأ بحرف الألف.' },
@@ -81,6 +82,8 @@ export default function GamesPage() {
           <span className="rounded-full bg-white/15 px-4 py-2">📚 اللغة العربية</span>
         </div>
       </section>
+
+      <Lion3D />
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-gold/40 bg-amber-50 p-4"><div className="text-2xl">🔤</div><h2 className="mt-2 font-black text-navy">صيد الحروف</h2><p className="mt-1 text-sm leading-6 text-navy/70">اختر الحرف الذي تبدأ به الكلمة.</p></div>
