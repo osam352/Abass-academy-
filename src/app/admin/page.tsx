@@ -6,7 +6,20 @@ export default async function A() {
   const { profile } = await requireStaff();
   const s = db();
   const cnt = async (t: string) => (await s.from(t).select('id', { count: 'exact', head: true })).count ?? 0;
-  const [courses, lessons, quizzes, att, studs] = await Promise.all([cnt('courses'), cnt('lessons'), cnt('quizzes'), s.from('quiz_attempts').select('pct').eq('status', 'submitted'), s.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')]);
+  const [courses, lessonRows, quizzes, att, studs] = await Promise.all([
+    cnt('courses'),
+    s.from('lessons').select('status,video_url,video_path'),
+    cnt('quizzes'),
+    s.from('quiz_attempts').select('pct').eq('status', 'submitted'),
+    s.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')
+  ]);
+  const lessonStats = lessonRows.data ?? [];
+  const lessons = lessonStats.length;
+  const publishedLessons = lessonStats.filter((lesson: any) => lesson.status === 'published').length;
+  const lessonsWithVideo = lessonStats.filter((lesson: any) =>
+    lesson.status === 'published' && (String(lesson.video_url ?? '').trim() || String(lesson.video_path ?? '').trim())
+  ).length;
+  const publishedWithoutVideo = Math.max(0, publishedLessons - lessonsWithVideo);
   const pcts = (att.data ?? []).map((x: any) => Number(x.pct));
   const avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
   const { data: cs } = await s.from('courses').select('id,title,status').order('created_at', { ascending: false }).limit(5);
@@ -26,9 +39,11 @@ export default async function A() {
   ];
   return <div className="space-y-6" dir="rtl">
     <section className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-bold text-gold-700">لوحة التحكم</p><h2 className="text-2xl font-extrabold text-navy">مرحبًا بك في إدارة الأكاديمية</h2><p className="mt-1 text-sm text-slate-600">ملخص سريع لحالة المحتوى والطلاب.</p></div><span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold text-navy">{profile.role === 'admin' ? 'صلاحية مدير' : 'صلاحية معلم'}</span></section>
-    <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {box('الكورسات', courses, 'إجمالي الكورسات', '/admin/courses')}
       {box('الدروس', lessons, 'إجمالي الدروس', '/admin/courses')}
+      {box('الدروس المنشورة', publishedLessons, 'متاحة للطلاب', '/admin/courses')}
+      {box('دروس بلا فيديو', publishedWithoutVideo, 'من إجمالي الدروس المنشورة', '/admin/courses')}
       {box('الاختبارات', quizzes, 'الاختبارات المنشأة', '/admin/questions')}
       {box('الطلاب', studs.count, 'حسابات الطلاب', profile.role === 'admin' ? '/admin/students' : '/admin')}
       {box('متوسط النتائج', avg != null ? avg + '%' : null, 'للمحاولات المسلّمة', profile.role === 'admin' ? '/admin/reports' : '/admin')}
