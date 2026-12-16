@@ -24,6 +24,14 @@ const matchRounds = [
   { emoji: '🐝', answer: 'نَحْلَة', choices: ['نَحْلَة', 'فَرَاشَة', 'نَمْلَة'], hint: 'حشرة تصنع العسل.' },
 ];
 
+const missingRounds = [
+  { emoji: '🐟', word: 'سَمَكَة', missing: 'س', choices: ['س', 'ش', 'ص'], hint: 'تبدأ بحرف السين.' },
+  { emoji: '🍌', word: 'مَوْز', missing: 'م', choices: ['ن', 'م', 'ل'], hint: 'تبدأ بحرف الميم.' },
+  { emoji: '🏠', word: 'بَيْت', missing: 'ب', choices: ['ت', 'ث', 'ب'], hint: 'تبدأ بحرف الباء.' },
+  { emoji: '🐝', word: 'نَحْلَة', missing: 'ن', choices: ['ن', 'ه', 'و'], hint: 'تبدأ بحرف النون.' },
+  { emoji: '🌙', word: 'قَمَر', missing: 'ق', choices: ['ف', 'ق', 'ك'], hint: 'تبدأ بحرف القاف.' },
+];
+
 const wordRounds = [
   { emoji: '🚪', word: 'باب', letters: ['ب', 'ا', 'ب'], pool: ['ب', 'ا', 'م', 'ب'] },
   { emoji: '✏️', word: 'قلم', letters: ['ق', 'ل', 'م'], pool: ['ل', 'ق', 'ن', 'م'] },
@@ -44,6 +52,10 @@ export default function GamesPage() {
   const [matchIndex, setMatchIndex] = useState(0);
   const [matchChoice, setMatchChoice] = useState<string | null>(null);
   const [matchScore, setMatchScore] = useState(0);
+  const [missingIndex, setMissingIndex] = useState(0);
+  const [missingChoice, setMissingChoice] = useState<string | null>(null);
+  const [missingScore, setMissingScore] = useState(0);
+  const missingCurrent = missingRounds[missingIndex];
   const matchCurrent = matchRounds[matchIndex];
   const current = rounds[index];
   const wordCurrent = wordRounds[wordIndex];
@@ -94,6 +106,21 @@ export default function GamesPage() {
     setMatchChoice(choice);
     if (choice === matchCurrent.answer) setMatchScore((value) => value + 1);
   }
+  function chooseMissing(choice: string) {
+    if (missingChoice) return;
+    setMissingChoice(choice);
+    if (choice === missingCurrent.missing) setMissingScore((value) => value + 1);
+  }
+  function nextMissing() {
+    setMissingIndex((value) => (value + 1) % missingRounds.length);
+    setMissingChoice(null);
+  }
+  function restartMissing() {
+    setMissingIndex(0);
+    setMissingChoice(null);
+    setMissingScore(0);
+  }
+
   function nextMatch() {
     setMatchIndex((value) => (value + 1) % matchRounds.length);
     setMatchChoice(null);
@@ -148,7 +175,7 @@ export default function GamesPage() {
               <p className="mt-2 text-sm text-navy/70">{current.hint}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button onClick={speak} className="rounded-xl border border-sky-300 bg-white px-4 py-2 font-bold text-sky-800 hover:bg-sky-50">🔊 استمع إلى الكلمة</button>
-                {current.sound && <button onClick={animalSound} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-900 hover:bg-amber-100">🐾 اسمع محاكاة صوت الحيوان</button>}
+                {current.sound && <button onClick={animalSound} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-900 hover:bg-amber-100">🗣️ استمع إلى نطق اسم الصوت</button>}
               </div>
             </div>
             <h3 className="mt-6 text-center text-lg font-extrabold text-navy">ما الحرف الأول في كلمة {current.word}؟</h3>
@@ -235,6 +262,37 @@ export default function GamesPage() {
           <div className="flex gap-2">
             <button type="button" onClick={restartMatch} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة اللعبة</button>
             <button type="button" onClick={nextMatch} disabled={!matchChoice} className="btn-gold disabled:opacity-40">التالي ←</button>
+          </div>
+        </div>
+      </section>
+      <section className="rounded-3xl border border-violet-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-violet-700">اللعبة الرابعة</p>
+            <h2 className="mt-1 text-2xl font-black text-navy">🧠 أكمل الحرف الناقص</h2>
+            <p className="mt-1 text-sm text-navy/70">اقرأ الكلمة، ثم اختر الحرف الذي تبدأ به.</p>
+          </div>
+          <span className="rounded-full bg-violet-50 px-4 py-2 text-sm font-bold text-violet-800">⭐ نقاطك: {missingScore}</span>
+        </div>
+        <div className="mt-5 rounded-2xl bg-violet-50 p-6 text-center">
+          <div className="text-7xl" role="img" aria-label={missingCurrent.word}>{missingCurrent.emoji}</div>
+          <p className="mt-3 text-3xl font-black tracking-widest text-navy">؟ {missingCurrent.word.slice(1)}</p>
+          <p className="mt-2 text-sm text-navy/70">{missingChoice ? missingCurrent.hint : 'اختر الحرف الناقص لإكمال الكلمة.'}</p>
+        </div>
+        <div className="mt-4 flex justify-center gap-3">
+          {missingCurrent.choices.map((choice) => {
+            const correct = choice === missingCurrent.missing;
+            const chosen = choice === missingChoice;
+            const style = missingChoice && correct ? 'border-emerald-500 bg-emerald-100 text-emerald-900' : missingChoice && chosen ? 'border-rose-400 bg-rose-100 text-rose-900' : 'border-slate-200 bg-white text-navy hover:border-violet-400 hover:bg-violet-50';
+            return <button key={choice} type="button" onClick={() => chooseMissing(choice)} disabled={!!missingChoice} className={`grid h-16 w-16 place-items-center rounded-2xl border-2 text-3xl font-black transition ${style}`}>{choice}</button>;
+          })}
+        </div>
+        {missingChoice && <p className={`mt-4 rounded-xl p-4 text-center font-bold ${missingChoice === missingCurrent.missing ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`} aria-live="polite">{missingChoice === missingCurrent.missing ? '🌟 أحسنت! أكملت الكلمة.' : `الحرف الصحيح هو: ${missingCurrent.missing}`}</p>}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-bold text-navy/65">التدريب {missingIndex + 1} من {missingRounds.length}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={restartMissing} className="rounded-xl border border-slate-200 px-4 py-2 font-bold text-navy">إعادة اللعبة</button>
+            <button type="button" onClick={nextMissing} disabled={!missingChoice} className="btn-gold disabled:opacity-40">التالي ←</button>
           </div>
         </div>
       </section>
