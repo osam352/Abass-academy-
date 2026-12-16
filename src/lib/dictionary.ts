@@ -306,7 +306,7 @@ export function searchDictionary(query: string): DictionaryEntry[] {
   const normalized = normalizedTerm(query);
   if (!normalized) return [];
   const compactQuery = normalized.replace(/\s+/g, '');
-  const queryTokens = normalized.split(/\\s+/).filter(Boolean);
+  const queryTokens = normalized.split(/\s+/).filter(Boolean);
 
   return dictionaryEntries
     .map((entry) => {
