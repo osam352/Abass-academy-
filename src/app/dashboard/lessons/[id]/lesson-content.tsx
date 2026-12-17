@@ -37,7 +37,7 @@ export function LessonContent({ body, title }: { body: string; title: string }) 
     else groups[groups.length - 1].lines.push(line);
   }
   const isFael = title.includes('اسم الفاعل');
-  const practiceTopic = ['اسم الزمان', 'اسم المكان', 'اسم المفعول', 'اسم الآلة', 'صيغ المبالغة'].find(topic => title.includes(topic));
+  const practiceTopic = ['اسم الفاعل', 'اسم الزمان', 'اسم المكان', 'اسم المفعول', 'اسم الآلة', 'صيغ المبالغة'].find(topic => title.includes(topic));
   return <div className="space-y-4">
     {isFael && <IsmFaelDiagram />}
     {title.includes('أغلى من الذهب') && <div className="lesson-illustration">
