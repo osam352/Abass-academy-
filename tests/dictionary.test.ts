@@ -30,7 +30,7 @@ describe('Arabic dictionary search', () => {
   it('keeps synonym matches separate from the requested word', () => {
     const result = searchDictionaryWithRelated('إخلاص');
     expect(result.matches.some((entry) => entry.word === 'الوفاء')).toBe(false);
-    expect(result.related.some((entry) => entry.word === 'الوفاء')).toBe(true);
+    expect(result.related.some((item) => item.entry.word === 'الوفاء')).toBe(true);
     expect(searchDictionary('إخلاص')).toEqual([]);
   });
 
