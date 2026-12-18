@@ -118,12 +118,12 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
     <section dir="rtl" className="mx-auto max-w-4xl space-y-4">
       <div className="overflow-hidden rounded-3xl bg-gradient-to-l from-slate-950 via-blue-950 to-blue-800 p-5 text-white shadow-lg sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · FREE LOCAL ASSISTANT</div>
+          <div className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY · AI ARABIC TUTOR</div>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs">{isTeacher ? 'وضع المعلم' : grade || 'مساعد الطالب'}</span>
         </div>
-        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">المساعد التعليمي المجاني للغة العربية</h1>
+        <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">المساعد الذكي للغة العربية</h1>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">
-          {isTeacher ? 'ابحث في محتوى الدروس المنشورة والقاموس، وأنشئ أوراق العمل والامتحانات من بنك الأسئلة عبر أداة الإنشاء.' : 'اسأل عن درس أو كلمة. بحث موجّه في محتوى المنصة والقاموس، دون استخدام خدمة ذكاء اصطناعي مدفوعة.'}
+          {isTeacher ? 'اشرح الدروس، وحلّل الأمثلة، وأنشئ التدريبات، مع الاستناد إلى محتوى الأكاديمية والقاموس.' : 'اسأل بحرية عن النحو والصرف والإملاء والقراءة والنصوص والتعبير. يشرح لك Gemini ويستعين بالدروس المنشورة والقاموس العربي.'}
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-blue-100">
           <span className="rounded-lg bg-amber-300 px-3 py-2 font-bold text-slate-950">المساعد التعليمي</span>
@@ -189,7 +189,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           {busy ? '...' : 'إرسال'}
         </button>
       </form>
-      <p className="text-xs leading-6 text-slate-500">هذا مساعد محلي مجاني يبحث في محتوى الأكاديمية وبنك الأسئلة، ولا يستخدم نموذجًا مدفوعًا. راجع المعلم عند الحاجة، ولا ترسل بيانات شخصية أو كلمات مرور.</p>
+      <p className="text-xs leading-6 text-slate-500">يستخدم المساعد نموذجًا لغويًا عبر Vercel AI Gateway، ويستعين بمحتوى الأكاديمية عند توفره. راجع المعلم في المسائل التي تحتاج اعتمادًا دراسيًا، ولا ترسل بيانات شخصية أو كلمات مرور.</p>
     </section>
   );
 }
