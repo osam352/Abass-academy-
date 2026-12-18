@@ -143,8 +143,12 @@ export async function POST(request: Request) {
       lesson.body
     ].filter(Boolean).join('\n')).join('\n\n').slice(0, 11000);
 
-    const apiKey = process.env.AI_GATEWAY_API_KEY;
-    if (!apiKey) {
+    // Vercel may provide the OIDC identity token on the incoming request header.
+    // Keep the explicit AI Gateway key as the preferred credential when configured.
+    const gatewayToken = process.env.AI_GATEWAY_API_KEY
+      || request.headers.get('x-vercel-oidc-token')
+      || process.env.VERCEL_OIDC_TOKEN;
+    if (!gatewayToken) {
       return streamAnswer(localFallback(latestQuestion, ranked));
     }
 
@@ -170,7 +174,7 @@ export async function POST(request: Request) {
       upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${gatewayToken}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
