@@ -23,14 +23,21 @@ export default async function A({ params, searchParams }: { params: { id: string
   if (!a) notFound();
   const { data: q } = await s.from('quizzes').select('title,time_limit_minutes').eq('id', a.quiz_id).single();
   if (a.status === 'in_progress') {
-    const { data: qs } = await s.from('questions').select('id,type,prompt,position,question_options(id,label,position)').eq('quiz_id', a.quiz_id).order('position');
+    // The attempt has a fixed question snapshot. Render only those questions,
+    // never the entire quiz bank, so the student sees exactly what will be graded.
+    const { data: assigned } = await s.from('quiz_attempt_questions')
+      .select('position,questions(id,type,prompt,position,question_options(id,label,position))')
+      .eq('attempt_id', a.id)
+      .order('position');
+    const qs = (assigned ?? []).map((row: any) => row.questions).filter(Boolean);
     const end = q?.time_limit_minutes ? new Date(new Date(a.started_at).getTime() + q.time_limit_minutes * 60000) : null;
     return (<div className="space-y-4"><Err sp={searchParams} /><h1 className="text-2xl font-extrabold">{q?.title}</h1>
+      <div className="card">{qs.length} أسئلة في هذه المحاولة.</div>
       {end && <div className="card">الوقت ينتهي عند {end.toLocaleTimeString('ar-EG')}. التسليم المتأخر يُعلَّم في النتيجة.</div>}
       <form action={submit} className="space-y-4"><input type="hidden" name="id" value={a.id} />
-        {(qs ?? []).map((x: any, i: number) => (<div key={x.id} className="card"><div className="text-xs text-gold-600">{QTYPES[x.type]}</div><p className="font-bold">{i + 1}. {x.prompt}</p>
+        {qs.map((x: any, i: number) => (<div key={x.id} className="card"><div className="text-xs text-gold-600">{QTYPES[x.type]}</div><p className="font-bold">{i + 1}. {x.prompt}</p>
           {x.question_options?.length ? <div className="mt-2 space-y-1">{[...x.question_options].sort((p: any, r: any) => p.position - r.position).map((o: any) => <label key={o.id} className="flex items-center gap-2"><input type="radio" name={`o_${x.id}`} value={o.id} />{o.label}</label>)}</div> : <input name={`t_${x.id}`} className="input mt-2" />}</div>))}
-        <button className="btn-gold">تسليم الإجابات</button></form></div>);
+        <button className="btn-gold" disabled={!qs.length}>تسليم الإجابات</button></form></div>);
   }
   const rev = await s.rpc('get_attempt_review', { aid: a.id });
   const topics = Object.entries((a.topic_stats ?? {}) as Record<string, { correct: number; total: number }>);
