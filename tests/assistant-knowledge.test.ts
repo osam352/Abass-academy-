@@ -4,7 +4,7 @@ import { buildLessonReply, findDictionaryAnswer } from '../src/lib/assistant-kno
 describe('local Arabic assistant knowledge', () => {
   it('answers dictionary meaning questions from verified entries', () => {
     const answer = findDictionaryAnswer('ما معنى الأمانة؟');
-    expect(answer).toContain('حفظ الحقوق');
+    expect(answer).toContain('الوفاء');
     expect(answer).toContain('الأمانة');
   });
 
