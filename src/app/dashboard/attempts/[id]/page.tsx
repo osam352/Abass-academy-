@@ -23,12 +23,9 @@ export default async function A({ params, searchParams }: { params: { id: string
   if (!a) notFound();
   const { data: q } = await s.from('quizzes').select('title,time_limit_minutes').eq('id', a.quiz_id).single();
   if (a.status === 'in_progress') {
-    // The attempt has a fixed question snapshot. Render only those questions,
-    // never the entire quiz bank, so the student sees exactly what will be graded.
     const { data: assigned } = await s.from('quiz_attempt_questions')
       .select('position,questions(id,type,prompt,position,question_options(id,label,position))')
-      .eq('attempt_id', a.id)
-      .order('position');
+      .eq('attempt_id', a.id).order('position');
     const qs = (assigned ?? []).map((row: any) => row.questions).filter(Boolean);
     const end = q?.time_limit_minutes ? new Date(new Date(a.started_at).getTime() + q.time_limit_minutes * 60000) : null;
     return (<div className="space-y-4"><Err sp={searchParams} /><h1 className="text-2xl font-extrabold">{q?.title}</h1>
@@ -41,9 +38,15 @@ export default async function A({ params, searchParams }: { params: { id: string
   }
   const rev = await s.rpc('get_attempt_review', { aid: a.id });
   const topics = Object.entries((a.topic_stats ?? {}) as Record<string, { correct: number; total: number }>);
+  const rows = (rev.data ?? []) as any[];
+  const pending = rows.filter(r => r.needs_manual_review).length;
   return (<div className="space-y-4"><h1 className="text-2xl font-extrabold">نتيجة: {q?.title}</h1>
-    <div className="card text-center"><div className="text-5xl font-extrabold text-gold-600">{a.pct}%</div><div>{a.score} من {a.max_score}</div></div>
+    <div className="card text-center"><div className="text-5xl font-extrabold text-gold-600">{a.pct}%</div><div>{a.score} من {a.max_score}</div>
+      {pending > 0 && <p className="mt-2 rounded bg-amber-50 p-3 text-amber-800">توجد {pending} إجابة مقالية قيد مراجعة المعلم؛ الدرجة المعروضة مؤقتة حتى اعتمادها.</p>}</div>
     {topics.length > 0 && <div className="card"><b>حسب الموضوع</b><ul className="mt-1">{topics.map(([t, v]) => <li key={t}>{t}: {v.correct}/{v.total}</li>)}</ul></div>}
-    {rev.error ? <div className="card">{rev.error.message}</div> : (rev.data as any[]).map((r, i) => (<div key={r.question_id} className={`card ${r.is_correct ? 'border-green-400' : 'border-red-400'}`}>
-      <p className="font-bold">{i + 1}. {r.prompt}</p><p>إجابتك: {r.your_answer ?? '— لم تُجب'} {r.is_correct ? '✓' : '✗'}</p>{!r.is_correct && <p>الإجابة الصحيحة: {r.correct_answer}</p>}{r.explanation && <p className="text-sm text-navy/70">{r.explanation}</p>}</div>))}</div>);
+    {rev.error ? <div className="card">{rev.error.message}</div> : rows.map((r, i) => (<div key={r.question_id} className={`card ${r.needs_manual_review ? 'border-amber-400' : r.is_correct ? 'border-green-400' : 'border-red-400'}`}>
+      <p className="font-bold">{i + 1}. {r.prompt}</p>
+      <p>إجابتك: {r.your_answer ?? '— لم تُجب'} {r.needs_manual_review ? '— قيد مراجعة المعلم' : r.is_correct ? '✓' : '✗'}</p>
+      {!r.needs_manual_review && !r.is_correct && <p>الإجابة الصحيحة: {r.correct_answer}</p>}
+      {r.explanation && <p className="text-sm text-navy/70">{r.explanation}</p>}</div>))}</div>);
 }
