@@ -9,7 +9,20 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 30 * 1024 * 1024;
 const MIME_BY_EXT: Record<string, string> = { mp3: 'audio/mpeg', wav: 'audio/wav' };
-const HEYGEN_HOSTS = new Set(['heygen-resources-prod.s3.amazonaws.com']);
+// نطاقات HeyGen التي تُنزَّل منها التسجيلات (روابط مؤقتة تُحوَّل إلى تخزين دائم).
+const HEYGEN_HOSTS = new Set(['heygen-resources-prod.s3.amazonaws.com', 'resource.heygen.ai', 'resource2.heygen.ai', 'files.heygen.ai']);
+const BUCKET = 'lesson-audio';
+
+function isAllowedHeyGenHost(hostname: string) {
+  return HEYGEN_HOSTS.has(hostname) || hostname.endsWith('.heygen.ai');
+}
+
+function storageErrorMessage(message: string) {
+  if (/bucket not found/i.test(message)) {
+    return 'مخزن الصوت «lesson-audio» غير مُهيّأ في قاعدة البيانات. شغّل ملف الإعداد supabase/migrations/0020_lesson_audio_storage.sql مرة واحدة في Supabase SQL Editor.';
+  }
+  return message;
+}
 
 export async function POST(request: Request) {
   try {
@@ -35,7 +48,7 @@ export async function POST(request: Request) {
       try { sourceUrl = new URL(String(body.sourceUrl || '')); } catch {
         return NextResponse.json({ error: 'رابط الصوت غير صحيح.' }, { status: 400 });
       }
-      if (sourceUrl.protocol !== 'https:' || !HEYGEN_HOSTS.has(sourceUrl.hostname) || !sourceUrl.pathname.includes('/text_to_speech/')) {
+      if (sourceUrl.protocol !== 'https:' || !isAllowedHeyGenHost(sourceUrl.hostname)) {
         return NextResponse.json({ error: 'يمكن استيراد رابط صوت HeyGen المسموح به فقط.' }, { status: 400 });
       }
       const response = await fetch(sourceUrl.toString(), { redirect: 'error', signal: AbortSignal.timeout(60_000) });
@@ -54,7 +67,7 @@ export async function POST(request: Request) {
         cacheControl: '31536000',
         upsert: false,
       });
-      if (uploadError) return NextResponse.json({ error: 'تعذّر حفظ التسجيل في مكتبة الأكاديمية: ' + uploadError.message }, { status: 500 });
+      if (uploadError) return NextResponse.json({ error: 'تعذّر حفظ التسجيل في مكتبة الأكاديمية: ' + storageErrorMessage(uploadError.message) }, { status: 500 });
 
       const { data: publicData } = s.storage.from('lesson-audio').getPublicUrl(path);
       const { error: updateError } = await s.from('lessons').update({ audio_url: publicData.publicUrl }).eq('id', lessonId);
@@ -75,7 +88,7 @@ export async function POST(request: Request) {
       if (!Number.isFinite(size) || size <= 0 || size > MAX_BYTES) return NextResponse.json({ error: 'حجم الملف الصوتي يجب ألا يتجاوز 30 ميجابايت.' }, { status: 400 });
       const path = lessonId + '/' + randomUUID() + '.' + ext;
       const { data, error } = await s.storage.from('lesson-audio').createSignedUploadUrl(path);
-      if (error || !data) return NextResponse.json({ error: error?.message || 'تعذّر تجهيز رفع الصوت.' }, { status: 500 });
+      if (error || !data) return NextResponse.json({ error: error ? storageErrorMessage(error.message) : 'تعذّر تجهيز رفع الصوت.' }, { status: 500 });
       return NextResponse.json({ path: data.path, token: data.token });
     }
 
@@ -88,11 +101,31 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'مسار الملف الصوتي غير صالح.' }, { status: 400 });
       }
       const { data: uploadedFiles, error: storageReadError } = await s.storage.from('lesson-audio').list(lessonId, { search: fileName });
-      if (storageReadError || !uploadedFiles?.some((file: any) => file.name === fileName)) return NextResponse.json({ error: 'لم نعثر على الملف المرفوع. أعد الرفع ثم حاول الربط.' }, { status: 400 });
+      if (storageReadError) return NextResponse.json({ error: storageErrorMessage(storageReadError.message) }, { status: 500 });
+      if (!uploadedFiles?.some((file: any) => file.name === fileName)) return NextResponse.json({ error: 'لم نعثر على الملف المرفوع. أعد الرفع ثم حاول الربط.' }, { status: 400 });
       const { data: publicData } = s.storage.from('lesson-audio').getPublicUrl(path);
       const { error } = await s.from('lessons').update({ audio_url: publicData.publicUrl }).eq('id', lessonId);
       if (error) return NextResponse.json({ error: 'تم رفع الملف لكن تعذّر ربطه بالدرس: ' + error.message }, { status: 500 });
       return NextResponse.json({ ok: true, audio_url: publicData.publicUrl });
+    }
+
+    if (action === 'delete') {
+      const { data: current, error: readError } = await s.from('lessons').select('audio_url').eq('id', lessonId).maybeSingle();
+      if (readError) return NextResponse.json({ error: 'تعذّر قراءة حالة الصوت: ' + readError.message }, { status: 500 });
+      const currentUrl = String(current?.audio_url || '');
+      if (!currentUrl) return NextResponse.json({ ok: true, removed: false });
+
+      const { error: unlinkError } = await s.from('lessons').update({ audio_url: null }).eq('id', lessonId);
+      if (unlinkError) return NextResponse.json({ error: 'تعذّر فصل الصوت عن الدرس: ' + unlinkError.message }, { status: 500 });
+
+      const marker = '/' + BUCKET + '/';
+      const position = currentUrl.indexOf(marker);
+      const objectPath = position >= 0 ? decodeURIComponent(currentUrl.slice(position + marker.length).split('?')[0]) : '';
+      if (objectPath.startsWith(lessonId + '/')) {
+        const { error: removeError } = await s.storage.from(BUCKET).remove([objectPath]);
+        if (removeError) return NextResponse.json({ ok: true, removed: false, warning: 'تم فصل الصوت عن الدرس، لكن تعذّر حذف الملف من التخزين: ' + storageErrorMessage(removeError.message) });
+      }
+      return NextResponse.json({ ok: true, removed: true });
     }
 
     return NextResponse.json({ error: 'طلب غير معروف.' }, { status: 400 });

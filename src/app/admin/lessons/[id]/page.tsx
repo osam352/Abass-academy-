@@ -6,6 +6,7 @@ import { Err, Field } from '@/components';
 import { done, str, num } from '@/lib/admin';
 import VideoUploader from '@/app/admin/courses/[id]/video-uploader';
 import AudioUploader from './audio-uploader';
+import { narrationText } from '@/lib/narration';
 
 async function saveLesson(fd: FormData) {
   'use server';
@@ -52,9 +53,13 @@ export default async function EditLesson({ params, searchParams }: { params: { i
         <p className="mt-2 text-xs text-slate-600">يمكن رفع فيديو MP4 أو WebM أو MOV من الهاتف، أو وضع رابط فيديو آمن يبدأ بـ HTTPS ثم حفظ التعديلات.</p>
       </div>
       <div className="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-        <h2 className="mb-2 font-extrabold">الصوت المصاحب للدرس</h2>
-        <AudioUploader lessonId={lesson.id} hasAudio={Boolean(lesson.audio_url)} />
-        <p className="mt-2 text-xs text-slate-600">ارفع تسجيل شرح الدرس بصيغة MP3 أو WAV من الهاتف (حتى 30 ميجابايت). سيُحفظ ويرتبط بالدرس مباشرة.</p>
+        <h2 className="mb-1 font-extrabold">🎧 استوديو الصوت</h2>
+        <p className="mb-3 text-xs leading-6 text-slate-600">ارفع تسجيل شرح الدرس (MP3/WAV حتى 30 ميجابايت) أو استورد رابط HeyGen، واستمع للمعاينة قبل الحفظ. التسجيل يُحفظ في تخزين الأكاديمية الدائم ويظهر للطالب بمجرد الحفظ.</p>
+        <AudioUploader
+          lessonId={lesson.id}
+          audioUrl={lesson.audio_url ?? null}
+          narration={narrationText(lesson.title ?? '', [lesson.description, lesson.body, lesson.rule_text])}
+        />
       </div>
       <div className="md:col-span-2"><Field label="الشرح التفصيلي للدرس"><textarea name="body" rows={18} defaultValue={lesson.body ?? ''} className="input leading-8" placeholder={'🎯 أهداف الدرس\n📖 التمهيد\nأولًا: الشرح المبسط\n💡 أمثلة محلولة\n📝 تدريبات تطبيقية\n⭐ الخلاصة\n🏠 الواجب المنزلي'} /></Field><p className="mt-1 text-xs leading-6 text-slate-500">استخدم عناوين واضحة وأمثلة محلولة وتدريبات؛ ستظهر للطالب في أقسام ملونة ومنظمة.</p></div>
       <div className="md:col-span-2"><Field label="القاعدة أو أهم معلومة"><textarea name="rule" rows={4} defaultValue={lesson.rule_text ?? ''} className="input leading-8" /></Field></div>

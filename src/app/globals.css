@@ -155,3 +155,45 @@ body { @apply bg-navy-50 text-navy font-cairo; }
   .wsp-brand img { width:13mm; height:13mm; }
   .wsp-title { font-size:15pt; }
 }
+
+/* ===== زر ومشغّل الصوت بجوار الفيديو ===== */
+.lesson-media-bar { display:grid; gap:.75rem; border:1px solid #e2e8f0; border-radius:1.35rem; background:#fff; padding:1rem 1.15rem; box-shadow:0 4px 16px #1e293b0a; }
+.btn-audio { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:44px; border-radius:.9rem; border:1px solid #0e7490; background:#0e7490; color:#fff; padding:.6rem 1.1rem; font-weight:800; transition:background .15s ease, transform .15s ease; }
+.btn-audio:hover { background:#155e75; }
+.btn-audio:active { transform:translateY(1px); }
+.btn-audio-idle { border-color:#0e7490; background:#fff; color:#0e7490; }
+.btn-audio-idle:hover { background:#ecfeff; }
+.lesson-audio-state { font-size:.75rem; font-weight:700; border-radius:999px; padding:.3rem .7rem; }
+.lesson-audio-state.is-ready { background:#dcfce7; color:#166534; }
+.lesson-audio-state.is-missing { background:#fef3c7; color:#92400e; }
+.lesson-audio-player { display:grid; gap:.6rem; border:1px solid #e2e8f0; border-radius:1rem; background:#f8fafc; padding:.75rem; }
+.lesson-audio-player audio { display:none; }
+.lesson-audio-control { display:inline-grid; place-items:center; width:44px; height:44px; flex:none; border-radius:999px; border:1px solid #0e7490; background:#0e7490; color:#fff; font-size:1.05rem; font-weight:800; }
+.lesson-audio-control:hover { background:#155e75; }
+.lesson-audio-range { -webkit-appearance:none; appearance:none; width:100%; height:26px; background:transparent; cursor:pointer; }
+.lesson-audio-range::-webkit-slider-runnable-track { height:6px; border-radius:999px; background:linear-gradient(to right,#0e7490 var(--audio-progress,0%),#cbd5e1 var(--audio-progress,0%)); }
+.lesson-audio-range::-moz-range-track { height:6px; border-radius:999px; background:#cbd5e1; }
+.lesson-audio-range::-moz-range-progress { height:6px; border-radius:999px; background:#0e7490; }
+.lesson-audio-range::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:16px; height:16px; margin-top:-5px; border-radius:50%; background:#0e7490; border:2px solid #fff; box-shadow:0 1px 4px #0f172a33; }
+.lesson-audio-range::-moz-range-thumb { width:16px; height:16px; border:2px solid #fff; border-radius:50%; background:#0e7490; }
+.lesson-audio-range:disabled { opacity:.6; }
+.lesson-audio-time { display:flex; justify-content:space-between; font-size:.72rem; font-weight:700; color:#475569; }
+.lesson-audio-note { font-size:.8rem; line-height:1.7; color:#475569; }
+.lesson-audio-error { font-size:.82rem; line-height:1.7; font-weight:700; color:#b91c1c; }
+@media (max-width:640px) { .lesson-media-bar { padding:.85rem; } .btn-audio { width:100%; } }
+
+/* ===== استوديو الصوت في لوحة الإدارة ===== */
+.audio-studio { display:grid; gap:.9rem; }
+.audio-studio-badge { display:inline-flex; align-items:center; gap:.4rem; border-radius:999px; padding:.3rem .75rem; font-size:.78rem; font-weight:800; }
+.audio-studio-badge.is-ready { background:#dcfce7; color:#166534; }
+.audio-studio-badge.is-missing { background:#fef3c7; color:#92400e; }
+.audio-studio-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.audio-studio-link { direction:ltr; font-size:.75rem; color:#0f766e; text-decoration:underline; word-break:break-all; }
+.audio-studio-preview { display:grid; gap:.35rem; border:1px solid #cbd5e1; border-radius:.9rem; background:#fff; padding:.6rem; }
+.audio-studio-preview audio { width:100%; }
+.audio-studio-msg { font-size:.8rem; font-weight:700; line-height:1.7; color:#0f172a; }
+.audio-studio-msg.is-error { color:#b91c1c; }
+.audio-studio-msg.is-ok { color:#166534; }
+.audio-studio-narration { width:100%; min-height:7rem; border:1px solid #cbd5e1; border-radius:.9rem; background:#fff; padding:.6rem; font-size:.85rem; line-height:1.9; }
+
+.lesson-audio-src { display:none; }
