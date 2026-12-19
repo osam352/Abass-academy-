@@ -32,7 +32,7 @@ export default async function Q({ params, searchParams }: { params: { id: string
     s.from('quiz_attempts').select('id,status,pct,submitted_at').eq('quiz_id', q.id).eq('user_id', user.id).order('started_at', { ascending: false }),
   ]);
   return (<div className="space-y-4"><Err sp={searchParams} /><h1 className="text-3xl font-extrabold">{q.title}</h1>
-    <div className="card">{count} أسئلة · {q.time_limit_minutes ? `${q.time_limit_minutes} دقائق` : 'بدون وقت'} · {q.max_attempts ? `${q.max_attempts} محاولات كحد أقصى` : 'محاولات غير محدودة'}</div>
+    <div className="card">{count} أسئلة{q.questions_per_attempt && q.questions_per_attempt < (count ?? 0) ? ` · ${q.questions_per_attempt} منها في كل محاولة` : ''} · {q.time_limit_minutes ? `${q.time_limit_minutes} دقائق` : 'بدون وقت'} · {q.max_attempts ? `${q.max_attempts} محاولات كحد أقصى` : 'محاولات غير محدودة'}</div>
     <form action={start}><input type="hidden" name="id" value={q.id} /><button className="btn-gold">ابدأ الاختبار</button></form>
     <h2 className="font-extrabold">محاولاتك السابقة</h2>
     {(att.data ?? []).length ? <ul className="card space-y-1">{att.data!.map((a: any) => <li key={a.id}><Link className="underline" href={`/dashboard/attempts/${a.id}`}>{a.status === 'submitted' ? `${a.pct}% — ${fmt(a.submitted_at)}` : 'قيد الحل'}</Link></li>)}</ul> : <div className="card">لا توجد محاولات.</div>}</div>);

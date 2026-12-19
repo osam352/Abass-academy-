@@ -14,6 +14,7 @@ async function saveQuiz(fd: FormData) {
   await done(db().from('quizzes').update({
     title: str(fd, 'title'), description: str(fd, 'description'),
     time_limit_minutes: num(fd, 'minutes'), max_attempts: num(fd, 'attempts'),
+    questions_per_attempt: num(fd, 'perAttempt'),
     shuffle_questions: fd.get('shuffle') === 'on', review_allowed: fd.get('review') === 'on',
     status: str(fd, 'status') || 'draft'
   }).eq('id', id), '/admin/quizzes/' + id, 'تم حفظ إعدادات الاختبار');
@@ -49,7 +50,7 @@ export default async function QP({ params, searchParams }: { params: { id: strin
   if (!q) notFound();
   const [{ data: qs }, { data: attempts }] = await Promise.all([
     s.from('questions').select('*, question_keys(correct_option_id, accepted_answers, keywords), question_options(id,label)').eq('quiz_id', q.id).order('position'),
-    s.from('quiz_attempts').select('id,user_id,status,pct,score,max_score,submitted_at').eq('quiz_id', q.id).order('submitted_at', { ascending: false }).limit(100)
+    s.from('quiz_attempts').select('id,user_id,status,pct,score,max_score,submitted_at,pending_count').eq('quiz_id', q.id).order('submitted_at', { ascending: false }).limit(100)
   ]);
   const userIds = [...new Set((attempts ?? []).map((a: any) => a.user_id))];
   const { data: students } = userIds.length
@@ -57,11 +58,13 @@ export default async function QP({ params, searchParams }: { params: { id: strin
     : { data: [] as any[] };
   const studentMap = new Map((students ?? []).map((student: any) => [student.id, student]));
   const submitted = (attempts ?? []).filter((a: any) => a.status === 'submitted');
+  const pendingAnswers = submitted.reduce((sum: number, a: any) => sum + Number(a.pending_count ?? 0), 0);
   const averagePct = submitted.length
     ? Math.round(submitted.reduce((sum: number, a: any) => sum + Number(a.pct ?? 0), 0) / submitted.length)
     : null;
   return (<div className="space-y-4"><Link href={`/admin/courses/${q.course_id}`} className="underline">← الكورس</Link><h1 className="text-2xl font-extrabold">{q.title}</h1><Err sp={searchParams} />
-    <form action={saveQuiz} className="card grid gap-3 md:grid-cols-2"><input type="hidden" name="quiz" value={q.id} /><h2 className="font-extrabold md:col-span-2">إعدادات الاختبار</h2><Field label="عنوان الاختبار"><input name="title" required defaultValue={q.title} className="input" /></Field><Field label="المدة بالدقائق"><input name="minutes" type="number" min="1" max="300" defaultValue={q.time_limit_minutes ?? ''} className="input" /></Field><div className="md:col-span-2"><Field label="وصف الاختبار"><textarea name="description" rows={2} defaultValue={q.description ?? ''} className="input" /></Field></div><Field label="أقصى عدد للمحاولات"><input name="attempts" type="number" min="1" defaultValue={q.max_attempts ?? ''} className="input" /></Field><Field label="حالة الاختبار"><select name="status" defaultValue={q.status} className="input"><option value="draft">مسودة</option><option value="published">منشور</option></select></Field><label className="flex gap-2"><input type="checkbox" name="shuffle" defaultChecked={q.shuffle_questions} /> ترتيب الأسئلة عشوائيًا</label><label className="flex gap-2"><input type="checkbox" name="review" defaultChecked={q.review_allowed} /> السماح بمراجعة الإجابات</label><button className="btn md:col-span-2">حفظ إعدادات الاختبار</button></form>
+    <form action={saveQuiz} className="card grid gap-3 md:grid-cols-2"><input type="hidden" name="quiz" value={q.id} /><h2 className="font-extrabold md:col-span-2">إعدادات الاختبار</h2><Field label="عنوان الاختبار"><input name="title" required defaultValue={q.title} className="input" /></Field><Field label="المدة بالدقائق"><input name="minutes" type="number" min="1" max="300" defaultValue={q.time_limit_minutes ?? ''} className="input" /></Field><div className="md:col-span-2"><Field label="وصف الاختبار"><textarea name="description" rows={2} defaultValue={q.description ?? ''} className="input" /></Field></div><Field label="أقصى عدد للمحاولات"><input name="attempts" type="number" min="1" defaultValue={q.max_attempts ?? ''} className="input" /></Field><Field label="عدد الأسئلة في كل محاولة (فارغ = كل أسئلة الاختبار)"><input name="perAttempt" type="number" min="1" max={(qs ?? []).length || undefined} defaultValue={q.questions_per_attempt ?? ''} className="input" /></Field><Field label="حالة الاختبار"><select name="status" defaultValue={q.status} className="input"><option value="draft">مسودة</option><option value="published">منشور</option></select></Field><label className="flex gap-2"><input type="checkbox" name="shuffle" defaultChecked={q.shuffle_questions} /> ترتيب الأسئلة عشوائيًا</label><label className="flex gap-2"><input type="checkbox" name="review" defaultChecked={q.review_allowed} /> السماح بمراجعة الإجابات</label><button className="btn md:col-span-2">حفظ إعدادات الاختبار</button></form>
+    {pendingAnswers > 0 && <div className="card border-amber-400"><b>{pendingAnswers} إجابة مقالية بانتظار المراجعة.</b> <Link href={'/admin/quizzes/' + q.id + '/review'} className="font-bold text-sky-700 underline">افتح شاشة المراجعة</Link></div>}
     <section className="card space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-extrabold">نتائج الطلاب</h2><span className="text-sm text-slate-600">{submitted.length} محاولة مكتملة · {(attempts ?? []).filter((a: any) => a.status === 'in_progress').length} قيد الحل</span></div>
       <div className="grid gap-2 sm:grid-cols-3">

@@ -22,6 +22,8 @@ async function saveQuestion(fd: FormData) {
   const accepted = splitLines(str(fd, 'answers'));
   const newOptions = splitLines(str(fd, 'new_options'));
   const keywords = splitLines(str(fd, 'keywords'));
+  const gradingMode = str(fd, 'grading_mode') || null;
+  const requiredElements = splitLines(str(fd, 'required_elements'));
   const needsOptions = type === 'mcq' || type === 'true_false' || type === 'parse';
   const correct = str(fd, 'correct');
   const { data: selectedOption } = needsOptions ? await s.from('question_options').select('id').eq('id', correct).eq('question_id', id).maybeSingle() : { data: null };
@@ -30,6 +32,12 @@ async function saveQuestion(fd: FormData) {
   }
   if (!needsOptions && accepted.length === 0 && keywords.length === 0) {
     await done(Promise.resolve({ error: { message: 'أضف إجابة مقبولة أو كلمة مفتاحية واحدة على الأقل.' } }), '/admin/questions/' + id);
+  }
+  if (gradingMode === 'auto_elements' && requiredElements.length === 0) {
+    await done(Promise.resolve({ error: { message: 'التصحيح بالعناصر يحتاج عنصرًا واحدًا على الأقل.' } }), '/admin/questions/' + id);
+  }
+  if (gradingMode === 'auto_exact' && accepted.length === 0) {
+    await done(Promise.resolve({ error: { message: 'التصحيح بالمطابقة يحتاج إجابة مقبولة واحدة على الأقل.' } }), '/admin/questions/' + id);
   }
   if (needsOptions) {
     for (const [name, value] of fd.entries()) {
@@ -63,7 +71,9 @@ async function saveQuestion(fd: FormData) {
   if (questionError) await done(Promise.resolve({ error: questionError }), '/admin/questions/' + id);
   const { error: keyError } = await s.from('question_keys').upsert({
     question_id: id, correct_option_id: needsOptions ? correct : null,
-    accepted_answers: needsOptions ? [] : accepted, keywords, explanation: str(fd, 'explanation')
+    accepted_answers: needsOptions ? [] : accepted, keywords, explanation: str(fd, 'explanation'),
+    grading_mode: needsOptions ? 'auto_option' : gradingMode,
+    required_elements: needsOptions ? [] : requiredElements
   }, { onConflict: 'question_id' });
   await done(Promise.resolve({ error: keyError }), '/admin/quizzes/' + quiz, 'تم حفظ السؤال والإجابة الصحيحة');
 }
@@ -72,7 +82,7 @@ export const dynamic = 'force-dynamic';
 export default async function EditQuestion({ params, searchParams }: { params: { id: string }; searchParams: { error?: string; ok?: string } }) {
   await requireStaff();
   const s = db();
-  const { data: question } = await s.from('questions').select('*, question_keys(correct_option_id, accepted_answers, keywords, explanation), question_options(id,label,position)').eq('id', params.id).maybeSingle();
+  const { data: question } = await s.from('questions').select('*, question_keys(correct_option_id, accepted_answers, keywords, explanation, grading_mode, required_elements), question_options(id,label,position)').eq('id', params.id).maybeSingle();
   if (!question) notFound();
   const key = Array.isArray(question.question_keys) ? question.question_keys[0] : question.question_keys;
   const opts = question.question_options ?? [];
@@ -87,6 +97,7 @@ export default async function EditQuestion({ params, searchParams }: { params: {
       <Field label="الدرجة"><input name="points" type="number" min="0.5" step="0.5" defaultValue={question.points} className="input" /></Field>
       <Field label="الترتيب"><input name="position" type="number" defaultValue={question.position ?? 0} className="input" /></Field>
       {needsOptions ? <div className="md:col-span-2 space-y-3"><p className="font-bold">الاختيارات الحالية — اختر الإجابة الصحيحة وعدّل نص الاختيار إذا لم يكن مستخدمًا في إجابات سابقة.</p><div className="grid gap-2">{opts.map((o: any) => <div key={o.id} className="grid gap-2 rounded-xl border p-3 sm:grid-cols-[auto_1fr]"><input type="radio" name="correct" value={o.id} defaultChecked={o.id === key?.correct_option_id} required className="mt-3" /><div><input name={'option_' + o.id} defaultValue={o.label} className="input" /></div></div>)}</div><Field label="إضافة اختيارات جديدة (اختياري — اختيار واحد في كل سطر)"><textarea name="new_options" rows={3} className="input" /></Field></div> : <><div className="md:col-span-2"><Field label="الإجابات المقبولة (كل إجابة في سطر)"><textarea name="answers" rows={4} defaultValue={(key?.accepted_answers ?? []).join('\n')} className="input" /></Field></div></>}
+      {!needsOptions && <><Field label="طريقة التصحيح"><select name="grading_mode" defaultValue={key?.grading_mode ?? ''} className="input"><option value="">تلقائي حسب النوع (الاستخراج والإكمال: مطابقة — الإجابة القصيرة: مراجعة المعلم)</option><option value="auto_exact">مطابقة إجابة مقبولة (بدائل صحيحة)</option><option value="auto_elements">عناصر إلزامية بدرجة جزئية</option><option value="manual">مراجعة المعلم</option></select></Field><Field label="العناصر الإلزامية (سطر لكل عنصر — تُحسب الدرجة بعددها)"><textarea name="required_elements" rows={3} defaultValue={(key?.required_elements ?? []).join('\n')} className="input" /></Field></>}
       <div className="md:col-span-2"><Field label="كلمات مفتاحية (كل كلمة في سطر)"><textarea name="keywords" rows={3} defaultValue={(key?.keywords ?? []).join('\n')} className="input" /></Field></div>
       <div className="md:col-span-2"><Field label="تفسير الإجابة بعد التسليم"><textarea name="explanation" rows={3} defaultValue={key?.explanation ?? ''} className="input leading-8" /></Field></div>
       <div className="md:col-span-2"><p className="text-sm text-slate-500">إذا كان اختيار مرتبطًا بإجابة طالب سابقة فلن يُسمح بتغيير نصه حفاظًا على سجل المحاولات. يمكنك إضافة اختيارات جديدة ثم حفظها واختيار الإجابة الصحيحة بعد إعادة فتح السؤال.</p><button className="btn">حفظ التعديلات</button></div>
