@@ -23,7 +23,7 @@ export default function AssistantTeacherTools() {
   const [duration, setDuration] = useState(15);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ id: string; title: string; preview: string } | null>(null);
+  const [result, setResult] = useState<{ id: string; title: string; preview: string; truncated: boolean } | null>(null);
 
   async function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,7 +36,8 @@ export default function AssistantTeacherTools() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data?.error || 'تعذر إنشاء المادة التعليمية.');
-      setResult({ id: String(data.id), title: String(data.title), preview: String(data.preview) });
+      if (!data?.id) throw new Error('لم يصل تأكيد الحفظ من الخادم. راجع المكتبة قبل إعادة المحاولة.');
+      setResult({ id: String(data.id), title: String(data.title), preview: String(data.preview), truncated: Boolean(data.truncated) });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ غير متوقع.');
     } finally { setBusy(false); }
@@ -86,7 +87,7 @@ export default function AssistantTeacherTools() {
         <label className="space-y-2 text-sm font-bold text-slate-700">الزمن المتاح بالدقائق
           <input type="number" min={5} max={180} value={duration} onChange={e => setDuration(Number(e.target.value))} className="input w-full" />
         </label>
-        <div className="flex items-end sm:col-span-2"><button type="submit" disabled={busy || topic.trim().length < 2} className="btn w-full disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'جارٍ الإنشاء والحفظ...' : 'إنشاء المحتوى وحفظه في المكتبة'}</button></div>
+        <div className="flex items-end sm:col-span-2"><button type="submit" disabled={busy || topic.trim().length < 2} aria-busy={busy} className="btn w-full disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'جارٍ الإنشاء والحفظ...' : 'إنشاء المحتوى وحفظه في المكتبة'}</button></div>
       </form>
       {error && <div role="alert" className="mx-4 mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-7 text-amber-900 sm:mx-5">{error}</div>}
       {result && (
@@ -94,6 +95,7 @@ export default function AssistantTeacherTools() {
           <p className="font-extrabold text-emerald-950">تم إنشاء المسودة وحفظها في المكتبة</p>
           <p className="mt-1 text-sm text-emerald-900">{result.title}</p>
           <a href={'/dashboard/library/' + result.id} className="mt-3 inline-flex rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">فتح المادة المحفوظة</a>
+          {result.truncated && <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900">الناتج وصل للحد الأقصى للطول وقد يكون غير مكتمل. أعد التوليد بعدد عناصر أقل.</p>}
           <details className="mt-4 rounded-xl border border-emerald-200 bg-white p-3"><summary className="cursor-pointer text-sm font-bold text-slate-800">معاينة المحتوى الناتج</summary><pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap text-sm leading-7 text-slate-700">{result.preview}</pre></details>
           <p className="mt-3 text-xs leading-6 text-emerald-900">المادة محفوظة كمسودة ولا تظهر للطلاب قبل مراجعتها واعتمادها من الإدارة.</p>
         </div>

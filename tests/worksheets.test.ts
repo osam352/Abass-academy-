@@ -267,7 +267,7 @@ describe('مزوّد Google AI Studio (Gemini)', () => {
     const ai = await import('@/lib/worksheets/ai');
     expect(ai.aiProvider()).toBe('google');
     expect(ai.aiConfigured()).toBe(true);
-    expect(ai.aiModel()).toBe('gemini-2.5-flash');
+    expect(ai.aiModel()).toBe('gemini-3.5-flash-lite');
   });
 
   it('التوليد مقفول بدون WORKSHEET_AI_ENABLED', async () => {
@@ -290,7 +290,7 @@ describe('مزوّد Google AI Studio (Gemini)', () => {
     });
     expect(result.text).toContain('"questions"');
     const [url, init] = fetchMock.mock.calls[0] as any;
-    expect(String(url)).toContain('models/gemini-2.5-flash:generateContent');
+    expect(String(url)).toContain('models/gemini-3.5-flash-lite:generateContent');
     expect((init.headers as any)['x-goog-api-key']).toBe('google-test-key');
     const body = JSON.parse(String(init.body));
     expect(body.systemInstruction.parts[0].text).toBe('تعليمات النظام');
