@@ -59,7 +59,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'إعداد خدمة Gemini غير مكتمل. أضف GEMINI_API_KEY في متغيرات Vercel ثم أعد النشر.' }, { status: 503 });
     }
 
-    const configuredModel = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').replace(/^google\\//, '');
+    const rawModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const configuredModel = rawModel.startsWith('google/') ? rawModel.slice(7) : rawModel;
     const model = configuredModel.includes('/') ? configuredModel.split('/').pop()! : configuredModel;
     const upstream = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(geminiApiKey),
