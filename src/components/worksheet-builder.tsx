@@ -330,6 +330,13 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
 
       <section className="rounded-2xl border border-navy/10 bg-white p-4 shadow-sm sm:p-5">
         <h3 className="mb-3 text-lg font-extrabold text-navy">٢) محتوى المصدر</h3>
+        <div className={`mb-3 rounded-xl border p-3 text-sm font-bold leading-7 ${aiOn ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-emerald-300 bg-emerald-50 text-emerald-900'}`}>
+          {aiOn ? (
+            <span><b>تنبيه خصوصية:</b> الصور والملفات والنص اللي ترفعه هنا بيتبعت لخدمة ذكاء اصطناعي خارجية (Google Gemini — الطبقة المجانية) عشان تولّد الأسئلة. الطبقة المجانية ممكن تستخدم المحتوى لتحسين خدماتها ويراجعه مراجعين بشريين. متحطش بيانات طلاب ولا أوراق عمل خاصة ولا أي محتوى سري — استخدم صفحات المنهج المنشورة أو محتوى عام.</span>
+          ) : (
+            <span><b>خصوصية:</b> في الوضع اليدوي قراءة الملفات بتحصل جوه المتصفح بس، ومفيش أي محتوى بيتبعت لخدمة خارجية.</span>
+          )}
+        </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
             <span className="label">ارفع صورة من كتاب الوزارة أو PDF أو Word</span>
