@@ -69,7 +69,7 @@ export default function SecondPrepGrammarExam() {
 
       {!started && !submitted && <section className="card space-y-4 text-center">
         <div className="text-5xl">📝</div><h2 className="text-2xl font-black text-navy">استعد لقياس مستواك</h2>
-        <p className="leading-8 text-navy/70">أجب عن الأسئلة الثلاثين، واختر إجابة واحدة لكل سؤال. يمكنك مراجعة إجاباتك قبل معرفة النتيجة.</p>
+        <p className="leading-8 text-navy/70">سجّل الدخول بحساب الطالب النشط حتى تُحفظ نتيجتك في ملفك الدراسي. أجب عن الأسئلة الثلاثين واختر إجابة واحدة لكل سؤال.</p>
         <button className="btn-gold w-full sm:w-auto" onClick={() => setStarted(true)}>ابدأ الاختبار</button>
       </section>}
 
@@ -116,7 +116,7 @@ export default function SecondPrepGrammarExam() {
 
       <footer className="rounded-2xl border border-gold/40 bg-[#fffaf0] p-5 text-center">
         <div className="font-black text-navy">ABASS ACADEMY</div><div className="mt-1 text-sm font-bold text-slate-600">الأستاذ أسامة عباس · معلم خبير لغة عربية</div>
-        <div className="mt-3 flex flex-wrap justify-center gap-4 text-sm"><Link href="/courses" className="font-bold text-navy underline">العودة إلى الكورسات</Link><Link href="/" className="font-bold text-navy underline">الصفحة الرئيسية</Link></div>
+        <div className="mt-3 flex flex-wrap justify-center gap-4 text-sm"><Link href="/dashboard/exam-results" className="font-bold text-navy underline">سجل نتائجي</Link><Link href="/courses" className="font-bold text-navy underline">العودة إلى الكورسات</Link><Link href="/" className="font-bold text-navy underline">الصفحة الرئيسية</Link></div>
       </footer>
     </div>
   );
