@@ -82,8 +82,10 @@ export function toAnswerKeyMarkdown(worksheet: Worksheet): string {
     }
     lines.push('');
     lines.push(`**الإجابة الصحيحة:** ${question.answer}`);
-    if (question.accepted.length) lines.push('');
-    if (question.accepted.length) lines.push(`**صيغ أخرى مقبولة:** ${question.accepted.join(' / ')}`);
+    if (question.accepted.length && question.kind !== 'mcq' && question.kind !== 'true_false') {
+      lines.push('');
+      lines.push(`**صيغ أخرى مقبولة:** ${question.accepted.join(' / ')}`);
+    }
     if (question.explanation) {
       lines.push('');
       lines.push(`**تفسير الإجابة:** ${question.explanation}`);

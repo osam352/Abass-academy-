@@ -86,7 +86,7 @@ export default function WorksheetPrint({ worksheet, variant = 'student' }: { wor
               {isKey && (
                 <div className="wsp-answer">
                   <p><b>الإجابة:</b> {question.answer}</p>
-                  {question.accepted.length > 0 && <p className="wsp-accepted"><b>صيغ مقبولة:</b> {question.accepted.join(' / ')}</p>}
+                  {question.accepted.length > 0 && question.kind !== 'mcq' && question.kind !== 'true_false' && <p className="wsp-accepted"><b>صيغ مقبولة:</b> {question.accepted.join(' / ')}</p>}
                   {question.explanation && <p><b>التفسير:</b> {question.explanation}</p>}
                 </div>
               )}

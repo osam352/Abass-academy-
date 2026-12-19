@@ -38,7 +38,7 @@ export function aiConfigured(): boolean {
 }
 
 export function aiModel(): string {
-  if (aiProvider() === 'google') return process.env.WORKSHEET_AI_MODEL || 'gemini-2.5-flash';
+  if (aiProvider() === 'google') return process.env.WORKSHEET_AI_MODEL || 'gemini-3.5-flash-lite';
   const configured = process.env.GEMINI_MODEL || 'google/gemini-3-flash';
   return configured.includes('/') ? configured : `google/${configured}`;
 }
