@@ -50,9 +50,21 @@ const demo: Worksheet = {
   ],
 };
 
-export default function PreviewPage({ searchParams }: { searchParams?: { variant?: string } }) {
+export default async function PreviewPage({ searchParams }: { searchParams?: { variant?: string } }) {
   if (process.env.NODE_ENV === 'production' && process.env.WORKSHEET_DEMO !== '1') notFound();
   const variant = searchParams?.variant ?? 'student';
-  if (variant === 'ui') return <WorksheetBuilder initial={demo} initialResource={null} />;
-  return <PrintPreview worksheet={demo} variant={variant === 'key' ? 'key' : 'student'} />;
+  let worksheet = demo;
+  const fixturePath = process.env.WORKSHEET_DEMO_FIXTURE;
+  if (fixturePath) {
+    try {
+      const { readFileSync } = await import('node:fs');
+      const parsed = JSON.parse(readFileSync(fixturePath, 'utf8'));
+      const candidate = parsed?.worksheet ?? parsed;
+      if (candidate?.questions?.length && candidate?.meta) worksheet = candidate;
+    } catch {
+      /* نكمل بالعينة الافتراضية */
+    }
+  }
+  if (variant === 'ui') return <WorksheetBuilder initial={worksheet} initialResource={null} />;
+  return <PrintPreview worksheet={worksheet} variant={variant === 'key' ? 'key' : 'student'} />;
 }
