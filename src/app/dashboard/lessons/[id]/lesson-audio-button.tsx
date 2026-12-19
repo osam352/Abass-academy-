@@ -8,8 +8,26 @@ type Props = {
   audioUrl?: string | null;
 };
 
+function arabicSpeechText(value: string) {
+  return value
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^\`]*`/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/www\.\S+/gi, ' ')
+    .replace(/\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
+    .replace(/\b(?:const|let|var|function|return|import|export|from|async|await|true|false|null|undefined|class|interface|type|select|insert|update|delete|where|public|storage|supabase|react|nextjs|typescript|javascript|html|css|sql|api|url|uuid|json)\b/gi, ' ')
+    .replace(/[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0660-\u0669\u06F0-\u06F9\d\s،؛؟.!:()«»“”\-]/g, ' ')
+    .replace(/[A-Za-z_{}<>/=\[\]$#@]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function splitText(value: string, maxLength = 180) {
-  const clean = value.replace(/\s+/g, ' ').trim();
+  const clean = arabicSpeechText(value);
   if (!clean) return [];
   const sentences = clean.match(/[^.!?؟؛]+[.!?؟؛]?/g) ?? [clean];
   const chunks: string[] = [];
@@ -95,7 +113,10 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     stopReading();
     chunksRef.current = splitText(title + '. ' + text);
     indexRef.current = 0;
-    if (!chunksRef.current.length) return;
+    if (!chunksRef.current.length) {
+      setUnsupported(true);
+      return;
+    }
     setUnsupported(false);
     setSpeaking(true);
     setPaused(false);
@@ -115,7 +136,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 sm:p-4" aria-label="القراءة الصوتية للدرس">
       <div className="min-w-0 flex-1">
         <div className="font-extrabold text-amber-950">🔊 استمع إلى قراءة الدرس</div>
-        <p className="mt-1 text-xs leading-6 text-amber-900">قراءة عربية من جهازك. لاختيار صوت رجالي واضح، يلزم توافر صوت عربي رجالي مثبت في إعدادات الجهاز؛ وإلا قد يستخدم المتصفح صوتًا افتراضيًا.</p>
+        <p className="mt-1 text-xs leading-6 text-amber-900">قراءة عربية من جهازك؛ قد يختلف نوع الصوت حسب الأصوات المثبتة على الهاتف.</p>
       </div>
       {!speaking ? (
         <button type="button" onClick={startReading} className="rounded-xl bg-amber-600 px-4 py-2 font-bold text-white hover:bg-amber-700">
@@ -131,7 +152,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
           </button>
         </div>
       )}
-      {unsupported && <p role="status" className="w-full text-sm text-red-700">ميزة القراءة الصوتية غير مدعومة في هذا المتصفح. جرّب فتح الأكاديمية في Chrome.</p>}
+      {unsupported && <p role="status" className="w-full text-sm text-red-700">لا يوجد نص عربي قابل للقراءة أو أن ميزة القراءة غير مدعومة في هذا المتصفح.</p>}
     </section>
   );
 }
