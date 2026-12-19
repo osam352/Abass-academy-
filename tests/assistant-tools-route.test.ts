@@ -209,3 +209,32 @@ describe('مسار أدوات المعلم /api/assistant/tools', () => {
     expect((await response.json()).error).toContain('SAFETY');
   });
 });
+
+describe('الأدوات الأربع', () => {
+  const cases = [
+    { tool: 'infographic', kind: 'mindmap', marker: 'إنفوجرافيك' },
+    { tool: 'activities', kind: 'worksheet', marker: 'أنشطة صفية' },
+    { tool: 'differentiate', kind: 'worksheet', marker: 'ثلاث نسخ متدرجة' },
+    { tool: 'formative', kind: 'revision', marker: 'نموذج الإجابة' }
+  ];
+
+  for (const item of cases) {
+    it('تحفظ أداة ' + item.tool + ' بالنوع ' + item.kind, async () => {
+      vi.resetModules();
+      process.env.GEMINI_API_KEY = 'google-test-key';
+      const { client, inserts } = fakeDb();
+      vi.doMock('@/lib/auth', () => ({ session: async () => ({ user: { id: 'teacher-1' }, profile: { role: 'teacher', is_active: true } }) }));
+      vi.doMock('@/lib/supabase', () => ({ db: () => client, hasEnv: () => true }));
+      const fetchMock = vi.fn(async () => geminiOk());
+      vi.stubGlobal('fetch', fetchMock);
+
+      const { POST } = await import('@/app/api/assistant/tools/route');
+      const response = await POST(request({ tool: item.tool }));
+      expect(response.status).toBe(200);
+      expect(inserts[0].kind).toBe(item.kind);
+      expect(inserts[0].status).toBe('draft');
+      const sent = JSON.parse(String((fetchMock.mock.calls[0] as any)[1]?.body));
+      expect(sent.systemInstruction.parts[0].text).toContain(item.marker);
+    });
+  }
+});
