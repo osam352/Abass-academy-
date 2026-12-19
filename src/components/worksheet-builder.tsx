@@ -20,7 +20,7 @@ import {
   type WorksheetSettings,
 } from '@/lib/worksheets/types';
 
-type Props = { initial?: Worksheet | null; initialResource?: { id: string; status: string; title: string } | null };
+type Props = { initial?: Worksheet | null; initialResource?: { id: string; status: string; title: string } | null; aiEnabled?: boolean };
 
 const marksLabel = (value: number) => {
   const rounded = Math.round(value * 2) / 2;
@@ -29,7 +29,7 @@ const marksLabel = (value: number) => {
 
 const uid = () => `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-export default function WorksheetBuilder({ initial = null, initialResource = null }: Props) {
+export default function WorksheetBuilder({ initial = null, initialResource = null, aiEnabled = false }: Props) {
   const [meta, setMeta] = useState<WorksheetMeta>(initial?.meta ?? defaultMeta());
   const [settings, setSettings] = useState<WorksheetSettings>(initial?.settings ?? defaultSettings());
   const [sourceText, setSourceText] = useState(initial ? '' : '');
@@ -45,13 +45,14 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
   const [regenerating, setRegenerating] = useState<string | null>(null);
   const [printVariant, setPrintVariant] = useState<'student' | 'key' | null>(null);
   const [preview, setPreview] = useState<'off' | 'student' | 'key'>('off');
+  const [aiOn, setAiOn] = useState<boolean>(aiEnabled);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [aiModel, setAiModel] = useState('');
 
   useEffect(() => {
     fetch('/api/worksheets/generate', { cache: 'no-store' })
       .then((response) => response.json())
-      .then((data) => { setAiReady(Boolean(data?.ready)); setAiModel(String(data?.model ?? '')); })
+      .then((data) => { setAiReady(Boolean(data?.ready)); setAiOn(Boolean(data?.aiEnabled)); setAiModel(String(data?.model ?? '')); })
       .catch(() => setAiReady(null));
   }, []);
 
@@ -104,6 +105,34 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
     files: extracted?.files ?? [],
     pages: extracted?.pages ?? 0,
   }), [sourceText, extracted]);
+
+  const startManual = () => {
+    setWorksheet({
+      meta, settings, questions: [],
+      source: { mode: 'text', excerpt: '', files: [], pages: 0, chars: sourceText.trim().length },
+      generatedAt: new Date().toISOString(), model: 'manual', notes: [],
+    });
+    setSavedId(null);
+    setSavedStatus('draft');
+    setMessage({ kind: 'ok', text: 'ورقة يدوية جاهزة. أضف الأسئلة بنفسك من قسم «إضافة سؤال»، وكل حاجة تانية (الطباعة والحفظ) شغالة عادي.' });
+  };
+
+  const addBlankQuestion = (kind: QuestionKind) => {
+    const id = uid();
+    const blank: WorksheetQuestion = {
+      id, kind, prompt: '', options: kind === 'mcq' ? ['', '', '', ''] : [], answer: '', accepted: [],
+      explanation: '', marks: 2, difficulty: 'medium', topic: '', answerLines: kind === 'essay' || kind === 'application' ? 4 : 2,
+    };
+    setWorksheet((current) => current
+      ? { ...current, questions: [...current.questions, blank] }
+      : {
+          meta, settings, questions: [blank],
+          source: { mode: 'text', excerpt: '', files: [], pages: 0, chars: sourceText.trim().length },
+          generatedAt: new Date().toISOString(), model: 'manual', notes: [],
+        });
+    setEditing(id);
+    setMessage(null);
+  };
 
   const generate = async () => {
     if (!sourcePayload().text && !(extracted?.images?.length)) {
@@ -261,7 +290,9 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
             <p className="mt-1 text-sm text-slate-600">أنشئ ورقة عمل أو تدريبًا أو امتحانًا من محتوى المنهج، واطبعها بهوية الأكاديمية مع نموذج إجابة منفصل.</p>
           </div>
           <div className="rounded-xl border border-navy/10 bg-navy-50 px-3 py-2 text-xs font-bold text-navy">
-            {aiReady === false ? '⚠️ التوليد غير مضبوط على السيرفر' : aiReady ? `محرك التوليد: ${aiModel || 'جاهز'}` : 'جاري فحص محرك التوليد…'}
+            {aiOn
+              ? (aiReady === false ? '⚠️ مفتاح التوليد غير مضبوط على السيرفر' : `محرك التوليد: ${aiModel || 'جاهز'}`)
+              : 'الوضع اليدوي — التوليد بالذكاء الاصطناعي مقفول'}
           </div>
         </div>
       </div>
@@ -382,11 +413,17 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
           <span>الأسئلة من المصدر المرفوع فقط (بدون معلومات خارجية)</span>
         </label>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="btn-gold" disabled={busy !== ''} onClick={generate}>
-            {busy === 'generating' ? 'جاري التوليد…' : worksheet ? 'توليد ورقة جديدة' : 'ولّد الورقة'}
+          {aiOn && (
+            <button type="button" className="btn-gold" disabled={busy !== ''} onClick={generate}>
+              {busy === 'generating' ? 'جاري التوليد…' : worksheet ? 'توليد ورقة جديدة' : 'ولّد الورقة'}
+            </button>
+          )}
+          <button type="button" className={aiOn ? 'btn-ghost' : 'btn-gold'} disabled={busy !== ''} onClick={startManual}>
+            {worksheet ? 'ابدأ ورقة فاضية يدويًا' : 'إنشاء ورقة يدويًا'}
           </button>
           {busy === 'reading' && <span className="self-center text-sm font-bold text-slate-500">جاري قراءة الملفات…</span>}
         </div>
+        {!aiOn && <p className="mt-2 text-xs font-bold text-amber-800">التوليد بالذكاء الاصطناعي مقفول في هذه البيئة. الورقة اليدوية والطباعة والحفظ شغالين بالكامل.</p>}
       </section>
 
       {worksheet && (
@@ -438,9 +475,11 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
                 <button type="button" className="text-xs font-bold text-blue-700 underline" onClick={() => setEditing(editing === question.id ? null : question.id)}>
                   {editing === question.id ? 'إغلاق التعديل' : 'تعديل'}
                 </button>
-                <button type="button" className="text-xs font-bold text-amber-700 underline" disabled={regenerating === question.id} onClick={() => void regenerateOne(question)}>
-                  {regenerating === question.id ? 'جاري التوليد…' : 'إعادة توليد'}
-                </button>
+                {aiOn && (
+                  <button type="button" className="text-xs font-bold text-amber-700 underline" disabled={regenerating === question.id} onClick={() => void regenerateOne(question)}>
+                    {regenerating === question.id ? 'جاري التوليد…' : 'إعادة توليد'}
+                  </button>
+                )}
                 <button type="button" className="text-xs font-bold text-red-700 underline" onClick={() => removeQuestion(question.id)}>حذف</button>
               </div>
 
@@ -493,7 +532,7 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
             <p className="mb-2 text-sm font-bold text-navy">إضافة سؤال</p>
             <div className="flex flex-wrap gap-2">
               {Object.entries(QUESTION_KINDS).map(([value, label]) => (
-                <button key={value} type="button" disabled={regenerating === 'new'} className="rounded-xl border border-navy/20 px-3 py-1.5 text-xs font-bold text-navy" onClick={() => void addQuestion(value as QuestionKind)}>
+                <button key={value} type="button" disabled={regenerating === 'new'} className="rounded-xl border border-navy/20 px-3 py-1.5 text-xs font-bold text-navy" onClick={() => (aiOn ? void addQuestion(value as QuestionKind) : addBlankQuestion(value as QuestionKind))}>
                   + {label}
                 </button>
               ))}

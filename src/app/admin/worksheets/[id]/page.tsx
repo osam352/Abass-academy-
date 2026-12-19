@@ -23,7 +23,7 @@ export default async function WorksheetPage({ params }: { params: { id: string }
         </div>
       </div>
       {worksheet ? (
-        <WorksheetBuilder initial={worksheet} initialResource={{ id: String(resource.id), status: String(resource.status), title: String(resource.title) }} />
+        <WorksheetBuilder initial={worksheet} initialResource={{ id: String(resource.id), status: String(resource.status), title: String(resource.title) }} aiEnabled={process.env.WORKSHEET_AI_ENABLED === '1'} />
       ) : (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm font-bold text-amber-900">
           هذا الملف موجود في المكتبة لكن لا يحتوي بيانات ورقة محفوظة من «ورقتي جاهزة» (ممكن يكون ملفًا قديمًا أو مرفوعًا يدويًا).

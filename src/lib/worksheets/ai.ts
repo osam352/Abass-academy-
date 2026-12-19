@@ -5,8 +5,17 @@
 
 export const AI_GATEWAY_URL = process.env.WORKSHEET_AI_URL || 'https://ai-gateway.vercel.sh/v1/chat/completions';
 
+/**
+ * بوابة توليد بالذكاء الاصطناعي: مقفولة افتراضيًا.
+ * لا تُفتح إلا بتعيين WORKSHEET_AI_ENABLED=1 صراحةً في بيئة النشر،
+ * بعد التأكد من وضع الفوترة في حساب Vercel AI Gateway.
+ */
+export function aiEnabled(): boolean {
+  return process.env.WORKSHEET_AI_ENABLED === '1';
+}
+
 export function aiConfigured(): boolean {
-  return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+  return aiEnabled() && Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
 }
 
 export function aiModel(): string {

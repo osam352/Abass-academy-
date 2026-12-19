@@ -9,7 +9,7 @@ export default async function NewWorksheetPage() {
   return (
     <div className="space-y-4">
       <Link href="/admin/worksheets" className="text-sm font-bold text-blue-700 underline">→ رجوع لكل الأوراق</Link>
-      <WorksheetBuilder />
+      <WorksheetBuilder aiEnabled={process.env.WORKSHEET_AI_ENABLED === '1'} />
     </div>
   );
 }

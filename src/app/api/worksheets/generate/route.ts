@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { session } from '@/lib/auth';
 import { isActive, isStaffProfile } from '@/lib/roles';
 import { GRADES } from '@/lib/ar';
-import { AiError, aiConfigured, aiModel, callWorksheetModel } from '@/lib/worksheets/ai';
+import { AiError, aiConfigured, aiEnabled, aiModel, callWorksheetModel } from '@/lib/worksheets/ai';
 import { buildRepairText, buildUserText, systemPrompt } from '@/lib/worksheets/prompt';
 import { normalizeWorksheet, parseModelJson } from '@/lib/worksheets/validate';
 import {
@@ -90,6 +90,9 @@ export async function POST(request: Request) {
   if (totalImageBytes > 3_600_000) {
     return json({ error: 'حجم الصور أكبر من الحد المسموح. ارفع عدد صفحات أقل (٤ صفحات كحد أقصى) أو صورًا أوضح وأصغر.' }, 413);
   }
+  if (!aiEnabled()) {
+    return json({ error: 'التوليد بالذكاء الاصطناعي مقفول حاليًا. تقدر تعمل الورقة يدويًا وتضيف الأسئلة بنفسك، والطباعة والحفظ شغالين عادي.', code: 'ai_disabled' }, 503);
+  }
   if (!aiConfigured()) {
     return json({ error: 'خدمة الذكاء الاصطناعي غير مضبوطة على السيرفر. راسل الإدارة لضبط مفتاح البوابة.', code: 'not_configured' }, 503);
   }
@@ -163,5 +166,5 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  return json({ ready: aiConfigured(), model: aiModel() });
+  return json({ ready: aiConfigured(), aiEnabled: aiEnabled(), model: aiModel() });
 }
