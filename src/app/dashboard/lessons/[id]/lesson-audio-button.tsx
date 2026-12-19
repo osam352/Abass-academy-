@@ -56,6 +56,13 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     setPaused(false);
   }
 
+  function chooseArabicMaleVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    const arabicVoices = voices.filter(voice => voice.lang.toLowerCase().startsWith('ar'));
+    const maleHints = /male|hamed|hamid|majed|maged|tarik|tariq|naayf|nayef|salim|sami|omar|ahmed|yousef|يوسف|أحمد|عمر|حامد|ماجد|طارق|سالم/i;
+    return arabicVoices.find(voice => maleHints.test(voice.name)) ?? arabicVoices.find(voice => /ar-eg/i.test(voice.lang)) ?? arabicVoices[0];
+  }
+
   function speakNext() {
     const chunk = chunksRef.current[indexRef.current];
     if (!chunk) {
@@ -67,7 +74,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     utterance.lang = 'ar-EG';
     utterance.rate = 0.9;
     utterance.pitch = 1;
-    const arabicVoice = window.speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith('ar'));
+    const arabicVoice = chooseArabicMaleVoice();
     if (arabicVoice) utterance.voice = arabicVoice;
     utterance.onend = () => {
       indexRef.current += 1;
@@ -108,7 +115,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 sm:p-4" aria-label="القراءة الصوتية للدرس">
       <div className="min-w-0 flex-1">
         <div className="font-extrabold text-amber-950">🔊 استمع إلى قراءة الدرس</div>
-        <p className="mt-1 text-xs leading-6 text-amber-900">قراءة عربية مباشرة من جهازك.</p>
+        <p className="mt-1 text-xs leading-6 text-amber-900">قراءة عربية من جهازك. لاختيار صوت رجالي واضح، يلزم توافر صوت عربي رجالي مثبت في إعدادات الجهاز؛ وإلا قد يستخدم المتصفح صوتًا افتراضيًا.</p>
       </div>
       {!speaking ? (
         <button type="button" onClick={startReading} className="rounded-xl bg-amber-600 px-4 py-2 font-bold text-white hover:bg-amber-700">
