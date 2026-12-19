@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     const grade = clean(body?.grade, 80);
     const subject = clean(body?.subject, 80) || 'اللغة العربية';
     const topic = clean(body?.topic, 240);
-    const title = clean(body?.title, 150) || (config ? config.label + ' — ' + topic : topic);
+    const title = clean(body?.title, 150) || clean((config ? config.label + ' — ' : '') + topic, 150);
     const lessonContent = clean(body?.lessonContent, 12000);
     const objectives = clean(body?.objectives, 1200);
     const count = Math.min(20, Math.max(1, Number(body?.count) || 5));
