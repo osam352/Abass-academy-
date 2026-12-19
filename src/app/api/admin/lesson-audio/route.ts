@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BYTES = 30 * 1024 * 1024;
 const MIME_BY_EXT: Record<string, string> = { mp3: 'audio/mpeg', wav: 'audio/wav' };
+const HEYGEN_HOSTS = new Set(['heygen-resources-prod.s3.amazonaws.com']);
 
 export async function POST(request: Request) {
   try {
@@ -27,6 +28,41 @@ export async function POST(request: Request) {
     if (profile.role !== 'admin') {
       const { data: ownedCourse } = await s.from('courses').select('id').eq('id', lesson.course_id).eq('teacher_id', user.id).maybeSingle();
       if (!ownedCourse) return NextResponse.json({ error: 'يمكنك رفع الصوت لدروس كورساتك فقط.' }, { status: 403 });
+    }
+
+    if (action === 'import-url') {
+      let sourceUrl: URL;
+      try { sourceUrl = new URL(String(body.sourceUrl || '')); } catch {
+        return NextResponse.json({ error: 'رابط الصوت غير صحيح.' }, { status: 400 });
+      }
+      if (sourceUrl.protocol !== 'https:' || !HEYGEN_HOSTS.has(sourceUrl.hostname) || !sourceUrl.pathname.includes('/text_to_speech/')) {
+        return NextResponse.json({ error: 'يمكن استيراد رابط صوت HeyGen المسموح به فقط.' }, { status: 400 });
+      }
+      const response = await fetch(sourceUrl.toString(), { redirect: 'error', signal: AbortSignal.timeout(60_000) });
+      if (!response.ok) return NextResponse.json({ error: 'تعذّر تنزيل التسجيل من رابط المصدر؛ قد يكون الرابط انتهت صلاحيته.' }, { status: 502 });
+      const mime = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      const extension = mime === 'audio/mpeg' || mime === 'audio/mp3' ? 'mp3' : mime === 'audio/wav' || mime === 'audio/x-wav' ? 'wav' : '';
+      if (!extension) return NextResponse.json({ error: 'صيغة الصوت المستلمة غير مدعومة.' }, { status: 415 });
+      const declaredSize = Number(response.headers.get('content-length') || 0);
+      if (declaredSize > MAX_BYTES) return NextResponse.json({ error: 'حجم التسجيل أكبر من 30 ميجابايت.' }, { status: 413 });
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!bytes.length || bytes.byteLength > MAX_BYTES) return NextResponse.json({ error: 'حجم التسجيل غير صالح أو أكبر من 30 ميجابايت.' }, { status: 413 });
+
+      const path = lessonId + '/' + randomUUID() + '.' + extension;
+      const { error: uploadError } = await s.storage.from('lesson-audio').upload(path, bytes, {
+        contentType: extension === 'mp3' ? 'audio/mpeg' : 'audio/wav',
+        cacheControl: '31536000',
+        upsert: false,
+      });
+      if (uploadError) return NextResponse.json({ error: 'تعذّر حفظ التسجيل في مكتبة الأكاديمية: ' + uploadError.message }, { status: 500 });
+
+      const { data: publicData } = s.storage.from('lesson-audio').getPublicUrl(path);
+      const { error: updateError } = await s.from('lessons').update({ audio_url: publicData.publicUrl }).eq('id', lessonId);
+      if (updateError) {
+        await s.storage.from('lesson-audio').remove([path]);
+        return NextResponse.json({ error: 'تم رفع التسجيل لكن تعذّر ربطه بالدرس: ' + updateError.message }, { status: 500 });
+      }
+      return NextResponse.json({ ok: true, audio_url: publicData.publicUrl });
     }
 
     if (action === 'sign') {
