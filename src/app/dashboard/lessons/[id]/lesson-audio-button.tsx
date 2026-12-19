@@ -78,7 +78,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     const voices = window.speechSynthesis.getVoices();
     const arabicVoices = voices.filter(voice => voice.lang.toLowerCase().startsWith('ar'));
     const maleHints = /male|hamed|hamid|majed|maged|tarik|tariq|naayf|nayef|salim|sami|omar|ahmed|yousef|يوسف|أحمد|عمر|حامد|ماجد|طارق|سالم/i;
-    return arabicVoices.find(voice => maleHints.test(voice.name)) ?? arabicVoices.find(voice => /ar-eg/i.test(voice.lang)) ?? arabicVoices[0];
+    return arabicVoices.find(voice => maleHints.test(voice.name));
   }
 
   function speakNext() {
@@ -93,7 +93,12 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     utterance.rate = 0.9;
     utterance.pitch = 1;
     const arabicVoice = chooseArabicMaleVoice();
-    if (arabicVoice) utterance.voice = arabicVoice;
+    if (!arabicVoice) {
+      setSpeaking(false);
+      setUnsupported(true);
+      return;
+    }
+    utterance.voice = arabicVoice;
     utterance.onend = () => {
       indexRef.current += 1;
       speakNext();
@@ -136,7 +141,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
     <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 sm:p-4" aria-label="القراءة الصوتية للدرس">
       <div className="min-w-0 flex-1">
         <div className="font-extrabold text-amber-950">🔊 استمع إلى قراءة الدرس</div>
-        <p className="mt-1 text-xs leading-6 text-amber-900">قراءة عربية من جهازك؛ قد يختلف نوع الصوت حسب الأصوات المثبتة على الهاتف.</p>
+        <p className="mt-1 text-xs leading-6 text-amber-900">سيُستخدم صوت عربي رجالي معروف على جهازك فقط. إذا لم يتوفر، لن نشغّل صوتًا نسائيًا بدلًا منه.</p>
       </div>
       {!speaking ? (
         <button type="button" onClick={startReading} className="rounded-xl bg-amber-600 px-4 py-2 font-bold text-white hover:bg-amber-700">
@@ -152,7 +157,7 @@ export function LessonAudioButton({ title, text, audioUrl }: Props) {
           </button>
         </div>
       )}
-      {unsupported && <p role="status" className="w-full text-sm text-red-700">لا يوجد نص عربي قابل للقراءة أو أن ميزة القراءة غير مدعومة في هذا المتصفح.</p>}
+      {unsupported && <p role="status" className="w-full text-sm text-red-700">لا يتوفر صوت عربي رجالي معروف على هذا الجهاز، أو لا يوجد نص عربي قابل للقراءة. استخدم التسجيل الصوتي المعتمد عند توفره.</p>}
     </section>
   );
 }
