@@ -33,6 +33,9 @@ export default function AudioUploader({ lessonId, audioUrl, narration }: Props) 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // رابط HeyGen المؤقت مش من تخزين الأكاديمية الدائم — لازم يتحول باستيراد.
+  const isTemporaryLink = Boolean(audioUrl) && !String(audioUrl).includes('/object/public/lesson-audio/');
+
   useEffect(() => {
     return () => {
       if (pendingPreview) URL.revokeObjectURL(pendingPreview);
@@ -186,6 +189,12 @@ export default function AudioUploader({ lessonId, audioUrl, narration }: Props) 
           </a>
         )}
       </div>
+
+      {isTemporaryLink && (
+        <p className="audio-studio-msg is-error" role="status">
+          الصوت الحالي مربوط برابط مؤقت من HeyGen، مش من تخزين الأكاديمية. الصق نفس الرابط في خانة الاستيراد تحت علشان يتحفظ بصورة دائمة وميتوقفش بعد انتهاء صلاحيته.
+        </p>
+      )}
 
       {audioUrl && (
         <div className="audio-studio-preview">
