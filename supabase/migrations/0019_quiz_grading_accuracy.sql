@@ -1,21 +1,8 @@
--- 0019 — دقة التصحيح: تطبيع عربي صحيح، ومطابقة لا ترفض إجابة صحيحة،
---        ومراجعة المعلم للأسئلة المقالية، وضبط عدد أسئلة المحاولة.
---
--- يُطبَّق بعد نشر تحديث الكود المرفق (شاشة المراجعة وحقل عدد الأسئلة)، لأن الأسئلة
--- المقالية تصبح «بانتظار مراجعة المعلم» بدل منحها درجة تلقائية.
--- للرجوع إلى السلوك القديم (كلمة مفتاحية واحدة) بدل المراجعة: استخدم الوضع
--- auto_keywords في عمود grading_mode لكل سؤال، أو بدّل الافتراضي في الدالة.
---
--- يعالج هذا الملف:
---   1) norm_ar لم تكن تحذف علامات الترقيم ولا توحّد (ؤ) و(ئ) ولا الأرقام العربية،
---      فكانت إجابة صحيحة مثل «كاتب » أو «مكتوبة.» تُحسب خطأ.
---   2) مطابقة «استخرج / أكمل» كانت حرفية، فإجابة صحيحة داخل جملة تُرفض.
---   3) كلمة مفتاحية واحدة كانت تمنح الدرجة الكاملة لسؤال يطلب عدة عناصر.
---   4) quiz_attempt_questions و questions_per_attempt مستخدمين في 0016 و0017
---      وغير منشأين في أي ميجريشن، فأي بيئة جديدة تفشل.
---   5) guard_profile كان يستدعي is_admin() بعد نقلها إلى مخطط private.
+-- ABASS ACADEMY — إصلاح تصحيح الاختبارات (0019)
+-- آمن لو اتنفذ أكثر من مرة.
+-- يُطبَّق بعد نشر الكود الجديد.
 
--- ١) ما يعتمد عليه 0016 و0017 ولم يُنشأ في أي ميجريشن
+-- ١) الأعمدة والجدول الناقص
 alter table public.quizzes add column if not exists questions_per_attempt int;
 alter table public.quizzes drop constraint if exists quizzes_questions_per_attempt_check;
 alter table public.quizzes add constraint quizzes_questions_per_attempt_check
@@ -28,9 +15,11 @@ create table if not exists public.quiz_attempt_questions (
     primary key (attempt_id, question_id)
 );
 create index if not exists qaq_attempt_idx on public.quiz_attempt_questions (attempt_id, position);
+
 alter table public.quiz_attempt_questions enable row level security;
 revoke all on public.quiz_attempt_questions from anon, authenticated;
 grant select on public.quiz_attempt_questions to authenticated;
+
 drop policy if exists qaq_select on public.quiz_attempt_questions;
 create policy qaq_select on public.quiz_attempt_questions for select to authenticated using (
     exists (
@@ -39,6 +28,15 @@ create policy qaq_select on public.quiz_attempt_questions for select to authenti
           and (a.user_id = (select auth.uid()) or private.can_manage_course(q.course_id))
     )
 );
+
+alter table public.question_keys add column if not exists grading_mode text;
+alter table public.question_keys add column if not exists required_elements text[] not null default '{}';
+alter table public.question_keys drop constraint if exists question_keys_grading_mode_check;
+alter table public.question_keys add constraint question_keys_grading_mode_check
+    check (grading_mode is null or grading_mode in ('auto_option', 'auto_exact', 'auto_elements', 'auto_keywords', 'manual'));
+
+alter table public.quiz_attempts add column if not exists pending_count int not null default 0;
+alter table public.quiz_answers add column if not exists needs_manual_review boolean not null default false;
 
 -- ٢) تطبيع النص العربي: تشكيل وتطويل وهمزات وترقيم ومسافات وأرقام
 create or replace function public.norm_ar(t text) returns text
@@ -52,7 +50,7 @@ language sql immutable set search_path = pg_catalog, pg_temp as $$
              '[[:space:]]+', ' ', 'g'))
 $$;
 
--- ٣) مطابقة لا ترفض إجابة صحيحة بسبب الترقيم أو لأنها داخل جملة
+-- ٣) مطابقة الإجابة المقبولة داخل جملة، ورفض الجملة المنفية
 create or replace function public.answer_matches(accepted text[], answer text) returns boolean
 language sql immutable set search_path = pg_catalog, public, pg_temp as $$
     select coalesce(exists (
@@ -71,18 +69,7 @@ language sql immutable set search_path = pg_catalog, public, pg_temp as $$
     ), false)
 $$;
 
--- ٤) معيار التصحيح لكل سؤال
-alter table public.question_keys add column if not exists grading_mode text;
-alter table public.question_keys add column if not exists required_elements text[] not null default '{}';
-alter table public.question_keys drop constraint if exists question_keys_grading_mode_check;
-alter table public.question_keys add constraint question_keys_grading_mode_check
-    check (grading_mode is null or grading_mode in ('auto_option', 'auto_exact', 'auto_elements', 'auto_keywords', 'manual'));
-
-alter table public.quiz_attempts add column if not exists pending_count int not null default 0;
-alter table public.quiz_answers add column if not exists needs_manual_review boolean not null default false;
-
--- ٥) بدء المحاولة: تختار أسئلة المحاولة مرة واحدة وتخزّنها.
---    بدونه تُرفض كل إجابات الطالب في 0017 لأن المحاولة بلا أسئلة مخصصة.
+-- ٤) بدء المحاولة: اختيار أسئلتها وحفظها
 create or replace function public.start_quiz_attempt(qid uuid) returns uuid
 language plpgsql security definer set search_path = pg_catalog, private, public, auth as $$
 declare q public.quizzes; n int; a uuid; k int; total int;
@@ -109,11 +96,9 @@ begin
     return a;
 end $$;
 
--- ٦) التصحيح: نفس تحقق 0017 من أسئلة المحاولة، مع معيار صريح لكل سؤال ودرجة جزئية
+-- ٥) التصحيح: أسئلة المحاولة فقط، ومعيار صريح لكل سؤال
 create or replace function public.submit_quiz_attempt(aid uuid, answers jsonb)
-returns jsonb
-language plpgsql
-security definer
+returns jsonb language plpgsql security definer
 set search_path to 'pg_catalog', 'private', 'public', 'auth'
 as $function$
 declare
@@ -163,7 +148,6 @@ begin
       case
         when r.type in ('mcq', 'true_false', 'parse') then 'auto_option'
         when coalesce(array_length(k.accepted_answers, 1), 0) > 0 then 'auto_exact'
-        when coalesce(array_length(k.keywords, 1), 0) > 0 then 'manual'
         else 'manual'
       end);
     if ans is not null then
@@ -230,10 +214,10 @@ begin
 end
 $function$;
 
--- ٧) مراجعة المعلم: درجة السؤال المقالي ثم تحديث النتيجة النهائية
+-- ٦) اعتماد درجة السؤال المقالي بعد المراجعة
 create or replace function public.grade_attempt_answer(aid uuid, qid uuid, pts numeric)
-returns jsonb
-language plpgsql security definer set search_path to 'pg_catalog', 'private', 'public', 'auth'
+returns jsonb language plpgsql security definer
+set search_path to 'pg_catalog', 'private', 'public', 'auth'
 as $function$
 declare a public.quiz_attempts; q public.quizzes; an public.quiz_answers; qu public.questions;
         got numeric; pend int;
@@ -263,10 +247,10 @@ begin
 end
 $function$;
 
--- ٨) مراجعة الإجابات: نفس أسئلة المحاولة، مع بيان الأسئلة المنتظرة للمعلم
+-- ٧) مراجعة الإجابات: نفس أسئلة المحاولة مع بيان المنتظر
 create or replace function public.get_attempt_review(aid uuid)
-returns jsonb
-language plpgsql security definer set search_path to 'pg_catalog', 'private', 'public', 'auth'
+returns jsonb language plpgsql security definer
+set search_path to 'pg_catalog', 'private', 'public', 'auth'
 as $function$
 declare a public.quiz_attempts; q public.quizzes;
 begin
@@ -281,10 +265,7 @@ begin
   end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object(
-      'question_id', qu.id,
-      'prompt', qu.prompt,
-      'topic', qu.topic,
-      'points', qu.points,
+      'question_id', qu.id, 'prompt', qu.prompt, 'topic', qu.topic, 'points', qu.points,
       'explanation', k.explanation,
       'your_answer', coalesce(qa.answer_text, (select o.label from public.question_options o where o.id = qa.option_id)),
       'is_correct', qa.is_correct,
@@ -294,8 +275,7 @@ begin
       'correct_answer', coalesce(
         (select o.label from public.question_options o where o.id = k.correct_option_id),
         k.accepted_answers[1],
-        array_to_string(k.keywords, ' / ')
-      )
+        array_to_string(k.keywords, ' / '))
     ) order by aq.position)
     from public.quiz_attempt_questions aq
     join public.questions qu on qu.id = aq.question_id
@@ -306,7 +286,7 @@ begin
 end
 $function$;
 
--- ٩) إصلاح مسار البحث لدالة حماية الملف الشخصي (is_admin انتقلت إلى private في 0007)
+-- ٨) إصلاح مسار بحث دالة حماية الملف الشخصي
 create or replace function public.guard_profile() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public, auth as $$
 begin
@@ -320,11 +300,11 @@ begin
     return new;
 end $$;
 
--- ١٠) الصلاحيات
+-- ٩) الصلاحيات
 revoke all on function public.answer_matches(text[], text) from public, anon;
 revoke all on function public.start_quiz_attempt(uuid) from public, anon;
-grant execute on function public.start_quiz_attempt(uuid) to authenticated;
 revoke all on function public.grade_attempt_answer(uuid, uuid, numeric) from public, anon;
+grant execute on function public.start_quiz_attempt(uuid) to authenticated;
 grant execute on function public.submit_quiz_attempt(uuid, jsonb) to authenticated;
 grant execute on function public.get_attempt_review(uuid) to authenticated;
 grant execute on function public.grade_attempt_answer(uuid, uuid, numeric) to authenticated;
