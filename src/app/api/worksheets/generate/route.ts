@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { session } from '@/lib/auth';
 import { isActive, isStaffProfile } from '@/lib/roles';
 import { GRADES } from '@/lib/ar';
-import { AiError, aiConfigured, aiEnabled, aiModel, callWorksheetModel } from '@/lib/worksheets/ai';
+import { AiError, aiConfigured, aiEnabled, aiModel, aiProvider, callWorksheetModel } from '@/lib/worksheets/ai';
 import { buildRepairText, buildUserText, systemPrompt } from '@/lib/worksheets/prompt';
 import { normalizeWorksheet, parseModelJson } from '@/lib/worksheets/validate';
 import {
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     return json({ error: 'التوليد بالذكاء الاصطناعي مقفول حاليًا. تقدر تعمل الورقة يدويًا وتضيف الأسئلة بنفسك، والطباعة والحفظ شغالين عادي.', code: 'ai_disabled' }, 503);
   }
   if (!aiConfigured()) {
-    return json({ error: 'خدمة الذكاء الاصطناعي غير مضبوطة على السيرفر. راسل الإدارة لضبط مفتاح البوابة.', code: 'not_configured' }, 503);
+    return json({ error: 'خدمة الذكاء الاصطناعي غير مضبوطة على السيرفر. راسل الإدارة لضبط المفتاح.', code: 'not_configured' }, 503);
   }
 
   const mode = body?.mode === 'single' ? 'single' : 'full';
@@ -155,7 +155,11 @@ export async function POST(request: Request) {
         ? 'خدمة الذكاء الاصطناعي غير مضبوطة على السيرفر.'
         : error.code === 'timeout'
           ? 'التوليد خد وقتًا أطول من المسموح. جرّب عدد أسئلة أقل أو صفحة واحدة من المصدر.'
-          : 'تعذر توليد الورقة من خدمة الذكاء الاصطناعي. حاول مرة أخرى بعد لحظات.';
+          : error.code === 'rate_limited'
+            ? 'خدمة التوليد المجانية وصلت حد الطلبات دلوقتي. استنى دقيقة وحاول تاني، أو قلّل عدد الأسئلة.'
+            : error.code === 'blocked'
+              ? 'المحتوى المرفوع اترفض من خدمة التوليد. جرّب صفحة أوضح أو نص مختلف.'
+              : 'تعذر توليد الورقة من خدمة الذكاء الاصطناعي. حاول مرة أخرى بعد لحظات.';
       console.error('[worksheets:generate]', error.code, error.message);
       return json({ error: message, code: error.code, detail: error.message.slice(0, 300) }, error.status);
     }
@@ -166,5 +170,5 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  return json({ ready: aiConfigured(), aiEnabled: aiEnabled(), model: aiModel() });
+  return json({ ready: aiConfigured(), aiEnabled: aiEnabled(), provider: aiProvider(), model: aiModel() });
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseModelJson, normalizeWorksheet, distributeMarks } from '@/lib/worksheets/validate';
 import { buildUserText, systemPrompt } from '@/lib/worksheets/prompt';
 import { toAnswerKeyMarkdown, toStudentMarkdown } from '@/lib/worksheets/markdown';
@@ -163,7 +163,9 @@ describe('بناء التعليمات', () => {
 describe('مسار التوليد /api/worksheets/generate', () => {
   beforeEach(() => {
     vi.resetModules();
+    delete process.env.GEMINI_API_KEY;
     process.env.AI_GATEWAY_API_KEY = 'test-key';
+    process.env.WORKSHEET_AI_ENABLED = '1';
   });
 
   const payload = {
@@ -180,6 +182,16 @@ describe('مسار التوليد /api/worksheets/generate', () => {
       settings: { count: 1, totalMarks: 2, kinds: ['mcq'] },
       source: { text: 'اسم الفاعل يُصاغ من الفعل الثلاثي على وزن فاعل.' },
     }),
+  });
+
+  it('يرفض التوليد عندما تكون بوابة الذكاء الاصطناعي مقفولة', async () => {
+    delete process.env.WORKSHEET_AI_ENABLED;
+    vi.doMock('@/lib/auth', () => ({ session: async () => ({ user: { id: 'u1' }, profile: { role: 'teacher', is_active: true } }) }));
+    const { POST } = await import('@/app/api/worksheets/generate/route');
+    const response = await POST(buildRequest());
+    expect(response.status).toBe(503);
+    const body = await response.json();
+    expect(body.code).toBe('ai_disabled');
   });
 
   it('يمنع الطالب من التوليد', async () => {
@@ -235,5 +247,67 @@ describe('مسار التوليد /api/worksheets/generate', () => {
     expect([502, 503]).toContain(response.status);
     const body = await response.json();
     expect(body.error).toBeTruthy();
+  });
+});
+
+describe('مزوّد Google AI Studio (Gemini)', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    delete process.env.AI_GATEWAY_API_KEY;
+    delete process.env.WORKSHEET_AI_MODEL;
+    process.env.GEMINI_API_KEY = 'google-test-key';
+    process.env.WORKSHEET_AI_ENABLED = '1';
+  });
+  afterEach(() => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.WORKSHEET_AI_ENABLED;
+  });
+
+  it('يختار Google عندما يوجد مفتاح Gemini', async () => {
+    const ai = await import('@/lib/worksheets/ai');
+    expect(ai.aiProvider()).toBe('google');
+    expect(ai.aiConfigured()).toBe(true);
+    expect(ai.aiModel()).toBe('gemini-2.5-flash');
+  });
+
+  it('التوليد مقفول بدون WORKSHEET_AI_ENABLED', async () => {
+    delete process.env.WORKSHEET_AI_ENABLED;
+    const ai = await import('@/lib/worksheets/ai');
+    expect(ai.aiConfigured()).toBe(false);
+  });
+
+  it('يبني طلب generateContent صحيحًا مع الصور ويرجع النص', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: '{"title":"ورقة","questions":[]}' }] }, finishReason: 'STOP' }],
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const ai = await import('@/lib/worksheets/ai');
+    const result = await ai.callWorksheetModel({
+      system: 'تعليمات النظام',
+      userText: 'محتوى الدرس',
+      images: [{ mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,AAAA' }],
+      maxTokens: 1000,
+    });
+    expect(result.text).toContain('"questions"');
+    const [url, init] = fetchMock.mock.calls[0] as any;
+    expect(String(url)).toContain('models/gemini-2.5-flash:generateContent');
+    expect((init.headers as any)['x-goog-api-key']).toBe('google-test-key');
+    const body = JSON.parse(String(init.body));
+    expect(body.systemInstruction.parts[0].text).toBe('تعليمات النظام');
+    expect(body.contents[0].parts[0].text).toBe('محتوى الدرس');
+    expect(body.contents[0].parts[1].inline_data.data).toBe('AAAA');
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+  });
+
+  it('يحوّل 429 إلى خطأ حد طلبات واضح', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('quota', { status: 429 })));
+    const ai = await import('@/lib/worksheets/ai');
+    await expect(ai.callWorksheetModel({ system: 's', userText: 'u' })).rejects.toMatchObject({ code: 'rate_limited', status: 429 });
+  });
+
+  it('يبلّغ عن رفض المحتوى', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 })));
+    const ai = await import('@/lib/worksheets/ai');
+    await expect(ai.callWorksheetModel({ system: 's', userText: 'u' })).rejects.toMatchObject({ code: 'blocked' });
   });
 });

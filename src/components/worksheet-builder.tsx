@@ -48,11 +48,12 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
   const [aiOn, setAiOn] = useState<boolean>(aiEnabled);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [aiModel, setAiModel] = useState('');
+  const [aiProvider, setAiProvider] = useState('');
 
   useEffect(() => {
     fetch('/api/worksheets/generate', { cache: 'no-store' })
       .then((response) => response.json())
-      .then((data) => { setAiReady(Boolean(data?.ready)); setAiOn(Boolean(data?.aiEnabled)); setAiModel(String(data?.model ?? '')); })
+      .then((data) => { setAiReady(Boolean(data?.ready)); setAiOn(Boolean(data?.aiEnabled)); setAiModel(String(data?.model ?? '')); setAiProvider(String(data?.provider ?? '')); })
       .catch(() => setAiReady(null));
   }, []);
 
@@ -291,7 +292,7 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
           </div>
           <div className="rounded-xl border border-navy/10 bg-navy-50 px-3 py-2 text-xs font-bold text-navy">
             {aiOn
-              ? (aiReady === false ? '⚠️ مفتاح التوليد غير مضبوط على السيرفر' : `محرك التوليد: ${aiModel || 'جاهز'}`)
+              ? (aiReady === false ? '⚠️ مفتاح التوليد غير مضبوط على السيرفر' : `محرك التوليد: ${aiModel || 'جاهز'}${aiProvider === 'google' ? ' (Google مجاني)' : ''}`)
               : 'الوضع اليدوي — التوليد بالذكاء الاصطناعي مقفول'}
           </div>
         </div>
