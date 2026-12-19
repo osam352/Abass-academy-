@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from 'react';
 import Link from 'next/link';
+import AssistantTeacherTools from './assistant-teacher-tools';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
@@ -141,6 +142,8 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           <span aria-hidden="true" className="text-xl">←</span>
         </Link>
       )}
+
+      {isTeacher && <AssistantTeacherTools />}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
