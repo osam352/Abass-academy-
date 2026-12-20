@@ -47,6 +47,11 @@ async function register(fd: FormData) {
     redirect('/register?error=' + encodeURIComponent(message));
   }
 
+  // وضع التفعيل: تلقائي (افتراضي) أو بموافقة الإدارة — من إعدادات اللوحة.
+  const { data: modeRow } = await client.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle();
+  const autoActivate = String((modeRow as any)?.value ?? 'true') !== 'false';
+  const loginLink = siteUrl() + '/login';
+
   // إشعار الإدارة على البريد: اسم الطالب وبريده وصفه ولينك مباشر لمراجعة الطلبات.
   const pendingLink = siteUrl() + '/admin/students?status=pending';
   await sendEmail({
@@ -65,11 +70,32 @@ async function register(fd: FormData) {
       + '<p><a href="' + pendingLink + '" style="background:#0d2856;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">مراجعة طلبات التفعيل</a></p></div>',
   });
 
-  // Never leave a newly registered student signed in: the database keeps the
-  // profile inactive until an administrator reviews the request.
-  if (data.session) await client.auth.signOut();
+  // بريد ترحيب لولي الأمر: في الوضع التلقائي الحساب جاهز، وفي وضع الموافقة بنوضّح إنه مستني.
+  await sendEmail({
+    to: email,
+    subject: autoActivate ? 'حساب الطالب جاهز — ABASS ACADEMY' : 'تم استلام طلب التسجيل — ABASS ACADEMY',
+    text: autoActivate
+      ? 'أهلاً ' + fullName + '،\n\nحساب الطالب في ABASS ACADEMY جاهز خلاص، ويقدر يدخل من هنا: ' + loginLink + '\n\n'
+        + 'الدخول ببريد ولي الأمر ده وكلمة المرور اللي اخترتها وقت التسجيل. لو نسيتها، استخدم «نسيت كلمة المرور» في صفحة الدخول.\n'
+      : 'أهلاً ' + fullName + '،\n\nوصلنا طلب تسجيل الطالب في ABASS ACADEMY وهو بانتظار تفعيل الإدارة.\n'
+        + 'هنبعتلك رسالة تانية أول ما الحساب يتفعّل.\n',
+    html: '<div dir="rtl" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;line-height:1.9">'
+      + (autoActivate
+        ? '<h2 style="color:#0d2856;margin:0 0 12px">حساب الطالب جاهز</h2><p>أهلاً ' + fullName + '، حساب الطالب في ABASS ACADEMY جاهز خلاص.</p>'
+          + '<p><a href="' + loginLink + '" style="background:#0d2856;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">الدخول إلى الأكاديمية</a></p>'
+          + '<p style="color:#475569;font-size:14px">الدخول ببريد ولي الأمر ده وكلمة المرور اللي اخترتها وقت التسجيل. لو نسيتها، استخدم «نسيت كلمة المرور».</p>'
+        : '<h2 style="color:#0d2856;margin:0 0 12px">تم استلام طلب التسجيل</h2><p>أهلاً ' + fullName + '، طلب التسجيل وصل وهو بانتظار تفعيل الإدارة.</p><p>هنبعتلك رسالة تانية أول ما الحساب يتفعّل.</p>')
+      + '</div>',
+  });
+
+  if (data.session) {
+    if (autoActivate) redirect('/dashboard');
+    await client.auth.signOut();
+  }
   redirect('/login?message=' + encodeURIComponent(
-    'تم استلام طلب التسجيل. إذا وصل رابط تأكيد إلى بريد ولي الأمر، يرجى تأكيده. سيظل الحساب بانتظار مراجعة الإدارة وتفعيله قبل الدخول.'
+    autoActivate
+      ? 'تم إنشاء حسابك وتفعيله. سجّل الدخول ببريد ولي الأمر وكلمة المرور اللي اخترتها.'
+      : 'تم استلام طلب التسجيل. سيظل الحساب بانتظار مراجعة الإدارة وتفعيله قبل الدخول.'
   ));
 }
 
@@ -78,7 +104,7 @@ export default function Register({ searchParams }: { searchParams: { error?: str
     <section className="card space-y-4">
       <div className="text-3xl" aria-hidden="true">🎓</div>
       <h1 className="text-2xl font-extrabold">طلب إنشاء حساب طالب</h1>
-      <p className="leading-8 text-slate-700">يُستخدم بريد ولي الأمر أو المسؤول عن الطالب. بعد إرسال الطلب، يلزم تأكيد البريد عند طلب ذلك، ثم تراجع الإدارة الحساب وتفعّله قبل إتاحة الدخول.</p>
+      <p className="leading-8 text-slate-700">يُستخدم بريد ولي الأمر أو المسؤول عن الطالب للدخول وللاستعادة. بعد إرسال الطلب، هيوصلك على البريد تأكيد بالحساب ولينك الدخول.</p>
       <Err sp={searchParams} />
       <form action={register} className="space-y-3">
         <Field label="اسم الطالب"><input name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="input" /></Field>

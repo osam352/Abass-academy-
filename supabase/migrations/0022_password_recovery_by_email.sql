@@ -81,3 +81,58 @@ end;
 $$;
 
 alter function public.handle_new_user() set search_path = pg_catalog, public;
+
+-- ============ ٤) تفعيل الحسابات الجديدة: تلقائي أو بموافقة ============
+create table if not exists public.app_settings (
+    key text primary key,
+    value text not null,
+    updated_at timestamptz not null default now()
+);
+
+insert into public.app_settings (key, value)
+values ('auto_activate_signups', 'true')
+on conflict (key) do nothing;
+
+alter table public.app_settings enable row level security;
+
+grant select on public.app_settings to anon, authenticated;
+grant insert, update on public.app_settings to authenticated;
+
+drop policy if exists app_settings_select on public.app_settings;
+create policy app_settings_select on public.app_settings
+    for select to anon, authenticated using (true);
+
+drop policy if exists app_settings_write on public.app_settings;
+create policy app_settings_write on public.app_settings
+    for all to authenticated using (private.is_admin()) with check (private.is_admin());
+
+-- دالة إنشاء الملف الشخصي بقت تقرأ الإعداد: تلقائي = الحساب نشط فورًا.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  g text := new.raw_user_meta_data ->> 'grade';
+  p text := regexp_replace(coalesce(new.raw_user_meta_data ->> 'phone', ''), '[^0-9+]', '', 'g');
+  auto_active boolean := coalesce((select value from public.app_settings where key = 'auto_activate_signups'), 'true') <> 'false';
+begin
+  insert into public.profiles (id, full_name, grade, phone, email, is_active)
+  values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120),
+    case when g in (
+      'الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي',
+      'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي',
+      'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي'
+    ) then g end,
+    case when p ~ '^[0-9+]{8,15}$' then p end,
+    new.email,
+    auto_active
+  );
+  return new;
+end;
+$$;
+
+alter function public.handle_new_user() set search_path = pg_catalog, public;

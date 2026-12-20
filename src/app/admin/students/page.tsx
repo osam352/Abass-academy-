@@ -81,6 +81,16 @@ async function upd(fd: FormData) {
     : 'تم الحفظ';
   redirect('/admin/students?ok=' + encodeURIComponent(okMessage));
 }
+async function setActivationMode(fd: FormData) {
+  'use server';
+  await requireAdmin();
+  const mode = String(fd.get('mode') ?? 'auto') === 'manual' ? 'false' : 'true';
+  const { error } = await db().from('app_settings').upsert({ key: 'auto_activate_signups', value: mode, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  revalidatePath('/admin/students');
+  if (error) redirect('/admin/students?error=' + encodeURIComponent('تعذر حفظ الإعداد: ' + error.message));
+  redirect('/admin/students?ok=' + encodeURIComponent(mode === 'true' ? 'الحسابات الجديدة هتتفعّل تلقائيًا' : 'الحسابات الجديدة هتستنى موافقتك'));
+}
+
 export const dynamic = 'force-dynamic';
 export default async function S({ searchParams }: { searchParams: { error?: string; ok?: string; status?: string } }) {
   await requireAdmin();
@@ -95,9 +105,24 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
   ]);
   const pending = pendingCount.count ?? 0;
+  const { data: modeRow } = await s.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle();
+  const autoMode = String((modeRow as any)?.value ?? 'true') !== 'false';
   const activeTotal = activeCount.count ?? 0;
   const tab = (label: string, href: string, on: boolean, badge?: number) => <Link href={href} className={`rounded-full px-4 py-1.5 text-sm font-bold ${on ? 'bg-navy text-white' : 'bg-slate-100 text-navy hover:bg-slate-200'}`}>{label}{badge ? ` (${badge})` : ''}</Link>;
   return (<div className="space-y-3"><h1 className="text-2xl font-extrabold">المستخدمون ({(data ?? []).length})</h1><Err sp={searchParams} />
+    <section className="card flex flex-wrap items-center justify-between gap-3 border-slate-200">
+      <div>
+        <b>تفعيل الحسابات الجديدة:</b> {autoMode ? 'تلقائي — الطالب بيدخل فورًا بعد التسجيل' : 'موافقة يدوية — الحساب بيستنى تفعيلك'}
+        <p className="mt-1 text-xs text-slate-500">ده تحكم في كل التسجيلات الجديدة من غير أي تعديل كود.</p>
+      </div>
+      <form action={setActivationMode} className="flex items-center gap-2">
+        <select name="mode" defaultValue={autoMode ? 'auto' : 'manual'} className="input w-52">
+          <option value="auto">تفعيل تلقائي</option>
+          <option value="manual">موافقة يدوية</option>
+        </select>
+        <button className="btn-ghost">حفظ</button>
+      </form>
+    </section>
     <div className="flex flex-wrap items-center gap-2">
       {tab('الكل', '/admin/students', filter === '')}
       {tab('بانتظار التفعيل', '/admin/students?status=pending', filter === 'pending', pending)}
