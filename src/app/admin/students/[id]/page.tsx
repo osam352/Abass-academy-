@@ -90,7 +90,7 @@ export default async function StudentDetails({ params, searchParams }: { params:
         <p className="text-sm leading-7 text-rose-900">الحذف نهائي: بيتمسح الحساب من نظام الدخول، وملفه الشخصي، وتسجيلاته في الكورسات، وتقدمه في الدروس، ومحاولات اختباراته، وإشعاراته، ونتائج الاختبارات المستقلة. العملية بتتسجل في سجل تدقيق باسمك وتاريخها، ومش ممكن التراجع عنها.</p>
         <form action={removeStudent} className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="id" value={student.id} />
-          <label className="grid gap-1 text-sm font-semibold">اكتب اسم الطالب بالظبط للتأكيد<input name="confirm_name" required className="input" placeholder={student.full_name || 'اسم الطالب'} /></label>
+          <label className="grid gap-1 text-sm font-semibold">اكتب اسم الطالب بالظبط للتأكيد (أو بريد الحساب لو الحساب مالوش اسم)<input name="confirm_name" required className="input" placeholder={student.full_name || 'اسم الطالب'} /></label>
           <label className="grid gap-1 text-sm font-semibold">سبب الحذف (اختياري)<input name="reason" className="input" placeholder="مثال: حساب اختبار" /></label>
           <button className="btn sm:col-span-2 bg-rose-700 text-white hover:bg-rose-800">حذف الحساب نهائيًا</button>
         </form>
