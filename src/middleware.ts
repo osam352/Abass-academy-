@@ -4,6 +4,16 @@ import { NextResponse, type NextRequest } from 'next/server';
 // Refreshes the Supabase session cookie. Without valid env vars the app still runs (public pages show a setup notice).
 export async function middleware(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // روابط Supabase (تأكيد البريد/استعادة كلمة المرور) ممكن ترجع على جذر الموقع بكود لمرة واحدة.
+  // نودّيه على /auth/callback بدل ما يضيع الكود في صفحة عادية.
+  const code = req.nextUrl.searchParams.get('code');
+  if (code && !req.nextUrl.pathname.startsWith('/auth/')) {
+    const target = new URL('/auth/callback', req.url);
+    target.searchParams.set('code', code);
+    const next = req.nextUrl.searchParams.get('next');
+    if (next === '/update-password') target.searchParams.set('next', next);
+    return NextResponse.redirect(target);
+  }
   let res = NextResponse.next({ request: req });
   if (!url || !key) return res;
   try { const u = new URL(url); if (u.protocol !== 'https:' && u.protocol !== 'http:') return res; } catch { return res; }
