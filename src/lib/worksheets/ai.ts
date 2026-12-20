@@ -13,9 +13,18 @@ export const GOOGLE_API_BASE = process.env.WORKSHEET_GOOGLE_BASE || 'https://gen
 
 export type AiProvider = 'google' | 'gateway' | 'none';
 
-/** بوابة التوليد: مقفولة افتراضيًا، وتُفتح صراحةً في بيئة النشر. */
+/**
+ * حالة التوليد:
+ *  - WORKSHEET_AI_ENABLED=0 → مقفول دائمًا (مفتاح إيقاف صريح).
+ *  - WORKSHEET_AI_ENABLED=1 → مفتوح.
+ *  - غير متعين → يعمل تلقائيًا عند وجود مفتاح Google AI Studio على السيرفر،
+ *    ومقفول عند غيابه (يعني مفيش توليد مدفوع بالغلط عبر بوابة Vercel).
+ */
 export function aiEnabled(): boolean {
-  return process.env.WORKSHEET_AI_ENABLED === '1';
+  const flag = process.env.WORKSHEET_AI_ENABLED;
+  if (flag === '0') return false;
+  if (flag === '1') return true;
+  return Boolean(googleKey());
 }
 
 function googleKey(): string {

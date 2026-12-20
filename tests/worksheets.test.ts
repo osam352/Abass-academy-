@@ -270,8 +270,21 @@ describe('مزوّد Google AI Studio (Gemini)', () => {
     expect(ai.aiModel()).toBe('gemini-3.5-flash-lite');
   });
 
-  it('التوليد مقفول بدون WORKSHEET_AI_ENABLED', async () => {
+  it('يعمل تلقائيًا عند وجود مفتاح Gemini، ويتقفل بمفتاح إيقاف صريح', async () => {
     delete process.env.WORKSHEET_AI_ENABLED;
+    const ai = await import('@/lib/worksheets/ai');
+    expect(ai.aiConfigured()).toBe(true);
+    process.env.WORKSHEET_AI_ENABLED = '0';
+    vi.resetModules();
+    const off = await import('@/lib/worksheets/ai');
+    expect(off.aiConfigured()).toBe(false);
+  });
+
+  it('مقفول عند غياب أي مفتاح', async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.AI_GATEWAY_API_KEY;
+    delete process.env.WORKSHEET_AI_ENABLED;
+    vi.resetModules();
     const ai = await import('@/lib/worksheets/ai');
     expect(ai.aiConfigured()).toBe(false);
   });
