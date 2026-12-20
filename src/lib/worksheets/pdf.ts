@@ -207,12 +207,14 @@ function line(
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const clean = sanitizeText(text);
   if (!clean) return [];
+  // هامش أمان بسيط: عرض القياس بيقل شعرة عن عرض الرسم الفعلي مع الخطوط العربية
+  const limit = maxWidth - 8;
   const words = clean.split(' ').filter(Boolean);
   const lines: string[] = [];
   let current = '';
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (runsWidth(layoutRuns(candidate), font, size) <= maxWidth || !current) {
+    if (runsWidth(layoutRuns(candidate), font, size) <= limit || !current) {
       current = candidate;
     } else {
       lines.push(current);
@@ -236,7 +238,7 @@ function ensureSpace(ctx: Ctx, needed: number) {
   ctx.page = ctx.doc.addPage([PAGE_W, PAGE_H]);
   // ترويسة مختصرة للصفحات التالية
   ctx.y = PAGE_H - TOP - 16;
-  line(ctx, `ABASS ACADEMY — ${ctx.title}`, { size: 10, font: ctx.fonts.bold, color: NAVY });
+  line(ctx, `ABASS ACADEMY — ${ctx.title}`, { size: 11, font: ctx.fonts.bold, color: NAVY });
   drawRule(ctx, ctx.y - 8, GOLD, 1.2);
   ctx.y -= 26;
 }
@@ -260,7 +262,7 @@ function drawCircularImage(page: PDFPage, image: any, cx: number, cy: number, r:
 }
 
 function drawFirstPageHeader(ctx: Ctx, logo: any) {
-  const logoSize = 46;
+  const logoSize = 50;
   const logoX = RIGHT - logoSize;
   const logoY = PAGE_H - TOP - logoSize;
   const cx = logoX + logoSize / 2;
@@ -272,20 +274,20 @@ function drawFirstPageHeader(ctx: Ctx, logo: any) {
   }
 
   ctx.y = PAGE_H - TOP - 17;
-  line(ctx, 'ABASS ACADEMY', { x: logoX - 10, size: 13, font: ctx.fonts.bold, color: NAVY });
-  ctx.y -= 15;
-  line(ctx, ctx.ws.meta.teacherName, { x: logoX - 10, size: 9.5, color: SLATE });
+  line(ctx, 'ABASS ACADEMY', { x: logoX - 10, size: 15, font: ctx.fonts.bold, color: NAVY });
+  ctx.y -= 17;
+  line(ctx, ctx.ws.meta.teacherName, { x: logoX - 10, size: 11, color: SLATE });
 
   const badgeText = ctx.variant === 'key' ? 'نموذج الإجابة — للمعلم' : WORKSHEET_TYPES[ctx.ws.settings.type];
-  const badgeSize = 10;
+  const badgeSize = 11.5;
   const badgeRuns = layoutRuns(badgeText);
-  const badgeW = runsWidth(badgeRuns, ctx.fonts.bold, badgeSize) + 20;
-  const badgeH = 22;
-  const badgeY = PAGE_H - TOP - 34;
+  const badgeW = runsWidth(badgeRuns, ctx.fonts.bold, badgeSize) + 22;
+  const badgeH = 25;
+  const badgeY = PAGE_H - TOP - 36;
   drawBox(ctx, LEFT, badgeY, badgeW, badgeH, { border: GOLD, borderWidth: 1.3 });
   let badgeCursor = LEFT + (badgeW - runsWidth(badgeRuns, ctx.fonts.bold, badgeSize)) / 2;
   for (const run of badgeRuns) {
-    ctx.page.drawText(run.text, { x: badgeCursor, y: badgeY + 7, size: badgeSize, font: ctx.fonts.bold, color: NAVY });
+    ctx.page.drawText(run.text, { x: badgeCursor, y: badgeY + 8, size: badgeSize, font: ctx.fonts.bold, color: NAVY });
     badgeCursor += width(run.text, ctx.fonts.bold, badgeSize);
   }
 
@@ -294,73 +296,74 @@ function drawFirstPageHeader(ctx: Ctx, logo: any) {
 }
 
 function drawTitle(ctx: Ctx) {
-  const size = 17;
+  const size = 21;
   const lines = wrapText(ctx.title, ctx.fonts.bold, size, CONTENT_W);
-  ensureSpace(ctx, lines.length * 24 + 10);
+  ensureSpace(ctx, lines.length * 29 + 10);
   for (const text of lines) {
     line(ctx, text, { x: PAGE_W / 2, y: ctx.y, size, font: ctx.fonts.bold, color: NAVY, align: 'center' });
-    ctx.y -= 23;
+    ctx.y -= 28;
   }
-  ctx.y -= 4;
+  ctx.y -= 5;
 }
 
 function drawMeta(ctx: Ctx) {
   const { meta, settings } = ctx.ws;
-  const parts = [
-    `الصف: ${meta.grade}`,
-    `المادة: ${meta.subject} — ${meta.branch}`,
+  const firstRow = [`الصف: ${meta.grade}`, `المادة: ${meta.subject} — ${meta.branch}`].join('   •   ');
+  const secondRow = [
     `الدرس: ${meta.lesson || '—'}`,
     `الزمن: ${settings.minutes} دقيقة`,
     `الدرجة: ${marksLabel(ctx.ws.questions.reduce((sum, q) => sum + q.marks, 0))}`,
+  ].join('   •   ');
+  const size = 12;
+  const lines = [
+    ...wrapText(firstRow, ctx.fonts.regular, size, CONTENT_W - 18),
+    ...wrapText(secondRow, ctx.fonts.regular, size, CONTENT_W - 18),
   ];
-  const size = 10;
-  const text = parts.join('   •   ');
-  const lines = wrapText(text, ctx.fonts.regular, size, CONTENT_W - 16);
-  const boxH = lines.length * 15 + 12;
-  ensureSpace(ctx, boxH + 12);
+  const boxH = lines.length * 18 + 14;
+  ensureSpace(ctx, boxH + 14);
   drawBox(ctx, LEFT, ctx.y - boxH + 12, CONTENT_W, boxH, { fill: LIGHT });
-  let y = ctx.y + 2;
+  let y = ctx.y + 1;
   for (const textLine of lines) {
     line(ctx, textLine, { y, size, color: INK });
-    y -= 15;
+    y -= 18;
   }
-  ctx.y -= boxH + 4;
+  ctx.y -= boxH + 5;
 }
 
 function drawStudentRow(ctx: Ctx) {
-  const size = 10.5;
-  ctx.y -= 16;
+  const size = 12;
+  ctx.y -= 18;
   line(ctx, 'اسم الطالب: ............................................   الفصل: ................   التاريخ: ....... / ....... / ..............', {
     size,
     font: ctx.fonts.bold,
     color: SLATE,
   });
-  ctx.y -= 12;
+  ctx.y -= 14;
 }
 
 function drawKeyNote(ctx: Ctx) {
-  const size = 10.5;
+  const size = 12;
   const text = 'هذا الملف نموذج إجابة للمعلم فقط — لا يُسلَّم للطالب.';
-  const boxH = 24;
-  ctx.y -= 16;
-  drawBox(ctx, LEFT, ctx.y - 6, CONTENT_W, boxH, { fill: AMBER_BG, border: GOLD, borderWidth: 1 });
-  line(ctx, text, { x: PAGE_W / 2, y: ctx.y + 3, size, font: ctx.fonts.bold, color: DARK_RED, align: 'center' });
+  const boxH = 28;
+  ctx.y -= 18;
+  drawBox(ctx, LEFT, ctx.y - 8, CONTENT_W, boxH, { fill: AMBER_BG, border: GOLD, borderWidth: 1 });
+  line(ctx, text, { x: PAGE_W / 2, y: ctx.y + 2, size, font: ctx.fonts.bold, color: DARK_RED, align: 'center' });
   ctx.y -= boxH + 2;
 }
 
 function drawQuestion(ctx: Ctx, question: WorksheetQuestion, index: number) {
   const isKey = ctx.variant === 'key';
-  const promptSize = 11.5;
+  const promptSize = 14;
   const promptLines = wrapText(question.prompt, ctx.fonts.regular, promptSize, CONTENT_W);
-  const promptHeight = promptLines.length * 18;
+  const promptHeight = promptLines.length * 22;
 
-  const optionLines = question.options.map((option) => wrapText(option, ctx.fonts.regular, 11, (CONTENT_W - 20) / 2 - 26));
+  const optionLines = question.options.map((option) => wrapText(option, ctx.fonts.regular, 13, (CONTENT_W - 22) / 2 - 30));
   const optionRows = Math.ceil(optionLines.length / 2);
-  const optionsHeight = optionRows > 0 ? optionRows * 17 + 6 : 0;
+  const optionsHeight = optionRows > 0 ? optionRows * 21 + 13 : 0;
 
   const lines = isKey ? 0 : answerLinesFor(question, ctx.ws);
   const useBox = !isKey && ctx.ws.settings.answerSpace === 'box';
-  const answerHeight = lines * 21 + (useBox ? 76 : 0);
+  const answerHeight = lines * 25 + (useBox ? 82 : 0);
 
   const keyRuns: { text: string; bold?: boolean; color?: any }[] = [];
   if (isKey) {
@@ -371,48 +374,48 @@ function drawQuestion(ctx: Ctx, question: WorksheetQuestion, index: number) {
     if (question.explanation) keyRuns.push({ text: ' — التفسير: ', bold: true, color: DARK_RED }, { text: question.explanation });
   }
   const keyText = keyRuns.map((run) => run.text).join('');
-  const keyLines = isKey ? wrapText(keyText, ctx.fonts.regular, 10, CONTENT_W - 20) : [];
-  const keyHeight = isKey ? keyLines.length * 15 + 14 : 0;
+  const keyLines = isKey ? wrapText(keyText, ctx.fonts.regular, 12, CONTENT_W - 22) : [];
+  const keyHeight = isKey ? keyLines.length * 18 + 16 : 0;
 
-  const blockHeight = 22 + promptHeight + optionsHeight + answerHeight + keyHeight + 14;
-  ensureSpace(ctx, Math.min(blockHeight, 240));
+  const blockHeight = 26 + promptHeight + optionsHeight + answerHeight + keyHeight + 16;
+  ensureSpace(ctx, Math.min(blockHeight, 320));
 
   // رأس السؤال: رقم الوردينال في مربع كحلي يمينًا، النوع بجواره، والدرجة يسارًا
   const numLabel = ordinal(index);
-  const numSize = 10;
+  const numSize = 11;
   const numRuns = layoutRuns(numLabel);
-  const numW = runsWidth(numRuns, ctx.fonts.bold, numSize) + 14;
-  const headY = ctx.y - 16;
-  drawBox(ctx, RIGHT - numW, headY, numW, 18, { fill: NAVY });
+  const numW = runsWidth(numRuns, ctx.fonts.bold, numSize) + 16;
+  const headY = ctx.y - 18;
+  drawBox(ctx, RIGHT - numW, headY, numW, 21, { fill: NAVY });
   let numCursor = RIGHT - numW + 7;
   for (const run of numRuns) {
-    ctx.page.drawText(run.text, { x: numCursor, y: headY + 4, size: numSize, font: ctx.fonts.bold, color: WHITE });
+    ctx.page.drawText(run.text, { x: numCursor, y: headY + 5, size: numSize, font: ctx.fonts.bold, color: WHITE });
     numCursor += width(run.text, ctx.fonts.bold, numSize);
   }
-  line(ctx, QUESTION_KINDS[question.kind] ?? 'سؤال', { x: RIGHT - numW - 8, size: 10.5, font: ctx.fonts.bold, color: MUTED, y: headY + 4 });
+  line(ctx, QUESTION_KINDS[question.kind] ?? 'سؤال', { x: RIGHT - numW - 8, size: 12, font: ctx.fonts.bold, color: MUTED, y: headY + 5 });
 
   const marksText = `${marksLabel(question.marks)} درجة`;
-  const marksSize = 9.5;
+  const marksSize = 10.5;
   const marksRuns = layoutRuns(marksText);
-  const marksW = runsWidth(marksRuns, ctx.fonts.bold, marksSize) + 14;
-  drawBox(ctx, LEFT, headY, marksW, 18, { border: BORDER, borderWidth: 1 });
+  const marksW = runsWidth(marksRuns, ctx.fonts.bold, marksSize) + 16;
+  drawBox(ctx, LEFT, headY, marksW, 21, { border: BORDER, borderWidth: 1 });
   let marksCursor = LEFT + 7;
   for (const run of marksRuns) {
-    ctx.page.drawText(run.text, { x: marksCursor, y: headY + 4, size: marksSize, font: ctx.fonts.bold, color: NAVY });
+    ctx.page.drawText(run.text, { x: marksCursor, y: headY + 5, size: marksSize, font: ctx.fonts.bold, color: NAVY });
     marksCursor += width(run.text, ctx.fonts.bold, marksSize);
   }
-  ctx.y = headY - 10;
+  ctx.y = headY - 12;
 
   // نص السؤال
   for (const text of promptLines) {
     line(ctx, text, { y: ctx.y, size: promptSize, color: INK });
-    ctx.y -= 18;
+    ctx.y -= 22;
   }
 
   // الاختيارات في عمودين (العمود الأول يمين)
   if (question.options.length > 0) {
     ctx.y -= 2;
-    const colWidth = (CONTENT_W - 20) / 2;
+    const colWidth = (CONTENT_W - 22) / 2;
     const rows = Math.ceil(question.options.length / 2);
     let rowY = ctx.y;
     for (let row = 0; row < rows; row += 1) {
@@ -420,49 +423,49 @@ function drawQuestion(ctx: Ctx, question: WorksheetQuestion, index: number) {
         const optionIndex = row * 2 + col;
         if (optionIndex >= question.options.length) break;
         const colRight = col === 0 ? RIGHT : RIGHT - colWidth - 20;
-        const circleX = colRight - 8;
-        const circleY = rowY - 5;
-        ctx.page.drawCircle({ x: circleX, y: circleY, size: 7.5, borderColor: NAVY, borderWidth: 1.2 });
+        const circleX = colRight - 9;
+        const circleY = rowY - 6;
+        ctx.page.drawCircle({ x: circleX, y: circleY, size: 8.5, borderColor: NAVY, borderWidth: 1.2 });
         const letter = ['أ', 'ب', 'ج', 'د', 'هـ'][optionIndex] ?? String(optionIndex + 1);
         const letterRuns = layoutRuns(letter);
-        const letterW = runsWidth(letterRuns, ctx.fonts.bold, 8);
+        const letterW = runsWidth(letterRuns, ctx.fonts.bold, 9.5);
         let letterCursor = circleX - letterW / 2;
         for (const run of letterRuns) {
-          ctx.page.drawText(run.text, { x: letterCursor, y: circleY - 3, size: 8, font: ctx.fonts.bold, color: NAVY });
-          letterCursor += width(run.text, ctx.fonts.bold, 8);
+          ctx.page.drawText(run.text, { x: letterCursor, y: circleY - 3.5, size: 9.5, font: ctx.fonts.bold, color: NAVY });
+          letterCursor += width(run.text, ctx.fonts.bold, 9.5);
         }
         let textY = rowY;
         for (const text of optionLines[optionIndex]) {
-          line(ctx, text, { x: colRight - 20, y: textY, size: 11, color: INK });
-          textY -= 15;
+          line(ctx, text, { x: colRight - 22, y: textY, size: 13, color: INK });
+          textY -= 18;
         }
       }
-      rowY -= 17;
+      rowY -= 21;
     }
-    ctx.y = rowY - 4;
+    ctx.y = rowY - 18;
   }
 
   // مساحة الإجابة
   for (let i = 0; i < lines; i += 1) {
-    ctx.y -= 14;
+    ctx.y -= 17;
     ctx.page.drawLine({ start: { x: LEFT, y: ctx.y }, end: { x: RIGHT, y: ctx.y }, thickness: 0.8, color: DASH, dashArray: [3, 3] });
-    ctx.y -= 7;
+    ctx.y -= 8;
   }
   if (useBox) {
     ctx.y -= 8;
-    drawBox(ctx, LEFT, ctx.y - 66, CONTENT_W, 66, { border: DASH, borderWidth: 0.8 });
-    ctx.y -= 74;
+    drawBox(ctx, LEFT, ctx.y - 74, CONTENT_W, 74, { border: DASH, borderWidth: 0.8 });
+    ctx.y -= 82;
   }
 
   // صندوق الإجابة في نموذج المعلم
   if (isKey && keyLines.length > 0) {
     ctx.y -= 6;
     const boxH = keyHeight;
-    drawBox(ctx, LEFT, ctx.y - boxH + 12, CONTENT_W, boxH, { fill: AMBER_BG, border: GOLD, borderWidth: 0.8 });
-    let textY = ctx.y + 3;
+    drawBox(ctx, LEFT, ctx.y - boxH + 14, CONTENT_W, boxH, { fill: AMBER_BG, border: GOLD, borderWidth: 0.8 });
+    let textY = ctx.y + 2;
     for (const text of keyLines) {
-      line(ctx, text, { x: RIGHT - 8, y: textY, size: 10, color: INK });
-      textY -= 15;
+      line(ctx, text, { x: RIGHT - 9, y: textY, size: 12, color: INK });
+      textY -= 18;
     }
     ctx.y -= boxH;
   }
@@ -473,12 +476,12 @@ function drawQuestion(ctx: Ctx, question: WorksheetQuestion, index: number) {
 function drawMarksTable(ctx: Ctx) {
   const questions = ctx.ws.questions;
   const total = questions.reduce((sum, question) => sum + question.marks, 0);
-  const rowH = 18;
-  const headerH = 20;
-  const tableH = headerH + rowH * (questions.length + 1) + 6;
+  const rowH = 21;
+  const headerH = 23;
+  const tableH = headerH + rowH * (questions.length + 1) + 8;
   ensureSpace(ctx, tableH);
 
-  const colMarks = 80;
+  const colMarks = 84;
   const colKind = 190;
   const colQuestion = CONTENT_W - colMarks - colKind;
   const cols = [colQuestion, colKind, colMarks];
@@ -489,7 +492,7 @@ function drawMarksTable(ctx: Ctx) {
   for (let i = 0; i < cols.length; i += 1) {
     const w = cols[i];
     drawBox(ctx, x - w, y, w, headerH, { fill: LIGHT, border: SLATE, borderWidth: 0.8 });
-    line(ctx, headers[i], { x: x - w / 2, y: y + 6, size: 10, font: ctx.fonts.bold, color: NAVY, align: 'center' });
+    line(ctx, headers[i], { x: x - w / 2, y: y + 7, size: 11.5, font: ctx.fonts.bold, color: NAVY, align: 'center' });
     x -= w;
   }
   y -= rowH;
@@ -500,7 +503,7 @@ function drawMarksTable(ctx: Ctx) {
     for (let i = 0; i < cols.length; i += 1) {
       const w = cols[i];
       drawBox(ctx, cx - w, y, w, rowH, { border: SLATE, borderWidth: 0.8 });
-      line(ctx, cells[i], { x: cx - w / 2, y: y + 5, size: 9.5, color: INK, align: 'center' });
+      line(ctx, cells[i], { x: cx - w / 2, y: y + 6, size: 11, color: INK, align: 'center' });
       cx -= w;
     }
     y -= rowH;
@@ -511,7 +514,7 @@ function drawMarksTable(ctx: Ctx) {
   for (let i = 0; i < cols.length; i += 1) {
     const w = cols[i];
     drawBox(ctx, cx - w, y, w, rowH, { border: SLATE, borderWidth: 0.8 });
-    line(ctx, totalCells[i], { x: cx - w / 2, y: y + 5, size: 10, font: ctx.fonts.bold, color: NAVY, align: 'center' });
+    line(ctx, totalCells[i], { x: cx - w / 2, y: y + 6, size: 11.5, font: ctx.fonts.bold, color: NAVY, align: 'center' });
     cx -= w;
   }
   ctx.y = y - 14;
@@ -521,8 +524,8 @@ function drawClosing(ctx: Ctx) {
   ensureSpace(ctx, 40);
   line(ctx, ctx.variant === 'key' ? 'نهاية نموذج الإجابة' : 'انتهت الورقة — بالتوفيق والنجاح', {
     x: PAGE_W / 2,
-    y: ctx.y - 12,
-    size: 11.5,
+    y: ctx.y - 14,
+    size: 13,
     font: ctx.fonts.bold,
     color: NAVY,
     align: 'center',
@@ -536,9 +539,9 @@ function drawFooters(ctx: Ctx) {
   pages.forEach((page, index) => {
     page.drawLine({ start: { x: LEFT, y: 34 }, end: { x: RIGHT, y: 34 }, thickness: 0.6, color: BORDER });
     const footerCtx = { ...ctx, page };
-    line(footerCtx, `ABASS ACADEMY — ${meta.teacherName}`, { y: 22, size: 8, color: SLATE });
-    line(footerCtx, `${meta.grade} — ${meta.subject} — ${meta.lesson || meta.branch}`, { x: LEFT, y: 22, size: 8, color: SLATE, align: 'left' });
-    line(footerCtx, `صفحة ${index + 1} من ${pages.length} — ${WORKSHEET_TYPES[settings.type]}`, { x: PAGE_W / 2, y: 22, size: 8, color: MUTED, align: 'center' });
+    line(footerCtx, `ABASS ACADEMY — ${meta.teacherName}`, { y: 21, size: 8.5, color: SLATE });
+    line(footerCtx, `${meta.grade} — ${meta.subject} — ${meta.lesson || meta.branch}`, { x: LEFT, y: 21, size: 8.5, color: SLATE, align: 'left' });
+    line(footerCtx, `صفحة ${index + 1} من ${pages.length} — ${WORKSHEET_TYPES[settings.type]}`, { x: PAGE_W / 2, y: 21, size: 8.5, color: MUTED, align: 'center' });
   });
 }
 
