@@ -90,13 +90,31 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
     quizIds = quizRows.filter((quiz: any) => courseIds.has(quiz.course_id)).map((quiz: any) => quiz.id);
   }
 
+  // البحث كمان في اسم الاختبار واسم الكورس: بنجيب الاختبارات اللي اسمها أو اسم كورسها فيه الكلمة،
+  // وندخلها في نفس شرط البحث بدل ما نرجّع الفلترة للمتصفح.
+  const normalizedTerm = term.toLocaleLowerCase('ar');
+  const termQuizIds = normalizedTerm
+    ? quizRows
+        .filter((quiz: any) => {
+          const course: any = courseMap.get(quiz.course_id);
+          return [quiz.title, course?.title]
+            .some((value) => String(value ?? '').toLocaleLowerCase('ar').includes(normalizedTerm));
+        })
+        .map((quiz: any) => quiz.id)
+        .slice(0, 150) // حد أقصى لطول الرابط: كلمة عامة جدًا مش هتضيف قيمة بعد كده
+    : [];
+
   let query = s
     .from('questions')
     .select('id,prompt,type,topic,points,quiz_id,position', { count: 'exact' })
     .order('position');
   if (type) query = query.eq('type', type);
-  const safeTerm = term.replace(/[%,()*]/g, ' ').trim();
-  if (safeTerm) query = query.or('prompt.ilike.%' + safeTerm + '%,topic.ilike.%' + safeTerm + '%');
+  const safeTerm = term.replace(/[%,()*"\\]/g, ' ').trim();
+  if (safeTerm) {
+    const filters = ['prompt.ilike.%' + safeTerm + '%', 'topic.ilike.%' + safeTerm + '%'];
+    if (termQuizIds.length) filters.push('quiz_id.in.(' + termQuizIds.join(',') + ')');
+    query = query.or(filters.join(','));
+  }
   if (quizIds) query = quizIds.length ? query.in('quiz_id', quizIds) : query.eq('quiz_id', '00000000-0000-0000-0000-000000000000');
 
   const from = (page - 1) * PAGE_SIZE;
