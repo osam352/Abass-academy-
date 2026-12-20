@@ -106,10 +106,13 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
   ]);
   const pending = pendingCount.count ?? 0;
   const { data: modeRow } = await s.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle();
+  const { data: deletions } = await s.from('account_deletions').select('full_name,email,grade,deleted_at,deleted_by_email').order('deleted_at', { ascending: false }).limit(5);
   const autoMode = String((modeRow as any)?.value ?? 'true') !== 'false';
   const activeTotal = activeCount.count ?? 0;
   const tab = (label: string, href: string, on: boolean, badge?: number) => <Link href={href} className={`rounded-full px-4 py-1.5 text-sm font-bold ${on ? 'bg-navy text-white' : 'bg-slate-100 text-navy hover:bg-slate-200'}`}>{label}{badge ? ` (${badge})` : ''}</Link>;
   return (<div className="space-y-3"><h1 className="text-2xl font-extrabold">المستخدمون ({(data ?? []).length})</h1><Err sp={searchParams} />
+    {(deletions ?? []).length > 0 && <details className="card text-sm"><summary className="cursor-pointer font-bold">سجل آخر عمليات الحذف ({(deletions ?? []).length})</summary>
+      <ul className="mt-2 space-y-1 text-slate-700">{(deletions ?? []).map((d: any, i: number) => <li key={i}>{d.full_name || 'بدون اسم'} · {d.email || '—'} · {d.grade || 'صف غير محدد'} · {fmt(d.deleted_at)} · بواسطة {d.deleted_by_email || '—'}</li>)}</ul></details>}
     <section className="card flex flex-wrap items-center justify-between gap-3 border-slate-200">
       <div>
         <b>تفعيل الحسابات الجديدة:</b> {autoMode ? 'تلقائي — الطالب بيدخل فورًا بعد التسجيل' : 'موافقة يدوية — الحساب بيستنى تفعيلك'}

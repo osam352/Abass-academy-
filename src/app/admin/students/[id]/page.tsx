@@ -1,7 +1,22 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/supabase';
 import { requireAdmin } from '@/lib/auth';
+import { Err } from '@/components';
+
+async function removeStudent(fd: FormData) {
+  'use server';
+  await requireAdmin();
+  const id = String(fd.get('id') ?? '');
+  const confirmName = String(fd.get('confirm_name') ?? '');
+  const reason = String(fd.get('reason') ?? '');
+  if (!id) redirect('/admin/students?error=' + encodeURIComponent('طلب غير صحيح.'));
+  const { error } = await db().rpc('admin_delete_student', { target: id, confirm_name: confirmName, reason });
+  if (error) redirect('/admin/students/' + id + '?error=' + encodeURIComponent(error.message));
+  revalidatePath('/admin/students');
+  redirect('/admin/students?ok=' + encodeURIComponent('تم حذف حساب الطالب نهائيًا، واتسجلت العملية في سجل التدقيق.'));
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +27,7 @@ type Analytics = { courses?: CourseProgress[]; attempts?: Attempt[]; average_pct
 const date = (value?: string | null) =>
   value ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
 
-export default async function StudentDetails({ params }: { params: { id: string } }) {
+export default async function StudentDetails({ params, searchParams }: { params: { id: string }; searchParams: { error?: string; ok?: string } }) {
   await requireAdmin();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.id)) notFound();
 
@@ -30,6 +45,7 @@ export default async function StudentDetails({ params }: { params: { id: string 
   return (
     <div className="space-y-5">
       <Link href="/admin/students" className="text-sm font-bold text-blue-700 underline">العودة إلى المستخدمين</Link>
+      <Err sp={searchParams} />
       <section className="card space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-extrabold">متابعة الطالب: {student.full_name || 'بدون اسم'}</h1>
@@ -68,6 +84,17 @@ export default async function StudentDetails({ params }: { params: { id: string 
           {weakTopics.length ? <div className="flex flex-wrap gap-2">{weakTopics.map((topic) => <span key={topic} className="rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-900">{topic}</span>)}</div> : <p className="text-sm text-slate-600">لا توجد موضوعات ضعيفة مسجلة حاليًا.</p>}
         </section>
       </>}
+
+      <section className="card space-y-3 border-rose-200 bg-rose-50">
+        <h2 className="text-xl font-extrabold text-rose-900">حذف حساب الطالب</h2>
+        <p className="text-sm leading-7 text-rose-900">الحذف نهائي: بيتمسح الحساب من نظام الدخول، وملفه الشخصي، وتسجيلاته في الكورسات، وتقدمه في الدروس، ومحاولات اختباراته، وإشعاراته، ونتائج الاختبارات المستقلة. العملية بتتسجل في سجل تدقيق باسمك وتاريخها، ومش ممكن التراجع عنها.</p>
+        <form action={removeStudent} className="grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="id" value={student.id} />
+          <label className="grid gap-1 text-sm font-semibold">اكتب اسم الطالب بالظبط للتأكيد<input name="confirm_name" required className="input" placeholder={student.full_name || 'اسم الطالب'} /></label>
+          <label className="grid gap-1 text-sm font-semibold">سبب الحذف (اختياري)<input name="reason" className="input" placeholder="مثال: حساب اختبار" /></label>
+          <button className="btn sm:col-span-2 bg-rose-700 text-white hover:bg-rose-800">حذف الحساب نهائيًا</button>
+        </form>
+      </section>
     </div>
   );
 }
