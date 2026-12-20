@@ -142,6 +142,8 @@ function normalizeQuestion(raw: any, allowed: QuestionKind[], index: number): { 
       marks,
       difficulty,
       topic: clean(raw?.topic, 120),
+      sourceQuote: clean(raw?.source_quote ?? raw?.sourceQuote ?? raw?.quote, 600),
+      sourceLocation: clean(raw?.source_location ?? raw?.sourceLocation ?? raw?.location, 200),
       answerLines,
     },
   };

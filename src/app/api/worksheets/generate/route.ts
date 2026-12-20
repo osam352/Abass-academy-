@@ -5,6 +5,7 @@ import { GRADES } from '@/lib/ar';
 import { AiError, aiConfigured, aiEnabled, aiModel, aiProvider, callWorksheetModel } from '@/lib/worksheets/ai';
 import { buildRepairText, buildUserText, systemPrompt } from '@/lib/worksheets/prompt';
 import { normalizeWorksheet, parseModelJson } from '@/lib/worksheets/validate';
+import { verifyWorksheet } from '@/lib/worksheets/verify';
 import {
   ANSWER_SPACES,
   DIFFICULTIES,
@@ -144,11 +145,13 @@ export async function POST(request: Request) {
     }
 
     const { worksheet, warnings } = normalizeWorksheet(raw, req, first.model);
+    // مرحلة ثانية: توثيق المصدر ومراجعة كل إجابة على المقطع المصدر فقط.
+    const verified = await verifyWorksheet(worksheet, text);
     if (mode === 'single') {
-      const question = worksheet.questions[0];
-      return json({ question, warnings, model: first.model });
+      const question = verified.worksheet.questions[0];
+      return json({ question, warnings: [...warnings, ...verified.warnings], model: first.model });
     }
-    return json({ worksheet, warnings, model: first.model });
+    return json({ worksheet: verified.worksheet, warnings: [...warnings, ...verified.warnings], model: first.model });
   } catch (error) {
     if (error instanceof AiError) {
       const message = error.code === 'not_configured'

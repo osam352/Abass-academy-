@@ -63,6 +63,14 @@ export type WorksheetQuestion = {
   marks: number;
   difficulty: 'easy' | 'medium' | 'hard';
   topic: string;
+  /** المقطع الحرفي من نص الدرس الذي بُني عليه السؤال (توثيق المصدر) */
+  sourceQuote?: string;
+  /** مكان المقطع في الدرس كما ذكره النموذج (مثال: «صياغته — البند ٢») */
+  sourceLocation?: string;
+  /** نتيجة مراجعة الإجابة على المقطع المصدر: مؤكدة أو محتاجة مراجعة */
+  verification?: 'verified' | 'unverified';
+  /** سبب الحاجة للمراجعة أو ملاحظة التحقق */
+  verificationNote?: string;
   /** عدد أسطر الإجابة المطبوعة (للأسئلة المقالية والتطبيقية) */
   answerLines: number;
 };

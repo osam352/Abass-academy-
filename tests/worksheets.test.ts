@@ -171,8 +171,15 @@ describe('مسار التوليد /api/worksheets/generate', () => {
   const payload = {
     title: 'ورقة عمل — اسم الفاعل',
     source_text: 'اسم الفاعل يُصاغ على وزن فاعل.',
-    questions: [mcq('اختر اسم الفاعل من «كتب»', 'كاتب')],
+    questions: [{
+      ...mcq('اختر وزن اسم الفاعل من الفعل الثلاثي', 'فاعل', ['فاعل', 'مفعول', 'فعال', 'مفعال']),
+      source_quote: 'اسم الفاعل يُصاغ من الفعل الثلاثي على وزن فاعل',
+      source_location: 'الصياغة',
+    }],
   };
+
+  const verifyBody = (status = 'verified') => JSON.stringify({ results: [{ index: 1, status, reason: status === 'verified' ? '' : 'المقطع لا يثبت الإجابة' }] });
+  const modelResponse = (content: string) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
 
   const buildRequest = () => new Request('http://localhost/api/worksheets/generate', {
     method: 'POST',
@@ -211,32 +218,54 @@ describe('مسار التوليد /api/worksheets/generate', () => {
     expect(response.status).toBe(400);
   });
 
-  it('يولّد ورقة صالحة للمعلم', async () => {
+  it('يولّد ورقة صالحة للمعلم مع توثيق المصدر ومراجعة الإجابة', async () => {
     vi.doMock('@/lib/auth', () => ({ session: async () => ({ user: { id: 'u1' }, profile: { role: 'teacher', is_active: true } }) }));
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }), { status: 200 }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(modelResponse(JSON.stringify(payload)))
+      .mockResolvedValueOnce(modelResponse(verifyBody('verified')));
     vi.stubGlobal('fetch', fetchMock);
     const { POST } = await import('@/app/api/worksheets/generate/route');
     const response = await POST(buildRequest());
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.worksheet.questions).toHaveLength(1);
-    expect(body.worksheet.questions[0].answer).toBe('كاتب');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(body.worksheet.questions[0].answer).toBe('فاعل');
+    expect(body.worksheet.questions[0].sourceQuote).toContain('على وزن فاعل');
+    expect(body.worksheet.questions[0].verification).toBe('verified');
+    // نداء أول للتوليد + نداء ثانٍ لمراجعة الإجابات
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     const sent = JSON.parse(String((fetchMock.mock.calls[0] as any)[1]?.body));
     expect(sent.messages[0].role).toBe('system');
     expect(String(sent.messages[1].content[0].text)).toContain('اسم الفاعل');
+    const verifySent = JSON.parse(String((fetchMock.mock.calls[1] as any)[1]?.body));
+    expect(String(verifySent.messages[0].content)).toContain('مراجع لغوي');
+  });
+
+  it('يعلّم الإجابة كغير مؤكدة لو النموذج شاف إنها مش مثبتة بالمقطع', async () => {
+    vi.doMock('@/lib/auth', () => ({ session: async () => ({ user: { id: 'u1' }, profile: { role: 'teacher', is_active: true } }) }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(modelResponse(JSON.stringify(payload)))
+      .mockResolvedValueOnce(modelResponse(verifyBody('unverified')));
+    vi.stubGlobal('fetch', fetchMock);
+    const { POST } = await import('@/app/api/worksheets/generate/route');
+    const response = await POST(buildRequest());
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.worksheet.questions[0].verification).toBe('unverified');
+    expect(String(body.warnings.join(' '))).toContain('محتاج مراجعة');
   });
 
   it('يعيد المحاولة عند إخراج غير صالح من النموذج', async () => {
     vi.doMock('@/lib/auth', () => ({ session: async () => ({ user: { id: 'u1' }, profile: { role: 'teacher', is_active: true } }) }));
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: 'هذا ليس JSON' } }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(payload) } }] }), { status: 200 }));
+      .mockResolvedValueOnce(modelResponse('هذا ليس JSON'))
+      .mockResolvedValueOnce(modelResponse(JSON.stringify(payload)))
+      .mockResolvedValueOnce(modelResponse(verifyBody('verified')));
     vi.stubGlobal('fetch', fetchMock);
     const { POST } = await import('@/app/api/worksheets/generate/route');
     const response = await POST(buildRequest());
     expect(response.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('يرجع خطأ واضحًا عند فشل البوابة', async () => {
