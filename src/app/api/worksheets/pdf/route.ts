@@ -88,8 +88,14 @@ export async function POST(request: Request) {
   if (!worksheet) return json({ error: 'الورقة غير مكتملة أو مافيهاش أسئلة.' }, 400);
   const variant: WorksheetPdfVariant = body?.variant === 'key' ? 'key' : 'student';
 
+  // العلامة المائية: اسم المعلم في نسخة المعلم، واسم الطالب لو الطالب هو اللي بيحمّل نسخته، وإلا اسم الأكاديمية.
+  const profileName = String((profile as any)?.full_name ?? (profile as any)?.name ?? '').trim();
+  const watermark = variant === 'key'
+    ? (worksheet.meta.teacherName || 'عباس أكاديمي')
+    : (isStaffProfile(profile) ? 'عباس أكاديمي' : (profileName || 'عباس أكاديمي'));
+
   try {
-    const pdf = await renderWorksheetPdf(worksheet, variant);
+    const pdf = await renderWorksheetPdf(worksheet, variant, { watermark });
     const name = fileName(worksheet, variant);
     return new NextResponse(Buffer.from(pdf), {
       status: 200,

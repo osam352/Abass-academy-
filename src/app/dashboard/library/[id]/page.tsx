@@ -122,6 +122,7 @@ export default async function LibraryResourcePage({ params }: { params: { id: st
         <MarkdownContent source={content} />
         <div className="mt-8 border-t border-slate-200 pt-3 text-center text-xs text-slate-500 print:block">
           إعداد الأستاذ أسامة عباس · عباس أكاديمي
+          <span className="mt-1 block font-bold text-slate-600">© عباس أكاديمي — ممنوع إعادة النشر</span>
         </div>
       </article>
     </main>

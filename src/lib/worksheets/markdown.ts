@@ -1,5 +1,7 @@
 import { QUESTION_KINDS, WORKSHEET_TYPES, type Worksheet, type WorksheetQuestion } from './types';
 
+export const COPYRIGHT_MD = '© عباس أكاديمي — ممنوع إعادة النشر';
+
 const AR_ORDINALS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
   'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
   'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
@@ -53,6 +55,8 @@ export function toStudentMarkdown(worksheet: Worksheet): string {
   lines.push('');
   lines.push('---');
   lines.push('**انتهت الورقة — بالتوفيق والنجاح**');
+  lines.push('');
+  lines.push(COPYRIGHT_MD);
   return lines.join('\n');
 }
 
@@ -104,6 +108,8 @@ export function toAnswerKeyMarkdown(worksheet: Worksheet): string {
   lines.push('---');
   lines.push(`**حالة التوثيق:** ${questions.length - needsReview} من ${questions.length} إجابة مؤكدة على نص الدرس${needsReview ? ` — ${needsReview} محتاج مراجعة` : ''}`);
   lines.push(`**توزيع الدرجات:** ${questions.map((question, index) => `${ordinal(index)} = ${marksLabel(question.marks)}`).join(' · ')} — **المجموع: ${marksLabel(questions.reduce((sum, question) => sum + question.marks, 0))}**`);
+  lines.push('');
+  lines.push(COPYRIGHT_MD);
   return lines.join('\n');
 }
 

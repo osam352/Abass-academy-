@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { PDFDocument, PDFFont, PDFPage, rgb, pushGraphicsState, popGraphicsState, moveTo, appendBezierCurve, closePath, clip, endPath } from 'pdf-lib';
+import { PDFDocument, PDFFont, PDFPage, rgb, degrees, pushGraphicsState, popGraphicsState, moveTo, appendBezierCurve, closePath, clip, endPath } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import bidiFactory from 'bidi-js';
 import { ArabicShaper } from 'arabic-persian-reshaper';
@@ -533,20 +533,63 @@ function drawClosing(ctx: Ctx) {
   ctx.y -= 26;
 }
 
+export const COPYRIGHT_LINE = '© عباس أكاديمي — ممنوع إعادة النشر';
+
+/** الخط الفاصل فوق الفوتر — يُرسم قبل العلامة المائية حتى تبقى تحته. */
+function drawFooterRule(ctx: Ctx) {
+  ctx.doc.getPages().forEach((page) => {
+    page.drawLine({ start: { x: LEFT, y: 46 }, end: { x: RIGHT, y: 46 }, thickness: 0.6, color: BORDER });
+  });
+}
+
 function drawFooters(ctx: Ctx) {
   const { meta, settings } = ctx.ws;
   const pages = ctx.doc.getPages();
   pages.forEach((page, index) => {
-    page.drawLine({ start: { x: LEFT, y: 34 }, end: { x: RIGHT, y: 34 }, thickness: 0.6, color: BORDER });
     const footerCtx = { ...ctx, page };
-    line(footerCtx, `ABASS ACADEMY — ${meta.teacherName}`, { y: 21, size: 8.5, color: SLATE });
-    line(footerCtx, `${meta.grade} — ${meta.subject} — ${meta.lesson || meta.branch}`, { x: LEFT, y: 21, size: 8.5, color: SLATE, align: 'left' });
-    line(footerCtx, `صفحة ${index + 1} من ${pages.length} — ${WORKSHEET_TYPES[settings.type]}`, { x: PAGE_W / 2, y: 21, size: 8.5, color: MUTED, align: 'center' });
+    line(footerCtx, `ABASS ACADEMY — ${meta.teacherName}`, { y: 34, size: 8.5, color: SLATE });
+    line(footerCtx, `${meta.grade} — ${meta.subject} — ${meta.lesson || meta.branch}`, { x: LEFT, y: 34, size: 8.5, color: SLATE, align: 'left' });
+    line(footerCtx, `صفحة ${index + 1} من ${pages.length} — ${WORKSHEET_TYPES[settings.type]}`, { x: PAGE_W / 2, y: 34, size: 8.5, color: MUTED, align: 'center' });
+    line(footerCtx, COPYRIGHT_LINE, { y: 21, size: 8.5, color: SLATE, align: 'right' });
+  });
+}
+
+/** علامة مائية قطرية خفيفة على كل صفحة باسم صاحب النسخة. */
+function drawWatermark(doc: PDFDocument, fonts: Fonts, label: string) {
+  const text = sanitizeText(label || 'عباس أكاديمي').replace(/\s+/g, ' ').trim().slice(0, 48) || 'عباس أكاديمي';
+  const size = 46;
+  const runs = layoutRuns(text);
+  if (!runs.length) return;
+  const totalW = runsWidth(runs, fonts.bold, size);
+  doc.getPages().forEach((page) => {
+    let cursor = (PAGE_W - totalW) / 2;
+    const y = PAGE_H / 2 - 40;
+    for (const run of runs) {
+      page.drawText(run.text, {
+        x: cursor,
+        y,
+        size,
+        font: fonts.bold,
+        color: NAVY,
+        opacity: 0.07,
+        rotate: degrees(45),
+      });
+      cursor += width(run.text, fonts.bold, size);
+    }
   });
 }
 
 /** يبني ملف PDF كامل للورقة (نسخة الطالب أو نموذج الإجابة) ويرجّع البايتات. */
-export async function renderWorksheetPdf(worksheet: Worksheet, variant: WorksheetPdfVariant = 'student'): Promise<Uint8Array> {
+export type WorksheetPdfOptions = {
+  /** اسم صاحب النسخة اللي يظهر في العلامة المائية (اسم الطالب أو المعلم). */
+  watermark?: string;
+};
+
+export async function renderWorksheetPdf(
+  worksheet: Worksheet,
+  variant: WorksheetPdfVariant = 'student',
+  options: WorksheetPdfOptions = {}
+): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(sanitizeText(worksheet.meta.title || `${WORKSHEET_TYPES[worksheet.settings.type]} — ${worksheet.meta.lesson || worksheet.meta.branch}`));
   doc.setAuthor(sanitizeText(worksheet.meta.teacherName || 'ABASS ACADEMY'));
@@ -583,6 +626,8 @@ export async function renderWorksheetPdf(worksheet: Worksheet, variant: Workshee
 
   if (variant === 'key') drawMarksTable(ctx);
   drawClosing(ctx);
+  drawFooterRule(ctx);
+  drawWatermark(doc, fonts, options.watermark || worksheet.meta.teacherName || 'عباس أكاديمي');
   drawFooters(ctx);
 
   return doc.save();
