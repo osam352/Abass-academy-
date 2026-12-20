@@ -1,4 +1,5 @@
 import { InteractivePractice } from './interactive-practice';
+import { readBodyLines } from '@/lib/lesson-body';
 
 const sectionStyles = ['border-sky-200 bg-sky-50','border-emerald-200 bg-emerald-50','border-violet-200 bg-violet-50','border-amber-200 bg-amber-50','border-rose-200 bg-rose-50'];
 const headingIcons = ['🎯','💡','📖','🔎','🧠','📝','🌟','🏠'];
@@ -30,11 +31,11 @@ function IsmFaelDiagram() {
   </section>;
 }
 export function LessonContent({ body, title }: { body: string; title: string }) {
-  const lines = body.split(/\r?\n|\\n/).map(x => x.trim()).filter(Boolean);
   const groups: { heading: string; lines: string[] }[] = [];
-  for (const line of lines) {
-    if (isHeading(line) || groups.length === 0) groups.push({ heading: isHeading(line) ? line.replace(/:$/, '') : 'محتوى الدرس', lines: isHeading(line) ? [] : [line] });
-    else groups[groups.length - 1].lines.push(line);
+  for (const item of readBodyLines(body)) {
+    const heading = item.heading || isHeading(item.text);
+    if (heading || groups.length === 0) groups.push({ heading: heading ? item.text.replace(/:$/, '') : 'محتوى الدرس', lines: heading ? [] : [item.text] });
+    else groups[groups.length - 1].lines.push(item.text);
   }
   const isFael = title.includes('اسم الفاعل');
   const practiceTopic = ['اسم الفاعل', 'اسم الزمان', 'اسم المكان', 'اسم المفعول', 'اسم الآلة', 'صيغ المبالغة'].find(topic => title.includes(topic));

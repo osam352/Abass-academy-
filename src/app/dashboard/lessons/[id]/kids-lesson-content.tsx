@@ -1,19 +1,19 @@
 "use client";
 
 import { useMemo, useState } from 'react';
+import { readBodyLines } from '@/lib/lesson-body';
 
 const icons = ['🌟','🎨','📚','🔎','🧩','✏️','🎯','🏆'];
 const headingPattern = /^(?:[📌🎯💡📖🔎🧠📝🌟🏠⭐]\s*)?(?:الفكرة|أهداف|الهدف|تمهيد|أولًا|ثانيًا|ثالثًا|رابعًا|خامسًا|شرح|معاني|مفردات|قيم|أسئلة|نشاط|تدريب|تقويم|واجب|الخلاصة|ملخص|تذكّر|تذكر|الإجابة|إجابات|نفهم|أتعرف|طريقة|قبل|أثناء|مراجعة|كلمات|نص|الوعي|تدريبات|.{2,55}:)$/;
 
 export function KidsLessonContent({ body, title }: { body: string; title: string }) {
   const sections = useMemo(() => {
-    const lines = body.split(/\r?\n|\\n/).map(x => x.trim()).filter(Boolean);
     const groups: { heading: string; lines: string[] }[] = [];
-    for (const line of lines) {
-      if (headingPattern.test(line)) groups.push({ heading: line.replace(/:$/, ''), lines: [] });
+    for (const item of readBodyLines(body)) {
+      if (item.heading || headingPattern.test(item.text)) groups.push({ heading: item.text.replace(/:$/, ''), lines: [] });
       else {
         if (!groups.length) groups.push({ heading: 'هيا نتعلم', lines: [] });
-        groups[groups.length - 1].lines.push(line);
+        groups[groups.length - 1].lines.push(item.text);
       }
     }
     return groups;
