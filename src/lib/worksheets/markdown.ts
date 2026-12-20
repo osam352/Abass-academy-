@@ -90,9 +90,19 @@ export function toAnswerKeyMarkdown(worksheet: Worksheet): string {
       lines.push('');
       lines.push(`**تفسير الإجابة:** ${question.explanation}`);
     }
+    if (question.sourceQuote) {
+      lines.push('');
+      lines.push(`**المقطع المصدر:** «${question.sourceQuote}»${question.sourceLocation ? ` — ${question.sourceLocation}` : ''}`);
+    }
+    if (question.verification !== 'verified') {
+      lines.push('');
+      lines.push(`**حالة المراجعة:** محتاج مراجعة${question.verificationNote ? ` — ${question.verificationNote}` : ''}`);
+    }
   });
+  const needsReview = questions.filter((question) => question.verification !== 'verified').length;
   lines.push('');
   lines.push('---');
+  lines.push(`**حالة التوثيق:** ${questions.length - needsReview} من ${questions.length} إجابة مؤكدة على نص الدرس${needsReview ? ` — ${needsReview} محتاج مراجعة` : ''}`);
   lines.push(`**توزيع الدرجات:** ${questions.map((question, index) => `${ordinal(index)} = ${marksLabel(question.marks)}`).join(' · ')} — **المجموع: ${marksLabel(questions.reduce((sum, question) => sum + question.marks, 0))}**`);
   return lines.join('\n');
 }

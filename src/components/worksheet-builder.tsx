@@ -64,6 +64,11 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
   }, []);
 
   const totalMarks = useMemo(() => (worksheet?.questions ?? []).reduce((sum, question) => sum + question.marks, 0), [worksheet]);
+  const reviewStats = useMemo(() => {
+    const questions = worksheet?.questions ?? [];
+    const needsReview = questions.filter((question) => question.verification !== 'verified').length;
+    return { total: questions.length, needsReview, verified: questions.length - needsReview };
+  }, [worksheet]);
 
   const patchMeta = (patch: Partial<WorksheetMeta>) => setMeta((current) => ({ ...current, ...patch }));
   const patchSettings = (patch: Partial<WorksheetSettings>) => setSettings((current) => ({ ...current, ...patch }));
@@ -232,8 +237,22 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
   };
 
   const updateQuestion = (id: string, patch: Partial<WorksheetQuestion>) => {
-    setWorksheet((current) => current ? { ...current, questions: current.questions.map((question) => question.id === id ? { ...question, ...patch } : question) } : current);
+    setWorksheet((current) => current ? {
+      ...current,
+      questions: current.questions.map((question) => {
+        if (question.id !== id) return question;
+        const next = { ...question, ...patch };
+        // تعديل المعلم للإجابة يعتبر مراجعة بشرية معتمدة.
+        if (patch.answer !== undefined && patch.answer !== question.answer) {
+          next.verification = 'verified';
+          next.verificationNote = 'راجعها المعلم وعدّلها.';
+        }
+        return next;
+      }),
+    } : current);
   };
+
+  const markReviewed = (id: string) => updateQuestion(id, { verification: 'verified', verificationNote: 'راجعها المعلم.' });
 
   const removeQuestion = (id: string) => {
     setWorksheet((current) => current ? { ...current, questions: current.questions.filter((question) => question.id !== id) } : current);
@@ -283,6 +302,10 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
 
   const save = async (status: 'draft' | 'published') => {
     if (!worksheet) return;
+    if (status === 'published' && reviewStats.needsReview > 0) {
+      const ok = window.confirm(`فيه ${reviewStats.needsReview} سؤال لسه محتاج مراجعة (من ${reviewStats.total}). تحب تنشر برضه؟`);
+      if (!ok) return;
+    }
     setBusy('saving');
     setMessage(null);
     try {
@@ -490,6 +513,9 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
                 <button type="button" className="btn-ghost" onClick={() => printSheet('key')}>طباعة نموذج الإجابة</button>
               </div>
             </div>
+            <div className={`mt-3 rounded-xl border px-3 py-2 text-sm font-bold ${reviewStats.needsReview > 0 ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-emerald-300 bg-emerald-50 text-emerald-900'}`}>
+              راجع الإجابات قبل النشر — مؤكد على المصدر: {reviewStats.verified} من {reviewStats.total} · محتاج مراجعة: {reviewStats.needsReview}
+            </div>
             {worksheet.source.excerpt && (
               <details className="mt-3 rounded-xl border border-navy/10 bg-navy-50/50 p-3 text-sm">
                 <summary className="cursor-pointer font-bold text-navy">النص الذي قرأه المولّد من المصدر (للمراجعة)</summary>
@@ -519,7 +545,13 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
                 <span className="rounded-lg bg-navy px-2 py-0.5 text-xs font-extrabold text-white">{index + 1}</span>
                 <span className="text-xs font-bold text-slate-500">{QUESTION_KINDS[question.kind]}</span>
                 <span className="rounded-md border border-navy/15 px-2 py-0.5 text-xs font-bold text-navy">{marksLabel(question.marks)} درجة</span>
+                {question.verification === 'verified'
+                  ? <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-800">✔ مؤكد على المصدر</span>
+                  : <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-900">⚠ راجع ده</span>}
                 <span className="flex-1" />
+                {question.verification !== 'verified' && (
+                  <button type="button" className="text-xs font-bold text-emerald-700 underline" onClick={() => markReviewed(question.id)}>تمّت المراجعة</button>
+                )}
                 <button type="button" className="text-xs font-bold text-blue-700 underline" onClick={() => setEditing(editing === question.id ? null : question.id)}>
                   {editing === question.id ? 'إغلاق التعديل' : 'تعديل'}
                 </button>
@@ -571,6 +603,17 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
                     </ul>
                   )}
                   <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900"><b>الإجابة:</b> {question.answer}</p>
+                  {question.sourceQuote ? (
+                    <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-6 text-slate-700">
+                      <b>من نص الدرس:</b> «{question.sourceQuote}»
+                      {question.sourceLocation ? <span className="text-slate-500"> — {question.sourceLocation}</span> : null}
+                    </p>
+                  ) : (
+                    <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">مفيش مقطع مصدر متسجل للسؤال ده.</p>
+                  )}
+                  {question.verification !== 'verified' && question.verificationNote && (
+                    <p className="mt-2 text-xs font-bold text-amber-900">سبب المراجعة: {question.verificationNote}</p>
+                  )}
                 </div>
               )}
             </article>
