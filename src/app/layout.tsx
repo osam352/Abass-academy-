@@ -21,7 +21,7 @@ export default async function Root({ children }: { children: React.ReactNode }) 
         <header className="bg-navy text-white">
           <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
             <Link href="/" className="flex items-center gap-3"><img src="/brand-logo.jpg" alt="شعار عباس أكاديمي" className="h-14 w-14 rounded-full border-2 border-gold object-cover shadow-md" /><span className="leading-tight"><span className="block text-lg font-extrabold text-gold">ABASS ACADEMY</span><span className="block text-xs text-white/85">الأستاذ أسامة عباس · معلم خبير لغة عربية</span></span></Link>
-            <Link href="/courses">الكورسات</Link><Link href="/exams/second-prep-grammar" className="font-extrabold text-gold">📝 اختبار النحو</Link><Link href="/games" className="font-extrabold text-gold">🎮 العب وتعلّم</Link><Link href="/about">عن المنصة</Link><Link href="/faq">الأسئلة الشائعة</Link><Link href="/contact">تواصل معنا</Link>
+            <Link href="/courses">الكورسات</Link><Link href="/games" className="font-extrabold text-gold">🎮 العب وتعلّم</Link><Link href="/about">عن المنصة</Link><Link href="/faq">الأسئلة الشائعة</Link><Link href="/contact">تواصل معنا</Link>
             <span className="flex-1" />
             {nav.dashboard ? (<>
               <Link href="/dashboard" className="btn-gold">لوحتي</Link>
