@@ -83,6 +83,23 @@ export default async function Home() {
         {courses.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{courses.map((c: any) => <CourseCard key={c.id} c={c} />)}</div> : <Empty>لا توجد كورسات منشورة حاليًا. تابعنا، فالدروس الجديدة ستظهر هنا بمجرد نشرها.</Empty>}
       </section>
 
+      <section aria-labelledby="play-heading">
+        <div className="mb-5">
+          <p className="text-sm font-bold text-gold-700">وقت المرح</p>
+          <h2 id="play-heading" className="mt-1 text-2xl font-black sm:text-3xl">العب وتعلّم</h2>
+        </div>
+        <div className="card flex flex-col gap-4 border-navy/10 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl">🎮</span>
+            <div>
+              <h3 className="font-extrabold">ألعاب لغوية قصيرة</h3>
+              <p className="mt-1 text-sm leading-6 text-navy/65">خمس ألعاب تراجع بها الحروف والكلمات في دقائق، وتعرف مستواك في اللغة العربية بطريقة ممتعة.</p>
+            </div>
+          </div>
+          <Link href="/games" className="btn-gold self-start whitespace-nowrap sm:self-auto">ابدأ اللعب</Link>
+        </div>
+      </section>
+
       <section className="grid gap-5 rounded-3xl border border-gold/40 bg-gradient-to-br from-[#fff9e8] to-white p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-center">
         <div><h2 className="text-2xl font-black text-navy">خطوة صغيرة كل يوم تصنع فرقًا كبيرًا</h2><p className="mt-2 max-w-2xl leading-7 text-navy/70">أنشئ حسابك لتصل إلى دروسك واختباراتك وتتابع تقدمك في مكان واحد.</p></div>
         <Link href="/register" className="btn-gold whitespace-nowrap">إنشاء حساب طالب</Link>
