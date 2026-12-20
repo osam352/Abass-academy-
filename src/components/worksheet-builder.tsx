@@ -36,7 +36,7 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
   const [extracted, setExtracted] = useState<ExtractedSource | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [hint, setHint] = useState('');
-  const [busy, setBusy] = useState<'' | 'reading' | 'generating' | 'saving' | 'loading'>('');
+  const [busy, setBusy] = useState<'' | 'reading' | 'generating' | 'saving' | 'loading' | 'pdf-student' | 'pdf-key'>('');
   const [message, setMessage] = useState<{ kind: 'error' | 'ok' | 'warn'; text: string } | null>(null);
   const [worksheet, setWorksheet] = useState<Worksheet | null>(initial);
   const [savedId, setSavedId] = useState<string | null>(initialResource?.id ?? null);
@@ -237,6 +237,40 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
 
   const removeQuestion = (id: string) => {
     setWorksheet((current) => current ? { ...current, questions: current.questions.filter((question) => question.id !== id) } : current);
+  };
+
+  const downloadPdf = async (variant: 'student' | 'key') => {
+    if (!worksheet) return;
+    setBusy(variant === 'key' ? 'pdf-key' : 'pdf-student');
+    setMessage(null);
+    try {
+      const response = await fetch('/api/worksheets/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ worksheet, variant }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || 'تعذر تجهيز ملف PDF.');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const label = variant === 'key' ? 'نموذج-الإجابة' : 'ورقة-الطالب';
+      const lesson = (worksheet.meta.lesson || worksheet.meta.title || 'ورقة-عمل').replace(/[\\/:*?"<>|]+/g, '-').trim();
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${label}-${lesson || 'ورقة-عمل'}.pdf`;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setMessage({ kind: 'ok', text: variant === 'key' ? 'تم تجهيز نموذج الإجابة PDF — الملف اتحفظ في تنزيلات الجهاز.' : 'تم تجهيز نسخة الطالب PDF — الملف اتحفظ في تنزيلات الجهاز.' });
+    } catch (error) {
+      setMessage({ kind: 'error', text: (error as Error).message });
+    } finally {
+      setBusy('');
+    }
   };
 
   const printSheet = (variant: 'student' | 'key') => {
@@ -445,6 +479,12 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={preview === 'off' ? 'btn-ghost ring-2 ring-navy/30' : 'btn-ghost'} onClick={() => setPreview(preview === 'off' ? 'student' : 'off')}>
                   {preview === 'off' ? 'معاينة الورقة' : 'إغلاق المعاينة'}
+                </button>
+                <button type="button" className="btn-gold" onClick={() => downloadPdf('student')} disabled={busy === 'pdf-student'}>
+                  {busy === 'pdf-student' ? 'جاري تجهيز الملف…' : 'تحميل PDF للطالب'}
+                </button>
+                <button type="button" className="btn-gold" onClick={() => downloadPdf('key')} disabled={busy === 'pdf-key'}>
+                  {busy === 'pdf-key' ? 'جاري تجهيز الملف…' : 'تحميل PDF للإجابة'}
                 </button>
                 <button type="button" className="btn-ghost" onClick={() => printSheet('student')}>طباعة / PDF للطالب</button>
                 <button type="button" className="btn-ghost" onClick={() => printSheet('key')}>طباعة نموذج الإجابة</button>
