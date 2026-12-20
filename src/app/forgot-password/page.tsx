@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { db, hasEnv } from '@/lib/supabase';
@@ -6,25 +7,41 @@ import { Setup, Err, Field } from '@/components';
 async function submitRequest(fd: FormData) {
   'use server';
   if (!hasEnv()) redirect('/forgot-password?error=' + encodeURIComponent('خدمة الحسابات غير متاحة حاليًا.'));
-  const full_name = String(fd.get('full_name') ?? '').trim().replace(/\s+/g, ' ');
-  const phone = String(fd.get('phone') ?? '').replace(/[^0-9]/g, '');
-  if (full_name.length < 2 || full_name.length > 120 || !/^[0-9]{8,15}$/.test(phone)) {
-    redirect('/forgot-password?error=' + encodeURIComponent('راجع الاسم ورقم الهاتف.'));
+  const email = String(fd.get('email') ?? '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    redirect('/forgot-password?error=' + encodeURIComponent('اكتب بريد ولي الأمر بصورة صحيحة.'));
   }
-  const { error } = await db().from('password_reset_requests').insert({ full_name, phone });
-  if (error) {
-    console.error('Password reset request failed:', error.message);
-    redirect('/forgot-password?error=' + encodeURIComponent('تعذر تسجيل الطلب الآن. حاول مرة أخرى لاحقًا.'));
-  }
+
+  const h = headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  const protocol = h.get('x-forwarded-proto')?.split(',')[0] ?? 'https';
+  const origin = host ? `${protocol}://${host}` : 'https://abass-academy-iw8q.vercel.app';
+  const client = db();
+
+  // ١) رابط استعادة من Supabase Auth: صالح لمدة محدودة ولمرة واحدة فقط.
+  const { error: mailError } = await client.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/update-password`,
+  });
+  if (mailError) console.error('Password recovery email failed:', mailError.message);
+
+  // ٢) نسجّل الطلب للإدارة كخطة بديلة لو البريد ما وصلش للطالب.
+  const { error: logError } = await client.from('password_reset_requests').insert({ email, status: 'pending' });
+  if (logError) console.error('Password reset request log failed:', logError.message);
+
   redirect('/forgot-password?sent=1');
 }
 
 export default function ForgotPassword({ searchParams }: { searchParams: { error?: string; sent?: string } }) {
   return <div className="mx-auto max-w-md" dir="rtl"><Setup /><h1 className="mb-4 text-2xl font-extrabold">استعادة كلمة المرور</h1><Err sp={searchParams} />
-    {searchParams.sent ? <div className="card text-sm leading-8"><b className="text-navy">تم استلام طلبك.</b><p>ستراجع إدارة ABASS ACADEMY بياناتك، وتتواصل معك بالطريقة المسجلة لدى الأكاديمية بعد التحقق من هويتك.</p><p className="mt-2 text-slate-600">لا ترسل كلمة مرورك الحالية لأي شخص.</p></div> :
-      <form action={submitRequest} className="card space-y-3"><p className="text-sm leading-7">اكتب اسمك كما هو مسجل في الأكاديمية ورقم الهاتف المسجل بحسابك. لا نرسل رسائل بريد إلكتروني.</p>
-        <Field label="اسم الطالب بالكامل"><input name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="input" /></Field>
-        <Field label="رقم الهاتف المسجل"><input name="phone" type="tel" required minLength={8} maxLength={16} autoComplete="tel" inputMode="tel" className="input" dir="ltr" /></Field>
-        <button className="btn w-full">إرسال طلب الاستعادة</button></form>}
+    {searchParams.sent ? <div className="card text-sm leading-8">
+        <b className="text-navy">راجع بريد ولي الأمر.</b>
+        <p>لو البريد مسجل عندنا، هيوصلك خلال دقائق رابط لتعيين كلمة مرور جديدة. الرابط صالح لمدة ساعة واحدة ولمرة واحدة فقط.</p>
+        <p className="mt-2 text-slate-600">لو مش لاقيه، بص في مجلد الرسائل غير المرغوبة (Spam). ولو ما وصلش خالص، طلبك مسجل عند الإدارة وهتتواصل معاك.</p>
+      </div> :
+      <form action={submitRequest} className="card space-y-3">
+        <p className="text-sm leading-7">اكتب بريد ولي الأمر المسجل به حساب الطالب. هنبعت عليه رابط لتعيين كلمة مرور جديدة.</p>
+        <Field label="بريد ولي الأمر / المسؤول"><input name="email" type="email" required maxLength={254} autoComplete="email" className="input" dir="ltr" /></Field>
+        <button className="btn w-full">إرسال رابط الاستعادة</button>
+      </form>}
     <p className="mt-3 text-sm"><Link href="/login" className="font-bold underline">العودة لتسجيل الدخول</Link></p></div>;
 }
