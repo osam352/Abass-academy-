@@ -104,10 +104,20 @@ async function del(fd: FormData) {
   redirect('/admin/library?ok=' + encodeURIComponent('تم حذف الملف بنجاح'));
 }
 export const dynamic = 'force-dynamic';
-export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
+export default async function L({ searchParams }: { searchParams: { error?: string; ok?: string; page?: string } }) {
   await requireStaff();
   const s = db();
-  const { data, error: listError } = await s.from('resources').select('*').order('created_at', { ascending: false });
+  const PAGE_SIZE = 25;
+  const parsedPage = Number(searchParams.page ?? '1');
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? Math.floor(parsedPage) : 1;
+  const from = (page - 1) * PAGE_SIZE;
+  const { data, error: listError, count } = await s
+    .from('resources')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .range(from, from + PAGE_SIZE - 1);
+  const total = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const [{ data: lessonOptions }, { data: courseOptions }] = await Promise.all([
     s.from('lessons').select('id,title,course_id,unit_id').order('position'),
     s.from('courses').select('id,title').order('title')
@@ -118,7 +128,7 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
     const { data: signed } = await s.storage.from('resources').createSignedUrl(r.file_path, 60 * 60);
     return { ...r, fileUrl: signed?.signedUrl ?? null };
   }));
-  return (<div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">المكتبة التعليمية</h1><span className="rounded-full bg-slate-100 px-3 py-1 text-sm">عدد الملفات: {items.length}</span></div><Err sp={searchParams} />
+  return (<div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">المكتبة التعليمية</h1><span className="rounded-full bg-slate-100 px-3 py-1 text-sm">عدد الملفات: {total} · صفحة {page} من {totalPages}</span></div><Err sp={searchParams} />
     {listError ? <div className="card border border-red-300 text-red-700">تعذر تحميل ملفات المكتبة من قاعدة البيانات: {listError.message}</div> : null}
     <div className="card space-y-2">
       <p>المكتبة مخصصة للملخصات وملفات PDF وأوراق العمل. أمّا فيديوهات الشرح فتُرفع من داخل إدارة الكورس بجوار الدرس المطلوب.</p>
@@ -139,10 +149,7 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
           <form action={assignResourceToLesson} className="mt-3 grid gap-2">
             <input type="hidden" name="id" value={r.id} />
             <label className="text-sm font-semibold">اختر الدرس الذي سيظهر الملف بداخله</label>
-            <select name="lesson" defaultValue={r.lesson_id ?? ''} className="input">
-              <option value="">ملف عام — إلغاء ربطه بأي درس</option>
-              {(lessonOptions ?? []).map((lesson: any) => <option key={lesson.id} value={lesson.id}>{courseNames.get(lesson.course_id) ?? 'كورس'} — {lesson.title}</option>)}
-            </select>
+            <input name="lesson" list="lesson-options" defaultValue={r.lesson_id ?? ''} placeholder="اكتب اسم الدرس أو اتركه فارغًا لملف عام" className="input" />
             <button className="btn">حفظ الربط</button>
           </form>
         </details>
@@ -161,6 +168,14 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
         <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
       </div>
     </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
+    <datalist id="lesson-options">
+      {(lessonOptions ?? []).map((lesson: any) => <option key={lesson.id} value={lesson.id}>{(courseNames.get(lesson.course_id) ?? 'كورس') + ' — ' + lesson.title}</option>)}
+    </datalist>
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {page > 1 ? <Link href={'/admin/library?page=' + (page - 1)} className="btn-ghost">الصفحة السابقة</Link> : <span className="btn-ghost opacity-40">الصفحة السابقة</span>}
+      <span className="text-sm font-bold">صفحة {page} من {totalPages}</span>
+      {page < totalPages ? <Link href={'/admin/library?page=' + (page + 1)} className="btn-ghost">الصفحة التالية</Link> : <span className="btn-ghost opacity-40">الصفحة التالية</span>}
+    </div>
     <form action={upload} className="card grid gap-3 md:grid-cols-2"><h2 className="font-extrabold md:col-span-2">إضافة ملف تعليمي جديد</h2>
       <Field label="العنوان"><input name="title" required placeholder="مثال: مراجعة النحو – الصف الثالث الإعدادي" className="input" /></Field><Field label="النوع"><select name="kind" className="input">{Object.entries(RKIND).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
       <Field label="الوصف"><input name="description" placeholder="وصف مختصر للملف" className="input" /></Field><Field label="الصف"><select name="grade" className="input"><option value="">كل الصفوف</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="الحالة"><select name="status" className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>

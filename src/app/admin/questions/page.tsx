@@ -6,7 +6,7 @@ import { GRADES, QTYPES } from '@/lib/ar';
 
 export const dynamic = 'force-dynamic';
 
-type Search = { q?: string; grade?: string; type?: string; copied?: string; error?: string };
+type Search = { q?: string; grade?: string; type?: string; copied?: string; error?: string; page?: string };
 
 async function copyQuestion(fd: FormData) {
   'use server';
@@ -70,17 +70,10 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
   const requestedType = searchParams.type ?? '';
   const type = Object.prototype.hasOwnProperty.call(QTYPES, requestedType) ? requestedType : '';
 
-  const { data: questions, error } = await s
-    .from('questions')
-    .select('id,prompt,type,topic,points,quiz_id,position')
-    .order('position')
-    .limit(300);
+  const PAGE_SIZE = 25;
+  const parsedPage = Number(searchParams.page ?? '1');
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? Math.floor(parsedPage) : 1;
 
-  if (error) {
-    return <div dir="rtl" className="card">تعذر تحميل بنك الأسئلة: {error.message}</div>;
-  }
-
-  const rows = questions ?? [];
   const [{ data: quizzes }, { data: courses }] = await Promise.all([
     s.from('quizzes').select('id,title,course_id,status').order('title'),
     s.from('courses').select('id,title,grade').order('title')
@@ -89,14 +82,41 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
   const courseRows = courses ?? [];
   const quizMap = new Map(quizRows.map((x: any) => [x.id, x]));
   const courseMap = new Map(courseRows.map((x: any) => [x.id, x]));
-  const normalizedTerm = term.toLocaleLowerCase('ar');
-  const filtered = rows.filter((question: any) => {
-    const quiz: any = quizMap.get(question.quiz_id);
-    const course: any = quiz ? courseMap.get(quiz.course_id) : null;
-    const matchesTerm = !normalizedTerm || [question.prompt, question.topic, quiz?.title, course?.title]
-      .some((value) => String(value ?? '').toLocaleLowerCase('ar').includes(normalizedTerm));
-    return matchesTerm && (!grade || course?.grade === grade) && (!type || question.type === type);
-  });
+
+  // فلترة الصف بتحصل على السيرفر: بنحوّل الصف إلى قائمة الاختبارات التابعة له.
+  let quizIds: string[] | null = null;
+  if (grade) {
+    const courseIds = new Set(courseRows.filter((course: any) => course.grade === grade).map((course: any) => course.id));
+    quizIds = quizRows.filter((quiz: any) => courseIds.has(quiz.course_id)).map((quiz: any) => quiz.id);
+  }
+
+  let query = s
+    .from('questions')
+    .select('id,prompt,type,topic,points,quiz_id,position', { count: 'exact' })
+    .order('position');
+  if (type) query = query.eq('type', type);
+  const safeTerm = term.replace(/[%,()*]/g, ' ').trim();
+  if (safeTerm) query = query.or('prompt.ilike.%' + safeTerm + '%,topic.ilike.%' + safeTerm + '%');
+  if (quizIds) query = quizIds.length ? query.in('quiz_id', quizIds) : query.eq('quiz_id', '00000000-0000-0000-0000-000000000000');
+
+  const from = (page - 1) * PAGE_SIZE;
+  const { data: questions, error, count } = await query.range(from, from + PAGE_SIZE - 1);
+
+  if (error) {
+    return <div dir="rtl" className="card">تعذر تحميل بنك الأسئلة: {error.message}</div>;
+  }
+
+  const rows = questions ?? [];
+  const total = count ?? rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageLink = (target: number) => {
+    const params = new URLSearchParams();
+    if (term) params.set('q', term);
+    if (grade) params.set('grade', grade);
+    if (type) params.set('type', type);
+    params.set('page', String(target));
+    return '/admin/questions?' + params.toString();
+  };
 
   return <div dir="rtl" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,9 +129,9 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
     {searchParams.error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{searchParams.error}</div>}
 
     <div className="grid gap-3 sm:grid-cols-3">
-      <div className="card"><p className="text-sm text-slate-600">الأسئلة المحمّلة</p><p className="text-2xl font-extrabold">{rows.length}</p></div>
-      <div className="card"><p className="text-sm text-slate-600">نتائج البحث</p><p className="text-2xl font-extrabold">{filtered.length}</p></div>
-      <div className="card"><p className="text-sm text-slate-600">حد العرض الحالي</p><p className="text-2xl font-extrabold">300</p></div>
+      <div className="card"><p className="text-sm text-slate-600">إجمالي الأسئلة المطابقة</p><p className="text-2xl font-extrabold">{total}</p></div>
+      <div className="card"><p className="text-sm text-slate-600">المعروض في هذه الصفحة</p><p className="text-2xl font-extrabold">{rows.length}</p></div>
+      <div className="card"><p className="text-sm text-slate-600">الصفحة</p><p className="text-2xl font-extrabold">{page} / {totalPages}</p></div>
     </div>
 
     <form method="get" className="card grid gap-3 sm:grid-cols-3">
@@ -122,8 +142,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
       <div className="flex items-end gap-2"><button className="btn">تطبيق البحث</button><Link href="/admin/questions" className="btn-ghost">مسح</Link></div>
     </form>
 
-    {rows.length === 300 && <p className="text-sm text-amber-800">يُعرض أول 300 سؤال فقط في هذه الصفحة؛ استخدم الفلاتر لتضييق النتائج.</p>}
-    {filtered.length ? <div className="space-y-3">{filtered.map((question: any, index: number) => {
+    {rows.length ? <div className="space-y-3">{rows.map((question: any, index: number) => {
       const quiz: any = quizMap.get(question.quiz_id);
       const course: any = quiz ? courseMap.get(quiz.course_id) : null;
       const targetOptions = quizRows.filter((target: any) => target.id !== question.quiz_id).map((target: any) => {
@@ -133,7 +152,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
       return <article key={question.id} className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold text-amber-700">{QTYPES[question.type] ?? question.type} · {question.topic || 'عام'} · {question.points} درجة</span>
-          <span className="text-xs text-slate-500">#{index + 1}</span>
+          <span className="text-xs text-slate-500">#{from + index + 1}</span>
         </div>
         <p className="font-bold leading-8">{question.prompt}</p>
         <p className="text-sm text-slate-600">{course?.grade ?? 'صف غير محدد'} · {course?.title ?? 'كورس غير متاح'} · {quiz?.title ?? 'اختبار غير متاح'}</p>
@@ -152,5 +171,11 @@ export default async function QuestionBank({ searchParams }: { searchParams: Sea
         </form>}
       </article>;
     })}</div> : <div className="card text-center text-slate-600">لا توجد أسئلة تطابق البحث الحالي.</div>}
+
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {page > 1 ? <Link href={pageLink(page - 1)} className="btn-ghost">الصفحة السابقة</Link> : <span className="btn-ghost opacity-40">الصفحة السابقة</span>}
+      <span className="text-sm font-bold">صفحة {page} من {totalPages}</span>
+      {page < totalPages ? <Link href={pageLink(page + 1)} className="btn-ghost">الصفحة التالية</Link> : <span className="btn-ghost opacity-40">الصفحة التالية</span>}
+    </div>
   </div>;
 }

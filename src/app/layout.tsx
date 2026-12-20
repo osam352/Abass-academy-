@@ -19,15 +19,16 @@ export default async function Root({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className={cairo.variable}>
       <body><SwRegister />
         <header className="bg-navy text-white">
-          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-            <Link href="/" className="flex items-center gap-3"><img src="/brand-logo.jpg" alt="شعار عباس أكاديمي" className="h-14 w-14 rounded-full border-2 border-gold object-cover shadow-md" /><span className="leading-tight"><span className="block text-lg font-extrabold text-gold">ABASS ACADEMY</span><span className="block text-xs text-white/85">الأستاذ أسامة عباس · معلم خبير لغة عربية</span></span></Link>
-            <Link href="/courses">الكورسات</Link><Link href="/games" className="font-extrabold text-gold">🎮 العب وتعلّم</Link><Link href="/about">عن المنصة</Link><Link href="/faq">الأسئلة الشائعة</Link><Link href="/contact">تواصل معنا</Link>
-            <span className="flex-1" />
-            {nav.dashboard ? (<>
-              <Link href="/dashboard" className="btn-gold">لوحتي</Link>
-              {nav.admin && <Link href="/admin" className="btn-ghost border-white/30 text-white">{nav.adminLabel}</Link>}
-              <form action="/auth/logout" method="post"><button className="btn-ghost border-white/30 text-white">خروج</button></form>
-            </>) : (<><Link href="/login">دخول</Link><Link href="/register" className="btn-gold">حساب جديد</Link></>)}
+          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:py-3">
+            <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3"><img src="/brand-logo.jpg" alt="شعار عباس أكاديمي" className="h-11 w-11 rounded-full border-2 border-gold object-cover shadow-md sm:h-14 sm:w-14" /><span className="leading-tight"><span className="block text-base font-extrabold text-gold sm:text-lg">ABASS ACADEMY</span><span className="hidden text-xs text-white/85 sm:block">الأستاذ أسامة عباس · معلم خبير لغة عربية</span></span></Link>
+            <div className="flex flex-1 flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm sm:text-base">
+              <Link href="/courses">الكورسات</Link><Link href="/games" className="font-extrabold text-gold">🎮 العب وتعلّم</Link><Link href="/about">عن المنصة</Link><Link href="/faq">الأسئلة الشائعة</Link><Link href="/contact">تواصل معنا</Link>
+              {nav.dashboard ? (<>
+                <Link href="/dashboard" className="btn-gold">لوحتي</Link>
+                {nav.admin && <Link href="/admin" className="btn-ghost border-white/30 text-white">{nav.adminLabel}</Link>}
+                <form action="/auth/logout" method="post"><button className="btn-ghost border-white/30 text-white">خروج</button></form>
+              </>) : (<><Link href="/login">دخول</Link><Link href="/register" className="btn-gold">حساب جديد</Link></>)}
+            </div>
           </nav>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>

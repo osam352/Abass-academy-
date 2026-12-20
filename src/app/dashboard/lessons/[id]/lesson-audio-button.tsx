@@ -208,9 +208,9 @@ export function LessonAudioButton({ title, text, audioUrl, hasVideo }: Props) {
             {playing ? 'إيقاف مؤقت' : 'استمع إلى الدرس'}
           </button>
         ) : (
-          <button type="button" onClick={() => { setOpen(true); setError(''); }} className="btn-audio btn-audio-idle" aria-expanded={open}>
-            <span aria-hidden="true">🔊</span>
-            استمع إلى الدرس
+          <button type="button" disabled aria-disabled="true" title="التسجيل الصوتي غير متاح بعد" className="btn-audio btn-audio-idle is-disabled">
+            <span aria-hidden="true">🔇</span>
+            الاستماع غير متاح
           </button>
         )}
         {hasVideo && (
