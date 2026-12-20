@@ -40,6 +40,12 @@ describe('توثيق المصدر', () => {
     expect(localVerdict(right, source).status).toBe('verified');
   });
 
+  it('مش بيعلّم الإجابة الصح لمجرد زيادة تشكيل على حرف مد', () => {
+    const quote = '١) من الفعل الثلاثي: على وزن (فاعِل)، مثل: كتب ← كاتِب';
+    expect(answerSupported({ kind: 'mcq', answer: 'فَاعِل' }, quote)).toBe(true);
+    expect(answerSupported({ kind: 'short_answer', answer: 'كاتِب' }, quote)).toBe(true);
+  });
+
   it('يعلّم السؤال اللي مالوش مقطع مصدر كغير مؤكد', () => {
     expect(localVerdict({ ...base, sourceQuote: '' }, source).status).toBe('unverified');
   });

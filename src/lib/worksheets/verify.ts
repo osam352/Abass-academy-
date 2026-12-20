@@ -39,31 +39,62 @@ export function quoteGrounded(quote: string, source: string): boolean {
 }
 
 const HARAKAT = /[\u064B-\u0652\u0670]/;
-const DIACRITIC_GAP = '[\u064B-\u0652\u0670\u0640]*';
 
-/** يحافظ على التشكيل ويوحّد شكل الحروف فقط (للتمييز بين مُستخرِج ومُستخرَج). */
-const withDiacritics = (value: string) =>
-  String(value ?? '')
+type Letter = { letter: string; marks: string };
+
+/** يحوّل النص إلى حروف مع حركاتها (بعد توحيد شكل الحروف وحذف التطويل). */
+function toLetters(value: string): Letter[] {
+  const text = String(value ?? '')
     .replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** كل صور ظهور نفس هيكل الحروف في النص، بالتشكيل الأصلي. */
-function diacritizedForms(skeleton: string, text: string): string[] {
-  if (!skeleton) return [];
-  const body = skeleton.split('').map((char) => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(DIACRITIC_GAP);
-  let pattern: RegExp;
-  try {
-    pattern = new RegExp(body, 'g');
-  } catch {
-    return [];
+    .replace(/\u0640/g, '');
+  const out: Letter[] = [];
+  for (const char of text) {
+    if (HARAKAT.test(char)) {
+      if (out.length) out[out.length - 1].marks += char;
+    } else if (/\s/.test(char)) {
+      out.push({ letter: ' ', marks: '' });
+    } else {
+      out.push({ letter: char, marks: '' });
+    }
   }
-  return withDiacritics(text).match(pattern) ?? [];
+  return out;
+}
+
+const sortedMarks = (marks: string) => marks.split('').sort().join('');
+
+/**
+ * هل في تعارض تشكيل بين الإجابة والمقطع؟
+ * التعارض = نفس الحروف، لكن حركة موجودة في الاتنين ومختلفة (مُستخرَج ≠ مُستخرِج).
+ * زيادة تشكيل في الإجابة على حرف ساكن في المصدر مش تعارض.
+ */
+export function diacriticConflict(answer: string, quote: string): boolean {
+  if (!HARAKAT.test(String(answer ?? ''))) return false;
+  const A = toLetters(answer);
+  const Q = toLetters(quote);
+  if (!A.length || A.length > Q.length) return false;
+  let matches = 0;
+  let clean = 0;
+  for (let start = 0; start + A.length <= Q.length; start += 1) {
+    let same = true;
+    for (let i = 0; i < A.length; i += 1) {
+      if (Q[start + i].letter !== A[i].letter) { same = false; break; }
+    }
+    if (!same) continue;
+    matches += 1;
+    let conflict = false;
+    for (let i = 0; i < A.length; i += 1) {
+      const aMarks = A[i].marks;
+      const qMarks = Q[start + i].marks;
+      if (aMarks && qMarks && sortedMarks(aMarks) !== sortedMarks(qMarks)) { conflict = true; break; }
+    }
+    if (!conflict) clean += 1;
+  }
+  return matches > 0 && clean === 0;
 }
 
 /**
  * هل الإجابة نفسها مدعومة بالمقطع المصدر؟
- * يرفض أيضًا الحالة اللي الإجابة فيها بفرق تشكيل عن المصدر (مُستخرَج بدل مُستخرِج).
+ * يرفض الحالة اللي الإجابة فيها بفرق تشكيل عن المصدر (مُستخرَج بدل مُستخرِج).
  */
 export function answerSupported(question: Pick<WorksheetQuestion, 'kind' | 'answer'>, quote: string): boolean {
   if (!['mcq', 'true_false', 'fill_blank', 'correct', 'short_answer'].includes(question.kind)) return true;
@@ -72,14 +103,11 @@ export function answerSupported(question: Pick<WorksheetQuestion, 'kind' | 'answ
   const answer = normAr(rawAnswer);
   const text = normAr(quote);
   if (!answer || !text) return false;
-  const diacritized = diacritizedForms(answer, quote).filter((form) => HARAKAT.test(form));
-  const diacriticConflict = HARAKAT.test(rawAnswer) && diacritized.length > 0 && !diacritized.includes(withDiacritics(rawAnswer));
-  if (text.includes(answer)) return !diacriticConflict;
-  if (coverage(rawAnswer, quote) < 0.8) return false;
-  return !diacriticConflict;
+  const present = text.includes(answer) || coverage(rawAnswer, quote) >= 0.8;
+  if (!present) return false;
+  return !diacriticConflict(rawAnswer, quote);
 }
 
-/** الفحص المحلي لسؤال واحد. */
 export function localVerdict(
   question: Pick<WorksheetQuestion, 'kind' | 'answer' | 'sourceQuote'>,
   sourceText: string
