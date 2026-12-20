@@ -41,3 +41,43 @@ end;
 $$;
 
 alter function public.handle_new_user() set search_path = pg_catalog, public;
+
+-- ============ ٣) بريد المستخدم في ملفه الشخصي ============
+-- بيفيد إشعار الإدارة عند التسجيل، وبريد التفعيل، ومطابقة طلبات الاستعادة بالبريد.
+alter table public.profiles add column if not exists email text;
+
+update public.profiles p
+   set email = u.email
+  from auth.users u
+ where u.id = p.id
+   and p.email is distinct from u.email;
+
+-- تحديث دالة إنشاء الملف الشخصي عشان تحفظ البريد كمان
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  g text := new.raw_user_meta_data ->> 'grade';
+  p text := regexp_replace(coalesce(new.raw_user_meta_data ->> 'phone', ''), '[^0-9+]', '', 'g');
+begin
+  insert into public.profiles (id, full_name, grade, phone, email, is_active)
+  values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120),
+    case when g in (
+      'الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي',
+      'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي',
+      'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي'
+    ) then g end,
+    case when p ~ '^[0-9+]{8,15}$' then p end,
+    new.email,
+    false
+  );
+  return new;
+end;
+$$;
+
+alter function public.handle_new_user() set search_path = pg_catalog, public;

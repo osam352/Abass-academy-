@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { db, hasEnv } from '@/lib/supabase';
 import { Err, Field } from '@/components';
 import { GRADES } from '@/lib/ar';
+import { sendEmail, adminEmail, siteUrl } from '@/lib/email';
 
 async function register(fd: FormData) {
   'use server';
@@ -41,6 +42,24 @@ async function register(fd: FormData) {
       : 'تعذر إرسال طلب التسجيل. راجع البريد وحاول مرة أخرى أو تواصل مع الإدارة.';
     redirect('/register?error=' + encodeURIComponent(message));
   }
+
+  // إشعار الإدارة على البريد: اسم الطالب وبريده وصفه ولينك مباشر لمراجعة الطلبات.
+  const pendingLink = siteUrl() + '/admin/students?status=pending';
+  await sendEmail({
+    to: adminEmail(),
+    subject: 'طلب تسجيل جديد — ' + fullName,
+    text: 'وصلك طلب حساب جديد على ABASS ACADEMY.\n\n'
+      + 'الاسم: ' + fullName + '\n'
+      + 'بريد ولي الأمر: ' + email + '\n'
+      + 'الصف: ' + grade + '\n'
+      + 'هاتف الطالب: ' + phone + '\n\n'
+      + 'الحساب مش هيدخل غير بعد تفعيلك. راجع الطلبات من هنا: ' + pendingLink + '\n',
+    html: '<div dir="rtl" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;line-height:1.9">'
+      + '<h2 style="color:#0d2856;margin:0 0 12px">طلب تسجيل جديد</h2>'
+      + '<p><b>الاسم:</b> ' + fullName + '<br/><b>بريد ولي الأمر:</b> ' + email + '<br/><b>الصف:</b> ' + grade + '<br/><b>هاتف الطالب:</b> ' + phone + '</p>'
+      + '<p>الحساب مش هيدخل غير بعد تفعيلك.</p>'
+      + '<p><a href="' + pendingLink + '" style="background:#0d2856;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">مراجعة طلبات التفعيل</a></p></div>',
+  });
 
   // Never leave a newly registered student signed in: the database keeps the
   // profile inactive until an administrator reviews the request.

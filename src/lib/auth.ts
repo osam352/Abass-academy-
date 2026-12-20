@@ -13,7 +13,11 @@ export async function session() {
 export async function requireUser() {
   const x = await session();
   if (!x.user || !x.profile) redirect('/login');
-  if (!isActive(x.profile)) redirect('/login?error=' + encodeURIComponent('هذا الحساب غير نشط'));
+  if (!isActive(x.profile)) {
+    // حساب لسه بانتظار تفعيل الإدارة: نوضّح السبب ونقفل الجلسة بدل ما نلفّه في صفحة الدخول.
+    try { await db().auth.signOut(); } catch { /* تجاهل */ }
+    redirect('/login?error=' + encodeURIComponent('حسابك لسه بانتظار تفعيل الإدارة. هنبلغ ولي الأمر على البريد أول ما يتم التفعيل، وبعدها تقدر تدخل بكلمة المرور اللي اخترتها.'));
+  }
   return x;
 }
 export async function requireStaff() {

@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth';
 import { Err, fmt } from '@/components';
 import { done, str } from '@/lib/admin';
 import { GRADES } from '@/lib/ar';
+import { sendEmail, siteUrl } from '@/lib/email';
 
 async function createStudent(fd: FormData) {
   'use server';
@@ -49,16 +50,56 @@ async function upd(fd: FormData) {
   const role = str(fd, 'role');
   const grade = str(fd, 'grade');
   const phone = str(fd, 'phone');
+  const active = fd.get('active') === 'on';
   if (phone && !/^[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('رقم الهاتف يجب أن يتكون من 8 إلى 15 رقمًا.'));
   if (!['student', 'teacher', 'admin'].includes(role) || (grade && !GRADES.includes(grade as typeof GRADES[number]))) redirect('/admin/students?error=' + encodeURIComponent('الدور أو الصف الدراسي غير صحيح'));
   if (id === user.id) await done(Promise.resolve({ error: { message: 'لا يمكنك تعديل حسابك' } }), '/admin/students');
-  await done(db().from('profiles').update({ role, grade: grade || null, phone: phone || null, is_active: fd.get('active') === 'on' }).eq('id', id), '/admin/students');
+  const s = db();
+  const { data: before } = await s.from('profiles').select('*').eq('id', id).maybeSingle();
+  const { error } = await s.from('profiles').update({ role, grade: grade || null, phone: phone || null, is_active: active }).eq('id', id);
+  revalidatePath('/admin/students');
+  if (error) redirect('/admin/students?error=' + encodeURIComponent('تعذر التنفيذ: ' + error.message));
+  const newlyActive = !before?.is_active && active;
+  const mail = String((before as any)?.email ?? '').trim();
+  if (newlyActive && mail) {
+    const link = siteUrl() + '/login';
+    await sendEmail({
+      to: mail,
+      subject: 'تم تفعيل حساب الطالب في ABASS ACADEMY',
+      text: 'أهلاً ' + (before?.full_name || '') + '،\n\nحساب الطالب في ABASS ACADEMY اتفعّل خلاص، ويقدر يدخل من هنا: ' + link + '\n\n'
+        + 'الدخول ببريد ولي الأمر المسجل وكلمة المرور اللي اخترتها وقت التسجيل. لو نسيتها، استخدم «نسيت كلمة المرور» في صفحة الدخول.\n',
+      html: '<div dir="rtl" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;line-height:1.9">'
+        + '<h2 style="color:#0d2856;margin:0 0 12px">تم تفعيل الحساب</h2>'
+        + '<p>أهلاً ' + (before?.full_name || '') + '، حساب الطالب في ABASS ACADEMY اتفعّل خلاص.</p>'
+        + '<p><a href="' + link + '" style="background:#0d2856;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">الدخول إلى الأكاديمية</a></p>'
+        + '<p style="color:#475569;font-size:14px">الدخول ببريد ولي الأمر المسجل وكلمة المرور اللي اخترتها وقت التسجيل. لو نسيتها، استخدم «نسيت كلمة المرور».</p></div>',
+    });
+  }
+  redirect('/admin/students?ok=' + encodeURIComponent(newlyActive ? 'تم تفعيل الحساب وإرسال بريد التفعيل' : 'تم الحفظ'));
 }
 export const dynamic = 'force-dynamic';
-export default async function S({ searchParams }: { searchParams: { error?: string; ok?: string } }) {
+export default async function S({ searchParams }: { searchParams: { error?: string; ok?: string; status?: string } }) {
   await requireAdmin();
-  const { data } = await db().from('profiles').select('*').order('created_at', { ascending: false });
+  const s = db();
+  const filter = searchParams.status === 'pending' ? 'pending' : searchParams.status === 'active' ? 'active' : '';
+  let listQuery = s.from('profiles').select('*').order('created_at', { ascending: false });
+  if (filter === 'pending') listQuery = listQuery.eq('is_active', false);
+  if (filter === 'active') listQuery = listQuery.eq('is_active', true);
+  const [{ data }, pendingCount, activeCount] = await Promise.all([
+    listQuery,
+    s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false),
+    s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
+  ]);
+  const pending = pendingCount.count ?? 0;
+  const activeTotal = activeCount.count ?? 0;
+  const tab = (label: string, href: string, on: boolean, badge?: number) => <Link href={href} className={`rounded-full px-4 py-1.5 text-sm font-bold ${on ? 'bg-navy text-white' : 'bg-slate-100 text-navy hover:bg-slate-200'}`}>{label}{badge ? ` (${badge})` : ''}</Link>;
   return (<div className="space-y-3"><h1 className="text-2xl font-extrabold">المستخدمون ({(data ?? []).length})</h1><Err sp={searchParams} />
+    <div className="flex flex-wrap items-center gap-2">
+      {tab('الكل', '/admin/students', filter === '')}
+      {tab('بانتظار التفعيل', '/admin/students?status=pending', filter === 'pending', pending)}
+      {tab('المفعّلون', '/admin/students?status=active', filter === 'active', activeTotal)}
+      {pending > 0 && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{pending} حساب بانتظار التفعيل</span>}
+    </div>
     <section className="card space-y-3">
       <h2 className="text-lg font-extrabold">إضافة حساب طالب جديد</h2>
       <p className="text-sm text-slate-600">يُنشأ الحساب مباشرة، ويُسند إليه دور طالب فقط. استخدم كلمة مرور مؤقتة قوية وسلّمها للطالب بطريقة خاصة.</p>
@@ -72,7 +113,7 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
       </form>
     </section>
     {(data ?? []).map((p: any) => <form key={p.id} action={upd} className="card flex flex-wrap items-center gap-3"><input type="hidden" name="id" value={p.id} />
-      <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span><span className="text-sm">{fmt(p.created_at)}</span><label className="flex items-center gap-2">الهاتف<input name="phone" defaultValue={p.phone ?? ''} type="tel" inputMode="tel" className="input w-36" placeholder="رقم الطالب" dir="ltr" /></label><label className="flex items-center gap-2">الصف<select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label><span className="flex-1" />
+      <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span>{p.email ? <span className="text-xs text-slate-500" dir="ltr">{p.email}</span> : null}{!p.is_active && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">بانتظار التفعيل</span>}<span className="text-sm">{fmt(p.created_at)}</span><label className="flex items-center gap-2">الهاتف<input name="phone" defaultValue={p.phone ?? ''} type="tel" inputMode="tel" className="input w-36" placeholder="رقم الطالب" dir="ltr" /></label><label className="flex items-center gap-2">الصف<select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label><span className="flex-1" />
       <select name="role" defaultValue={p.role} className="input w-32"><option value="student">طالب</option><option value="teacher">معلم</option><option value="admin">مدير</option></select>
       <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button><Link href={'/admin/students/' + p.id} className="text-sm font-bold text-blue-700 underline">متابعة الطالب</Link></form>)}</div>);
 }
