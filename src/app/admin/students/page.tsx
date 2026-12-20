@@ -61,9 +61,10 @@ async function upd(fd: FormData) {
   if (error) redirect('/admin/students?error=' + encodeURIComponent('تعذر التنفيذ: ' + error.message));
   const newlyActive = !before?.is_active && active;
   const mail = String((before as any)?.email ?? '').trim();
+  let activationMailSent = false;
   if (newlyActive && mail) {
     const link = siteUrl() + '/login';
-    await sendEmail({
+    activationMailSent = await sendEmail({
       to: mail,
       subject: 'تم تفعيل حساب الطالب في ABASS ACADEMY',
       text: 'أهلاً ' + (before?.full_name || '') + '،\n\nحساب الطالب في ABASS ACADEMY اتفعّل خلاص، ويقدر يدخل من هنا: ' + link + '\n\n'
@@ -75,7 +76,10 @@ async function upd(fd: FormData) {
         + '<p style="color:#475569;font-size:14px">الدخول ببريد ولي الأمر المسجل وكلمة المرور اللي اخترتها وقت التسجيل. لو نسيتها، استخدم «نسيت كلمة المرور».</p></div>',
     });
   }
-  redirect('/admin/students?ok=' + encodeURIComponent(newlyActive ? 'تم تفعيل الحساب وإرسال بريد التفعيل' : 'تم الحفظ'));
+  const okMessage = newlyActive
+    ? (activationMailSent ? 'تم تفعيل الحساب وإرسال بريد التفعيل لولي الأمر' : 'تم تفعيل الحساب (بريد التفعيل لم يُرسل: مزوّد البريد غير مضبوط)')
+    : 'تم الحفظ';
+  redirect('/admin/students?ok=' + encodeURIComponent(okMessage));
 }
 export const dynamic = 'force-dynamic';
 export default async function S({ searchParams }: { searchParams: { error?: string; ok?: string; status?: string } }) {

@@ -37,9 +37,13 @@ async function register(fd: FormData) {
   });
 
   if (error || !data.user) {
-    const message = error?.message?.toLowerCase().includes('signup')
-      ? 'التسجيل الذاتي غير مفعّل في إعدادات الحسابات حتى الآن. تواصل مع الإدارة.'
-      : 'تعذر إرسال طلب التسجيل. راجع البريد وحاول مرة أخرى أو تواصل مع الإدارة.';
+    const raw = String(error?.message ?? '').toLowerCase();
+    const code = String((error as any)?.code ?? '');
+    const message = raw.includes('already') || code === 'user_already_exists'
+      ? 'البريد ده مسجل بالفعل في الأكاديمية. سجّل الدخول بيه، أو استخدم «نسيت كلمة المرور» لو مش فاكر كلمة السر.'
+      : raw.includes('signup') || raw.includes('disabled')
+        ? 'التسجيل الذاتي غير مفعّل في إعدادات الحسابات حتى الآن. تواصل مع الإدارة.'
+        : 'تعذر إرسال طلب التسجيل. راجع البيانات وحاول مرة أخرى أو تواصل مع الإدارة.';
     redirect('/register?error=' + encodeURIComponent(message));
   }
 
