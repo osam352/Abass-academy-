@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 
 type Question = { section: string; text: string; options: string[]; answer: number; explanation: string };
+type SaveState = { status: 'idle' | 'saving' | 'saved' | 'auth' | 'blocked' | 'error' };
 
 const questions: Question[] = [
   { section: 'الجملة الاسمية', text: '«العلمُ نورٌ»؛ إعراب كلمة «نورٌ» هو:', options: ['مبتدأ مرفوع', 'خبر مرفوع', 'فاعل مرفوع', 'مفعول به منصوب'], answer: 1, explanation: 'نورٌ خبر المبتدأ «العلم» مرفوع، وعلامة رفعه الضمة.' },
@@ -45,12 +46,34 @@ export default function SecondPrepGrammarExam() {
   const [submitted, setSubmitted] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [started, setStarted] = useState(false);
+  const [save, setSave] = useState<SaveState>({ status: 'idle' });
   const score = useMemo(() => questions.reduce((total, q, i) => total + (answers[i] === q.answer ? 1 : 0), 0), [answers]);
   const sections = [...new Set(questions.map(q => q.section))];
   const answered = Object.keys(answers).length;
   const percent = Math.round((score / questions.length) * 100);
 
-  function restart() { setAnswers({}); setSubmitted(false); setShowReview(false); setStarted(false); }
+  async function saveAttempt() {
+    setSave({ status: 'saving' });
+    try {
+      const res = await fetch('/api/exam-attempts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      });
+      if (res.ok) { setSave({ status: 'saved' }); return; }
+      if (res.status === 401) { setSave({ status: 'auth' }); return; }
+      if (res.status === 403) { setSave({ status: 'blocked' }); return; }
+      setSave({ status: 'error' });
+    } catch { setSave({ status: 'error' }); }
+  }
+
+  function finish() {
+    setSubmitted(true);
+    setStarted(false);
+    void saveAttempt();
+  }
+
+  function restart() { setAnswers({}); setSubmitted(false); setShowReview(false); setStarted(false); setSave({ status: 'idle' }); }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6" dir="rtl">
@@ -89,7 +112,7 @@ export default function SecondPrepGrammarExam() {
         </section>)}
         <div className="card flex flex-col items-center gap-3 text-center">
           <p className="font-bold">أجبت عن {answered} سؤالًا من أصل {questions.length}.</p>
-          <button disabled={answered !== questions.length} onClick={() => {setSubmitted(true);setStarted(false);}} className="btn w-full sm:w-auto">{answered === questions.length ? 'إنهاء الاختبار وعرض النتيجة' : 'أجب عن جميع الأسئلة للإنهاء'}</button>
+          <button disabled={answered !== questions.length} onClick={finish} className="btn w-full sm:w-auto">{answered === questions.length ? 'إنهاء الاختبار وعرض النتيجة' : 'أجب عن جميع الأسئلة للإنهاء'}</button>
           <p className="text-xs text-slate-500">لن تظهر النتيجة إلا بعد الإجابة عن جميع الأسئلة.</p>
         </div>
       </>}
@@ -102,6 +125,13 @@ export default function SecondPrepGrammarExam() {
           <p className="text-lg font-extrabold">{percent >= 85 ? 'ممتاز! أداء رائع' : percent >= 65 ? 'جيد جدًا، واصل التقدم' : 'بداية جيدة؛ راجع الشرح وحاول مرة أخرى'}</p>
           <p className="mt-2 text-slate-600">النسبة المئوية: {percent}٪ · الإجابات الصحيحة: {score} · تحتاج إلى مراجعة: {questions.length-score}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3"><button className="btn" onClick={() => setShowReview(v=>!v)}>{showReview ? 'إخفاء المراجعة' : 'مراجعة الإجابات والتفسيرات'}</button><button className="btn-gold" onClick={restart}>إعادة الاختبار</button></div>
+          {save.status !== 'idle' && <div className={`mt-4 rounded-xl border p-3 text-sm leading-7 ${save.status === 'saved' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : save.status === 'error' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+            {save.status === 'saving' && 'جارٍ حفظ نتيجتك في سجلك الدراسي…'}
+            {save.status === 'saved' && <>تم حفظ النتيجة في سجلك الدراسي. <Link href="/dashboard/exam-results" className="font-bold underline">شاهد سجل نتائجي</Link></>}
+            {save.status === 'auth' && <>النتيجة ظاهرة هنا، لكنها لم تُحفظ لأنك غير مسجل الدخول. <Link href="/login" className="font-bold underline">سجّل الدخول بحساب الطالب</Link> ثم أعد الاختبار لحفظها في سجلك.</>}
+            {save.status === 'blocked' && <>النتيجة لم تُحفظ: الحساب غير نشط أو ليس حساب طالب. تواصل مع إدارة الأكاديمية.</>}
+            {save.status === 'error' && <span>تعذر حفظ النتيجة الآن. <button type="button" onClick={saveAttempt} className="font-bold underline">إعادة المحاولة</button></span>}
+          </div>}
         </section>
         {showReview && <section className="space-y-3">
           <h2 className="text-xl font-black text-navy">مراجعة الإجابات</h2>
