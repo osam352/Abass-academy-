@@ -104,7 +104,7 @@ export default function Register({ searchParams }: { searchParams: { error?: str
     <section className="card space-y-4">
       <div className="text-3xl" aria-hidden="true">🎓</div>
       <h1 className="text-2xl font-extrabold">طلب إنشاء حساب طالب</h1>
-      <p className="leading-8 text-slate-700">يُستخدم بريد ولي الأمر أو المسؤول عن الطالب للدخول وللاستعادة. بعد إرسال الطلب، هيوصلك على البريد تأكيد بالحساب ولينك الدخول.</p>
+      <p className="leading-8 text-slate-700">يُستخدم بريد ولي الأمر أو المسؤول عن الطالب لتسجيل الدخول. بعد إرسال الطلب، تراجع إدارة ABASS ACADEMY البيانات وتفعّل الحساب عند الموافقة، ولن يتمكن الطالب من الدخول قبل التفعيل. إذا نسي كلمة المرور، يرسل طلب مساعدة للإدارة، وتحدد له الإدارة كلمة مرور مؤقتة يغيّرها بعد أول دخول.</p>
       <Err sp={searchParams} />
       <form action={register} className="space-y-3">
         <Field label="اسم الطالب"><input name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="input" /></Field>
