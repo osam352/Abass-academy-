@@ -60,18 +60,20 @@ Deno.serve(async (req: Request) => {
   const email = String(body.email ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
   const grade = String(body.grade ?? "");
+  const phone = String(body.phone ?? "").replace(/[^0-9]/g, "");
 
   if (fullName.length < 2) return reply({ error: "اكتب اسم الطالب بصورة صحيحة" }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return reply({ error: "البريد الإلكتروني غير صحيح" }, 400);
   if (password.length < 10 || password.length > 128) return reply({ error: "كلمة المرور يجب ألا تقل عن 10 أحرف" }, 400);
   if (!grades.has(grade)) return reply({ error: "اختر الصف الدراسي من القائمة" }, 400);
+  if (!/^[0-9]{8,15}$/.test(phone)) return reply({ error: "رقم هاتف الطالب غير صحيح" }, 400);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: fullName, grade },
+    user_metadata: { full_name: fullName, grade, phone },
   });
   if (error) {
     const message = /already|registered|exists/i.test(error.message)
