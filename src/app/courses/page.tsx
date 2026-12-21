@@ -33,24 +33,22 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
     const [{ data: quizRows }, { data: resourceRows }] = await Promise.all([
       supabase
         .from('quizzes')
-        .select('id,title,description,time_limit_minutes,courses!inner(id,title,grade,status)')
+        .select('id,title,description,time_limit_minutes,course_id,courses!inner(id,title,grade,status)')
         .eq('status', 'published')
-        .eq('courses.status', 'published')
-        .eq('courses.grade', selectedGrade)
         .order('created_at', { ascending: false }),
       supabase
         .from('resources')
         .select('id,title,description,kind,grade,file_path')
         .eq('status', 'published')
-        .in('kind', ['exam', 'revision'])
         .order('created_at', { ascending: false }),
     ]);
     for (const quiz of quizRows ?? []) {
       const course = Array.isArray(quiz.courses) ? quiz.courses[0] : quiz.courses;
-      if (course && course.grade === selectedGrade) gradeQuizzes.push({ ...quiz, courseTitle: course.title });
+      if (course && course.status === 'published' && course.grade === selectedGrade) gradeQuizzes.push({ ...quiz, courseTitle: course.title });
     }
     const seen = new Set<string>();
     for (const resource of resourceRows ?? []) {
+      if (resource.kind !== 'exam' && resource.kind !== 'revision') continue;
       if (!resource.grade || normAr(String(resource.grade)) !== normAr(selectedGrade)) continue;
       if (seen.has(resource.id)) continue;
       seen.add(resource.id);
