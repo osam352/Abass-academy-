@@ -31,14 +31,14 @@ export default async function PasswordRequests({ searchParams }: { searchParams:
   ]);
   const pending = (requests ?? []).filter((r: any) => r.status === 'pending');
   return <div className="space-y-4" dir="rtl">
-    <div><h2 className="text-2xl font-extrabold">طلبات استعادة كلمات المرور</h2><p className="mt-1 text-sm text-slate-600">الطالب بيطلب الاستعادة ببريد ولي الأمر، وبيوصله رابط تلقائي لتعيين كلمة مرور جديدة صالح لمدة ساعة ولمرة واحدة. الطلبات هنا للمتابعة فقط: لو الطالب قدر يغيّر كلمة المرور بنفسه، اقفل الطلب.</p></div>
+    <div><h2 className="text-2xl font-extrabold">طلبات استعادة كلمات المرور</h2><p className="mt-1 text-sm text-slate-600">الطالب يرسل اسمه ورقم هاتفه المسجلين، وتراجع الإدارة الطلب وتطابق البيانات قبل تعيين كلمة مرور مؤقتة.</p></div>
     <Err sp={searchParams} />
     <div className="card space-y-2 border-amber-200 bg-amber-50 text-sm leading-7">
-      <b>لو الطالب قال إن البريد ما وصلش:</b>
+      <b>عند التأكد من هوية الطالب:</b>
       <ol className="list-decimal space-y-1 pr-5">
-        <li>اتأكد إن البريد اللي كتبه هو نفس بريد حساب الطالب في Supabase (Authentication ثم Users).</li>
-        <li>اطلب منه يبص في مجلد الرسائل غير المرغوبة (Spam).</li>
-        <li>لو لسه، عيّن كلمة مرور مؤقتة من لوحة Supabase، وسلّمها له بطريقة خاصة، واطلب منه تغييرها بعد الدخول.</li>
+        <li>طابق الاسم ورقم الهاتف مع بيانات حساب الطالب في القائمة.</li>
+        <li>افتح «المستخدمون» في لوحة الإدارة، واكتب كلمة مرور مؤقتة في خانة الطالب المطابق.</li>
+        <li>اضغط «تعيين كلمة مؤقتة»؛ سيُطلب من الطالب تغييرها عند أول دخول.</li>
       </ol>
       <p>لا تكتب كلمة المرور المؤقتة داخل الطلب أو في ملاحظات عامة.</p>
     </div>
@@ -53,7 +53,7 @@ export default async function PasswordRequests({ searchParams }: { searchParams:
         {r.full_name && <div className="text-sm">الاسم: <b>{r.full_name}</b></div>}
         {r.phone && <div className="text-sm">الهاتف: <b dir="ltr">{r.phone}</b></div>}
         {!r.email && <p className="text-sm text-amber-800">طلب قديم بدون بريد — راجعه بالاسم والهاتف.</p>}
-        {match ? <p className="text-sm text-green-700">تم العثور على حساب مطابق: {match.full_name}</p> : r.email ? <p className="text-sm text-slate-600">ابحث عن الحساب بالبريد في Supabase ← Authentication ← Users لو احتجت تدخل يدوي.</p> : null}
+        {match ? <p className="text-sm text-green-700">تم العثور على حساب مطابق: {match.full_name}</p> : r.email ? <p className="text-sm text-slate-600">راجع الاسم ورقم الهاتف مع الطالب قبل تعيين كلمة المرور المؤقتة.</p> : null}
         <div className="flex flex-wrap gap-2">
           <form action={review}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="status" value="approved"/><button className="btn">تمت المعالجة وإغلاق الطلب</button></form>
           <form action={review}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="status" value="rejected"/><button className="btn-ghost">رفض الطلب</button></form>
