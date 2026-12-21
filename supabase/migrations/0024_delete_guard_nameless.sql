@@ -1,13 +1,12 @@
--- ABASS ACADEMY — تشديد تأكيد الحذف للحسابات بدون اسم (0024)
--- المشكلة: حساب اسمه فاضي كان ممكن يتأكد حذفه بخانة فاضية.
--- الحل: الحساب اللي مالوش اسم يتأكد بكتابة بريده بالظبط.
--- آمن لو اتنفذ أكثر من مرة.
+-- ABASS ACADEMY — تشديد تأكيد حذف الحسابات بدون اسم (0024)
+-- الحساب الذي لا يحتوي على اسم يجب تأكيد حذفه بكتابة بريده الإلكتروني.
+-- نحافظ على تنظيف المراجع قبل حذف مستخدم Auth حتى لا تتعطل المفاتيح الخارجية.
 
 create or replace function public.admin_delete_student(target uuid, confirm_name text, reason text default null)
 returns public.account_deletions
 language plpgsql
 security definer
-set search_path = pg_catalog, public, auth
+set search_path = pg_catalog, public, private, auth
 as $$
 declare
     p public.profiles;
@@ -19,7 +18,7 @@ declare
     c_exam int := 0;
     caller_email text;
     typed text := lower(btrim(coalesce(confirm_name, '')));
-    actual_name text := lower(btrim(coalesce(p.full_name, '')));
+    actual_name text;
 begin
     if not private.is_admin() then
         raise exception 'الحذف متاح لمدير المنصة فقط';
@@ -38,14 +37,12 @@ begin
 
     actual_name := lower(btrim(coalesce(p.full_name, '')));
     if actual_name = '' then
-        -- حساب بدون اسم: التأكيد بيبقى بكتابة بريد الحساب بالظبط، ومينفعش خانة فاضية.
-        if typed = '' or lower(btrim(coalesce(p.email, ''))) <> typed then
+        if typed = '' or nullif(lower(btrim(coalesce(p.email, ''))), '') is null
+           or lower(btrim(p.email)) <> typed then
             raise exception 'الحساب بدون اسم — اكتب بريد الحساب بالظبط لتأكيد الحذف';
         end if;
-    else
-        if typed <> actual_name then
-            raise exception 'لازم تكتب اسم الطالب بالظبط لتأكيد الحذف';
-        end if;
+    elsif typed <> actual_name then
+        raise exception 'لازم تكتب اسم الطالب بالظبط لتأكيد الحذف';
     end if;
 
     if exists (select 1 from public.courses where teacher_id = target)
@@ -58,7 +55,6 @@ begin
     select count(*) into c_attempts from public.quiz_attempts where user_id = target;
     select count(*) into c_notif from public.notifications where user_id = target;
     select count(*) into c_exam from public.exam_attempts where user_id = target;
-
     select email into caller_email from auth.users where id = auth.uid();
 
     insert into public.account_deletions (
@@ -70,6 +66,10 @@ begin
         c_enroll, c_progress, c_attempts, c_notif, c_exam,
         auth.uid(), caller_email, nullif(btrim(coalesce(reason, '')), '')
     ) returning * into log_row;
+
+    -- احتفظ بالموارد وطلبات الاستعادة، وأزل مراجع المستخدم قبل حذف ملفه.
+    update public.resources set uploaded_by = null where uploaded_by = target;
+    update public.password_reset_requests set reviewed_by = null where reviewed_by = target;
 
     delete from auth.users where id = target;
     return log_row;
