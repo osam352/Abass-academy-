@@ -61,9 +61,9 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: target, error: targetError } = await admin
-    .from("profiles").select("id,role,must_change_password").eq("id", userId).maybeSingle();
-  if (targetError || !target || target.role !== "student" || userId === authData.user.id) {
-    return reply({ error: "الحساب المطلوب غير موجود أو ليس حساب طالب" }, 404);
+    .from("profiles").select("id,role,is_active,must_change_password").eq("id", userId).maybeSingle();
+  if (targetError || !target || target.role !== "student" || target.is_active !== true || userId === authData.user.id) {
+    return reply({ error: "الحساب المطلوب غير موجود أو غير نشط أو ليس حساب طالب" }, 404);
   }
 
   const { error: flagError } = await admin.from("profiles")
