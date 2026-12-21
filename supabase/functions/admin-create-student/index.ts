@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
   // The auth trigger creates new profiles inactive by default; staff-created accounts
   // are activated here because this endpoint has already verified the admin session.
   const { error: activationError } = await admin.from("profiles")
-    .update({ is_active: true }).eq("id", data.user.id);
+    .update({ is_active: true, must_change_password: true }).eq("id", data.user.id);
   if (activationError) {
     await admin.auth.admin.deleteUser(data.user.id);
     console.error("Could not activate admin-created student:", activationError.message);
