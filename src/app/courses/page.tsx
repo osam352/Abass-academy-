@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { db, hasEnv } from '@/lib/supabase';
 import { Setup, Empty, CourseCard } from '@/components';
-import { GRADE_GROUPS, ARABIC_BRANCHES } from '@/lib/ar';
+import { GRADE_GROUPS, ARABIC_BRANCHES, RKIND, normAr } from '@/lib/ar';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +24,44 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
   const selectedBranch = selectedSubject === 'اللغة العربية' && ARABIC_BRANCHES.includes(searchParams.branch as any) ? searchParams.branch : undefined;
   const courses = selectedBranch ? subjectCourses.filter((course) => course.branch === selectedBranch) : subjectCourses;
   const availableBranches = ARABIC_BRANCHES.filter((branch) => subjectCourses.some((course) => course.branch === branch));
+
+  // قسم «المراجعات والامتحانات»: يجمع اختبارات الصف وملفات الامتحانات/المراجعات في مكان واحد
+  const gradeQuizzes: any[] = [];
+  const gradeResources: any[] = [];
+  if (selectedGrade && hasEnv()) {
+    const supabase = db();
+    const [{ data: quizRows }, { data: resourceRows }] = await Promise.all([
+      supabase
+        .from('quizzes')
+        .select('id,title,description,time_limit_minutes,courses!inner(id,title,grade,status)')
+        .eq('status', 'published')
+        .eq('courses.status', 'published')
+        .eq('courses.grade', selectedGrade)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('resources')
+        .select('id,title,description,kind,grade,file_path')
+        .eq('status', 'published')
+        .in('kind', ['exam', 'revision'])
+        .order('created_at', { ascending: false }),
+    ]);
+    for (const quiz of quizRows ?? []) {
+      const course = Array.isArray(quiz.courses) ? quiz.courses[0] : quiz.courses;
+      if (course && course.grade === selectedGrade) gradeQuizzes.push({ ...quiz, courseTitle: course.title });
+    }
+    const seen = new Set<string>();
+    for (const resource of resourceRows ?? []) {
+      if (!resource.grade || normAr(String(resource.grade)) !== normAr(selectedGrade)) continue;
+      if (seen.has(resource.id)) continue;
+      seen.add(resource.id);
+      let url: string | null = null;
+      if (resource.file_path) {
+        const { data: signed } = await supabase.storage.from('resources').createSignedUrl(resource.file_path, 3600);
+        url = signed?.signedUrl ?? null;
+      }
+      gradeResources.push({ ...resource, url });
+    }
+  }
 
   return (
     <div className="space-y-7">
@@ -96,6 +134,59 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
         {courses.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{courses.map((course) => <CourseCard key={course.id} c={course} />)}</div>
           : <Empty>{selectedGrade ? 'لا توجد كورسات منشورة لهذا الصف والاختيار حاليًا.' : 'لا توجد كورسات منشورة حاليًا.'} ستظهر الكورسات هنا بمجرد نشرها من لوحة الإدارة.</Empty>}
       </section>
+      {selectedGrade && (
+        <section id="reviews-exams" className="space-y-4 rounded-3xl border border-gold/40 bg-[#fffaf0] p-4 sm:p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold/20 text-xl" aria-hidden>📝</span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-gold-700">{selectedGrade}</p>
+              <h2 className="text-xl font-black text-navy sm:text-2xl">المراجعات والامتحانات</h2>
+            </div>
+          </div>
+          <p className="text-sm leading-7 text-navy/65">
+            كل اختبارات {selectedGrade} التفاعلية وملفات الامتحانات والمراجعات المنشورة في مكان واحد — اضغط أي بطاقة للبدء أو للفتح.
+          </p>
+          {gradeQuizzes.length === 0 && gradeResources.length === 0 ? (
+            <p className="rounded-2xl border border-navy/10 bg-white p-4 text-sm text-navy/65">
+              لا توجد مراجعات أو امتحانات منشورة لهذا الصف بعد. ستظهر هنا بمجرد نشرها.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {gradeQuizzes.map((quiz) => (
+                <Link key={quiz.id} href={`/dashboard/quizzes/${quiz.id}`}
+                  className="card group flex h-full flex-col justify-between gap-3 border border-navy/10 transition hover:-translate-y-0.5 hover:border-gold hover:shadow-md">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-bold text-blue-800">اختبار تفاعلي</span>
+                      {quiz.time_limit_minutes ? <span className="text-xs text-navy/55">{quiz.time_limit_minutes} دقيقة</span> : null}
+                    </div>
+                    <h3 className="text-base font-extrabold leading-7 text-navy">{quiz.title}</h3>
+                    {quiz.description ? <p className="line-clamp-2 text-sm leading-6 text-navy/65">{quiz.description}</p> : null}
+                  </div>
+                  <span className="text-sm font-bold text-gold-700 group-hover:underline">ابدأ الاختبار ←</span>
+                </Link>
+              ))}
+              {gradeResources.map((resource) => {
+                const href = resource.url || '/dashboard/library';
+                const external = !!resource.url;
+                return (
+                  <a key={resource.id} href={href} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}
+                    className="card group flex h-full flex-col justify-between gap-3 border border-navy/10 transition hover:-translate-y-0.5 hover:border-gold hover:shadow-md">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-gold/20 px-2 py-1 text-xs font-bold text-navy">{RKIND[resource.kind] ?? 'ملف'}</span>
+                      </div>
+                      <h3 className="text-base font-extrabold leading-7 text-navy">{resource.title}</h3>
+                      {resource.description ? <p className="line-clamp-2 text-sm leading-6 text-navy/65">{resource.description}</p> : null}
+                    </div>
+                    <span className="text-sm font-bold text-gold-700 group-hover:underline">فتح الملف ←</span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
