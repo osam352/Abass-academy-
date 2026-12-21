@@ -33,7 +33,7 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
     const [{ data: quizRows }, { data: resourceRows }] = await Promise.all([
       supabase
         .from('quizzes')
-        .select('id,title,description,time_limit_minutes,course_id,courses!inner(id,title,grade,status)')
+        .select('id,title,description,time_limit_minutes,course_id')
         .eq('status', 'published')
         .order('created_at', { ascending: false }),
       supabase
@@ -42,9 +42,12 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
         .eq('status', 'published')
         .order('created_at', { ascending: false }),
     ]);
+    const courseById = new Map(allCourses.map((course) => [course.id, course]));
     for (const quiz of quizRows ?? []) {
-      const course = Array.isArray(quiz.courses) ? quiz.courses[0] : quiz.courses;
-      if (course && course.status === 'published' && course.grade === selectedGrade) gradeQuizzes.push({ ...quiz, courseTitle: course.title });
+      const course = courseById.get(quiz.course_id);
+      if (course && normAr(String(course.grade)) === normAr(selectedGrade)) {
+        gradeQuizzes.push({ ...quiz, courseTitle: course.title });
+      }
     }
     const seen = new Set<string>();
     for (const resource of resourceRows ?? []) {
