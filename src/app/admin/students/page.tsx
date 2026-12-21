@@ -81,6 +81,37 @@ async function upd(fd: FormData) {
     : 'تم الحفظ';
   redirect('/admin/students?ok=' + encodeURIComponent(okMessage));
 }
+async function setTemporaryPassword(fd: FormData) {
+  'use server';
+  await requireAdmin();
+  const id = str(fd, 'id');
+  const password = String(fd.get('temp_password') ?? '');
+  if (!/^[0-9a-f-]{36}$/i.test(id) || password.length < 10 || password.length > 128) {
+    redirect('/admin/students?error=' + encodeURIComponent('اكتب كلمة مرور مؤقتة من 10 أحرف على الأقل.'));
+  }
+  const s = db();
+  const { data: { session } } = await s.auth.getSession();
+  if (!session?.access_token) redirect('/login?error=' + encodeURIComponent('انتهت جلسة الدخول، سجل الدخول مرة أخرى'));
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) redirect('/admin/students?error=' + encodeURIComponent('إعدادات الاتصال غير مكتملة'));
+  let response: Response;
+  try {
+    response = await fetch(url + '/functions/v1/admin-set-student-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ user_id: id, password }),
+      cache: 'no-store',
+    });
+  } catch {
+    redirect('/admin/students?error=' + encodeURIComponent('تعذر الاتصال بخدمة تعيين كلمة المرور'));
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) redirect('/admin/students?error=' + encodeURIComponent(result.error || 'تعذر تعيين كلمة المرور المؤقتة'));
+  revalidatePath('/admin/students');
+  redirect('/admin/students?ok=' + encodeURIComponent('تم تعيين كلمة المرور المؤقتة. سيُطلب من الطالب تغييرها عند الدخول.'));
+}
+
 async function setActivationMode(fd: FormData) {
   'use server';
   await requireAdmin();
@@ -147,5 +178,5 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
     {(data ?? []).map((p: any) => <form key={p.id} action={upd} className="card flex flex-wrap items-center gap-3"><input type="hidden" name="id" value={p.id} />
       <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span>{p.email ? <span className="text-xs text-slate-500" dir="ltr">{p.email}</span> : null}{!p.is_active && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">بانتظار التفعيل</span>}<span className="text-sm">{fmt(p.created_at)}</span><label className="flex items-center gap-2">الهاتف<input name="phone" defaultValue={p.phone ?? ''} type="tel" inputMode="tel" className="input w-36" placeholder="رقم الطالب" dir="ltr" /></label><label className="flex items-center gap-2">الصف<select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label><span className="flex-1" />
       <select name="role" defaultValue={p.role} className="input w-32"><option value="student">طالب</option><option value="teacher">معلم</option><option value="admin">مدير</option></select>
-      <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button><Link href={'/admin/students/' + p.id} className="text-sm font-bold text-blue-700 underline">متابعة الطالب</Link></form>)}</div>);
+      <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label>{p.role === 'student' && <><input name="temp_password" type="password" minLength={10} maxLength={128} autoComplete="new-password" className="input w-44" placeholder="كلمة مؤقتة (اختياري)" dir="ltr" /><button formAction={setTemporaryPassword} className="btn-ghost">تعيين كلمة مؤقتة</button></>}<button className="btn-ghost">حفظ</button><Link href={'/admin/students/' + p.id} className="text-sm font-bold text-blue-700 underline">متابعة الطالب</Link></form>)}</div>);
 }
