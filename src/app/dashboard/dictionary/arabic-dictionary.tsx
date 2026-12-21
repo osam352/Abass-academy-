@@ -15,7 +15,7 @@ export default function ArabicDictionary() {
       <header className="rounded-3xl bg-gradient-to-l from-slate-950 via-blue-950 to-blue-800 p-6 text-white shadow-lg">
         <p className="text-xs font-bold tracking-widest text-amber-300">ABASS ACADEMY</p>
         <h1 className="mt-2 text-3xl font-black">📖 القاموس العربي</h1>
-        <p className="mt-2 leading-7 text-blue-100">ابحث عن الكلمة لتتعرف إلى معناها ونوعها وجذرها ومرادفها ومضادها مع مثال.</p>
+        <p className="mt-2 leading-7 text-blue-100">ابحث بالكلمة أو جذرها أو معناها، وتعرّف إلى نوعها ومرادفها ومضادها مع مثال موثق.</p>
       </header>
 
       <label className="block">
@@ -120,7 +120,7 @@ export default function ArabicDictionary() {
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-slate-600">
-          ابدأ بكتابة كلمة عربية. تظهر المطابقات للكلمة أو جذرها أولًا، وتظهر المرادفات والأضداد في قسم مستقل.
+          ابدأ بكتابة كلمة أو جزء من معناها. تظهر المطابقة اللفظية والجذرية أولًا، ثم النتائج الدلالية، وتظل المرادفات والأضداد في قسم مستقل.
         </div>
       )}
 
