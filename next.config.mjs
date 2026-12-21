@@ -4,6 +4,8 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 export default {
   reactStrictMode: true,
   experimental: {
+    // nodemailer بيتحمّل على السيرفر وقت التشغيل بدل ما يتحزم مع الدالة
+    serverComponentsExternalPackages: ['nodemailer'],
     // ملفات الخطوط والشعار تُقرأ من القرص وقت توليد PDF — لازم تترافق مع دالة الـ API
     outputFileTracingIncludes: {
       '/api/worksheets/pdf': [

@@ -1,33 +1,45 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { db, hasEnv } from '@/lib/supabase';
+import { hasEnv } from '@/lib/supabase';
+import { ipAllowed, isEmailish, noteIpAttempt, normalizeEmail, requestPasswordReset } from '@/lib/password-reset';
 import { Setup, Err, Field } from '@/components';
+
+// إرسال البريد ممكن ياخد كام ثانية (Gmail SMTP)، فبنوسّع مهلة الدالة.
+export const maxDuration = 60;
+
+function originFromHeaders() {
+  const h = headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  const protocol = h.get('x-forwarded-proto')?.split(',')[0] ?? 'https';
+  return host ? `${protocol}://${host}` : 'https://abass-academy-iw8q.vercel.app';
+}
 
 async function submitRequest(fd: FormData) {
   'use server';
   if (!hasEnv()) redirect('/forgot-password?error=' + encodeURIComponent('خدمة الحسابات غير متاحة حاليًا.'));
-  const email = String(fd.get('email') ?? '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+  const email = normalizeEmail(fd.get('email'));
+  if (!isEmailish(email)) {
     redirect('/forgot-password?error=' + encodeURIComponent('اكتب بريد ولي الأمر بصورة صحيحة.'));
   }
 
   const h = headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host');
-  const protocol = h.get('x-forwarded-proto')?.split(',')[0] ?? 'https';
-  const origin = host ? `${protocol}://${host}` : 'https://abass-academy-iw8q.vercel.app';
-  const client = db();
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip');
+  if (!ipAllowed(ip)) {
+    redirect('/forgot-password?error=' + encodeURIComponent('وصلتنا محاولات كثيرة من نفس الجهاز في وقت قصير. استنى شوية وجرّب تاني.'));
+  }
+  noteIpAttempt(ip);
 
-  // ١) رابط استعادة من Supabase Auth: صالح لمدة محدودة ولمرة واحدة فقط.
-  const { error: mailError } = await client.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback?next=/update-password`,
-  });
-  if (mailError) console.error('Password recovery email failed:', mailError.message);
+  const result = await requestPasswordReset(email, { origin: originFromHeaders(), ip });
 
-  // ٢) نسجّل الطلب للإدارة كخطة بديلة لو البريد ما وصلش للطالب.
-  const { error: logError } = await client.from('password_reset_requests').insert({ email, status: 'pending' });
-  if (logError) console.error('Password reset request log failed:', logError.message);
+  if (result.outcome === 'rate_limited') {
+    redirect('/forgot-password?error=' + encodeURIComponent('طلبت الاستعادة كذا مرة في وقت قصير. استنى دقيقتين وجرّب تاني.'));
+  }
+  if (result.outcome === 'not_configured') {
+    redirect('/forgot-password?error=' + encodeURIComponent('خدمة إرسال البريد غير مهيأة على السيرفر حاليًا. تواصل مع الإدارة.'));
+  }
 
+  // البريد مسجل أو غير مسجل: نفس الرد بالظبط.
   redirect('/forgot-password?sent=1');
 }
 
