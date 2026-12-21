@@ -74,16 +74,13 @@ export function buildRecoveryUrl(origin: string, hashedToken: string) {
   return `${base}/auth/recovery?token_hash=${encodeURIComponent(hashedToken)}&type=recovery`;
 }
 
-function logAttempt(email: string, status: string) {
+async function logAttempt(email: string, status: string) {
   const admin = adminClient();
   if (!admin) return;
   // نفس سلوك الكود القديم: بنسجّل الطلب للإدارة كخطة بديلة لو البريد ما وصلش.
-  admin
-    .from('password_reset_requests')
-    .insert({ email, status })
-    .then(({ error }) => {
-      if (error) console.error('[password-reset] request log failed:', error.message);
-    });
+  // بننتظر الكتابة لأن سجل المحاولات هو نفسه أساس الـ rate limiting.
+  const { error } = await admin.from('password_reset_requests').insert({ email, status });
+  if (error) console.error('[password-reset] request log failed:', error.message);
 }
 
 async function recentAttempts(email: string): Promise<number[]> {
@@ -134,7 +131,7 @@ export async function requestPasswordReset(rawEmail: unknown, opts: { origin: st
   const hashed = data?.properties?.hashed_token;
   if (error || !hashed) {
     if (error) console.warn('[password-reset] generateLink:', error.message);
-    logAttempt(email, 'pending');
+    await logAttempt(email, 'pending');
     await floorDelay(startedAt);
     return { outcome: 'no_account' };
   }
@@ -142,7 +139,7 @@ export async function requestPasswordReset(rawEmail: unknown, opts: { origin: st
   const link = buildRecoveryUrl(opts.origin, hashed);
   const mail = passwordResetEmail(link);
   const sent = await sendMail({ to: email, subject: mail.subject, text: mail.text, html: mail.html });
-  logAttempt(email, 'pending');
+  await logAttempt(email, 'pending');
   await floorDelay(startedAt);
   return { outcome: sent.ok ? 'sent' : 'send_failed' };
 }
