@@ -45,9 +45,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section aria-label="مميزات الأكاديمية" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="مميزات الأكاديمية" className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {features.map((item) => (
-          <div key={item.title} className="card flex gap-3 border-navy/10 transition hover:-translate-y-1 hover:border-gold/70 hover:shadow-md">
+          <div key={item.title} className="card flex min-h-32 h-full items-start gap-3 border-navy/10 transition hover:-translate-y-1 hover:border-gold/70 hover:shadow-md">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl">{item.icon}</span>
             <div><h2 className="font-extrabold">{item.title}</h2><p className="mt-1 text-sm leading-6 text-navy/65">{item.text}</p></div>
           </div>
@@ -63,9 +63,9 @@ export default async function Home() {
         {GRADE_GROUPS.map((group) => (
           <section key={group.label} aria-label={group.label} className="space-y-3">
             <div className="flex items-center gap-3"><h3 className="text-lg font-black text-navy">{group.label}</h3><span className="h-px flex-1 bg-gold/40" /></div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
               {group.grades.map((grade, index) => (
-                <Link key={grade} href={`/courses?grade=${encodeURIComponent(grade)}`} className="card group flex min-h-24 flex-col justify-between gap-3 border border-navy/10 transition hover:-translate-y-1 hover:border-gold hover:shadow-md">
+                <Link key={grade} href={`/courses?grade=${encodeURIComponent(grade)}`} className="card group flex min-h-28 h-full flex-col justify-between gap-3 border border-navy/10 transition hover:-translate-y-1 hover:border-gold hover:shadow-md">
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-gold/15 font-black text-navy group-hover:bg-gold/30">{index + 1}</span>
                   <span className="text-sm font-extrabold leading-6 text-navy">{grade}</span>
                 </Link>
@@ -80,7 +80,7 @@ export default async function Home() {
           <div><p className="text-sm font-bold text-gold-700">ابدأ من هنا</p><h2 className="mt-1 text-2xl font-black sm:text-3xl">أحدث الكورسات</h2></div>
           <Link href="/courses" className="font-bold text-navy underline decoration-gold decoration-2 underline-offset-4">عرض كل الكورسات</Link>
         </div>
-        {courses.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{courses.map((c: any) => <CourseCard key={c.id} c={c} />)}</div> : <Empty>لا توجد كورسات منشورة حاليًا. تابعنا، فالدروس الجديدة ستظهر هنا بمجرد نشرها.</Empty>}
+        {courses.length ? <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">{courses.map((c: any) => <div key={c.id} className="h-full"><CourseCard c={c} /></div>)}</div> : <Empty>لا توجد كورسات منشورة حاليًا. تابعنا، فالدروس الجديدة ستظهر هنا بمجرد نشرها.</Empty>}
       </section>
 
       <section className="grid gap-5 rounded-3xl border border-gold/40 bg-gradient-to-br from-[#fff9e8] to-white p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-center">
