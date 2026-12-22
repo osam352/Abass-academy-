@@ -19,9 +19,13 @@ export default async function Q({ params, searchParams }: { params: { id: string
   const { data: q } = await s.from('quizzes').select('*').eq('id', params.id).maybeSingle();
   if (!q) notFound();
 
-  const { data: course } = await s.from('courses').select('id,grade').eq('id', q.course_id).maybeSingle();
+  const { data: course } = await s.from('courses').select('id,slug,is_free').eq('id', q.course_id).maybeSingle();
   if (!course) notFound();
-  if (!isStaffProfile(profile) && profile.grade !== course.grade) notFound();
+  const { data: enrollment } = await s.from('course_enrollments')
+    .select('course_id').eq('course_id', course.id).eq('user_id', user.id).maybeSingle();
+  if (!(isStaffProfile(profile) || course.is_free === true || !!enrollment)) {
+    redirect(`/dashboard/courses/${course.slug}`);
+  }
 
   const [{ count }, att] = await Promise.all([
     s.from('questions').select('id', { count: 'exact', head: true }).eq('quiz_id', q.id),

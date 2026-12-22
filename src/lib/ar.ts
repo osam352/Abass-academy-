@@ -34,7 +34,7 @@ export const GRADE_GROUPS = [
 export const GRADES = GRADE_GROUPS.flatMap((group) => [...group.grades]);
 
 /** Arabic subject branches shared by student browsing and course management. */
-export const ARABIC_BRANCHES = ['القراءة', 'النصوص', 'القواعد النحوية', 'التعبير', 'الإملاء'] as const;
+export const ARABIC_BRANCHES = ['التعبير', 'القراءة', 'النصوص', 'القواعد النحوية', 'الإملاء'] as const;
 
 export const QTYPES: Record<string, string> = { mcq: 'اختيار من متعدد', true_false: 'صح وخطأ', short_answer: 'إجابة قصيرة', fill_blank: 'أكمل', extract: 'استخرج', parse: 'أعرب' };
 export const RKIND: Record<string, string> = { note: 'مذكرة', summary: 'ملخص', worksheet: 'ورقة عمل', exam: 'امتحان', mindmap: 'خريطة ذهنية', pdf: 'ملف PDF', revision: 'مراجعة' };

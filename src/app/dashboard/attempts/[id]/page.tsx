@@ -17,11 +17,13 @@ async function submit(fd: FormData) {
 }
 export const dynamic = 'force-dynamic';
 export default async function A({ params, searchParams }: { params: { id: string }; searchParams: { error?: string } }) {
-  const { user } = await requireUser();
+  const { user, profile } = await requireUser();
   const s = db();
   const { data: a } = await s.from('quiz_attempts').select('*').eq('id', params.id).eq('user_id', user.id).maybeSingle();
   if (!a) notFound();
-  const { data: q } = await s.from('quizzes').select('title,time_limit_minutes').eq('id', a.quiz_id).single();
+  const { data: q } = await s.from('quizzes').select('title,time_limit_minutes,course_id').eq('id', a.quiz_id).single();
+  const { data: course } = q ? await s.from('courses').select('grade').eq('id', q.course_id).maybeSingle() : { data: null };
+  if (!course || (profile.role === 'student' && profile.grade !== course.grade)) notFound();
   if (a.status === 'in_progress') {
     const { data: assigned } = await s.from('quiz_attempt_questions')
       .select('position,questions(id,type,prompt,position,question_options(id,label,position))')
