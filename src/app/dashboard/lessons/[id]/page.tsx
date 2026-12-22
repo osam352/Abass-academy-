@@ -23,13 +23,10 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   const { data: l } = await s.from('lessons').select('*').eq('id', params.id).maybeSingle();
   if (!l) notFound();
 
-  const { data: course } = await s.from('courses').select('id,slug,is_free,grade').eq('id', l.course_id).maybeSingle();
+  const { data: course } = await s.from('courses').select('id,slug,grade').eq('id', l.course_id).maybeSingle();
   if (!course) notFound();
   const staff = isStaffProfile(profile);
-  const { data: enrollment } = await s.from('course_enrollments')
-    .select('course_id').eq('course_id', course.id).eq('user_id', user.id).maybeSingle();
-  const hasAccess = staff || course.is_free === true || !!enrollment || l.is_free_preview === true;
-  if (!hasAccess) redirect(`/dashboard/courses/${course.slug}`);
+  if (!staff && profile.grade !== course.grade) notFound();
 
   const isFirstPrimary = String(course.grade ?? '').includes('الأول الابتدائي');
   const { data: p } = await s.from('lesson_progress').select('completed').eq('lesson_id', l.id).eq('user_id', user.id).maybeSingle();
