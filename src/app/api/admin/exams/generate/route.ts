@@ -164,7 +164,18 @@ export async function POST(request: Request) {
           '',
           userText,
         ].filter(Boolean).join('\n');
-        const call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: attempt === 0 ? 0.4 : 0.2 });
+        let call;
+        try {
+          call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: attempt === 0 ? 0.4 : 0.2 });
+        } catch (error) {
+          const busy = error instanceof AiError && error.status === 503;
+          if (busy && attempt === 0) {
+            await new Promise((r) => setTimeout(r, 2500));
+            call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: 0.2 });
+          } else {
+            throw error;
+          }
+        }
         model = call.model;
         const parsed = parseModelJson(call.text);
         got = sanitizeQuestions(parsed).filter((q) => q.type === chunk.type).slice(0, chunk.size);
