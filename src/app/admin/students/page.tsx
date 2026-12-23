@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { db } from '@/lib/supabase';
+import { createClient } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
@@ -21,24 +22,24 @@ async function createStudent(fd: FormData) {
     redirect('/admin/students?error=' + encodeURIComponent('راجع الاسم والبريد وكلمة المرور والصف الدراسي'));
   }
   const s = db();
-  const { data: { session } } = await s.auth.getSession();
-  if (!session?.access_token) redirect('/login?error=' + encodeURIComponent('انتهت جلسة الدخول، سجل الدخول مرة أخرى'));
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) redirect('/admin/students?error=' + encodeURIComponent('إعدادات الاتصال غير مكتملة'));
-  let response: Response;
-  try {
-    response = await fetch(url + '/functions/v1/admin-create-student', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + session.access_token },
-      body: JSON.stringify({ full_name: fullName, email, password, grade, phone }),
-      cache: 'no-store',
-    });
-  } catch {
-    redirect('/admin/students?error=' + encodeURIComponent('تعذر الاتصال بخدمة إنشاء الحسابات'));
+  const anon = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: created, error: signError } = await anon.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName, grade } },
+  });
+  if (signError || !created?.user) {
+    const raw = String(signError?.message ?? '').toLowerCase();
+    const message = /already|registered|exists/.test(raw)
+      ? 'هذا البريد مسجل بالفعل'
+      : 'تعذر إنشاء الحساب. راجع البيانات وحاول مرة أخرى';
+    redirect('/admin/students?error=' + encodeURIComponent(message));
   }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.ok) redirect('/admin/students?error=' + encodeURIComponent(result.error || 'تعذر إنشاء حساب الطالب'));
+  const { error: profileError } = await s.from('profiles').update({ full_name: fullName, grade, phone, is_active: true }).eq('id', created.user.id);
+  if (profileError) redirect('/admin/students?error=' + encodeURIComponent('تم إنشاء الحساب لكن تعذر ضبط بياناته: ' + profileError.message));
   revalidatePath('/admin/students');
   redirect('/admin/students?ok=' + encodeURIComponent('تم إنشاء حساب الطالب بنجاح'));
 }
