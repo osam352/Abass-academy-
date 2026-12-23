@@ -138,25 +138,46 @@ export async function POST(request: Request) {
     }
   };
 
-  try {
-    let model = aiModel();
-    let parsed: any = null;
-    for (let attempt = 0; attempt < 2 && !parsed; attempt += 1) {
-      const ask = attempt === 0
-        ? userText
-        : `${userText}\n\nمهم: أخرج JSON مختصرًا فقط بدون أي نص خارجه، واجعل الشرح في كل سؤال سطرًا واحدًا قصيرًا، والتزم بعدد الأسئلة المطلوب بالضبط.`;
-      const call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 8000, temperature: attempt === 0 ? 0.4 : 0.2 });
-      model = call.model;
-      parsed = parseModelJson(call.text);
+  const chunks: { type: 'mcq' | 'true_false' | 'fill_blank'; size: number }[] = [];
+  const pushChunks = (type: 'mcq' | 'true_false' | 'fill_blank', total: number) => {
+    let left = total;
+    while (left > 0) {
+      const size = Math.min(3, left);
+      chunks.push({ type, size });
+      left -= size;
     }
-    if (!parsed) return json({ error: 'إخراج النموذج لم يكن JSON صالحًا. جرّب مرة أخرى أو قلّل عدد الأسئلة.', model }, 502);
-    const questions = sanitizeQuestions(parsed);
-    if (!questions.length) return json({ error: 'النموذج لم يُرجع أسئلة صالحة. جرّب مرة أخرى أو قلّل عدد الأسئلة.' }, 502);
+  };
+  pushChunks('mcq', mcq);
+  pushChunks('true_false', tf);
+  pushChunks('fill_blank', fill);
+
+  const collected: any[] = [];
+  let model = aiModel();
+  try {
+    for (const chunk of chunks) {
+      const typeLabel = chunk.type === 'mcq' ? 'اختيار من متعدد (٤ خيارات)' : chunk.type === 'true_false' ? 'صح وخطأ' : 'إكمال فراغ';
+      let got: any[] = [];
+      for (let attempt = 0; attempt < 2 && !got.length; attempt += 1) {
+        const ask = [
+          `أنشئ ${chunk.size} ${chunk.size === 1 ? 'سؤالًا' : 'أسئلة'} من نوع «${typeLabel}» فقط من نص الدرس التالي.`,
+          attempt === 0 ? '' : 'مهم: JSON مختصر فقط بلا أي نص خارجه، وشرح كل سؤال سطر واحد قصير.',
+          '',
+          userText,
+        ].filter(Boolean).join('\n');
+        const call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: attempt === 0 ? 0.4 : 0.2 });
+        model = call.model;
+        const parsed = parseModelJson(call.text);
+        got = sanitizeQuestions(parsed).filter((q) => q.type === chunk.type).slice(0, chunk.size);
+      }
+      collected.push(...got);
+      if (collected.length >= count) break;
+    }
+    if (!collected.length) return json({ error: 'النموذج لم يُرجع أسئلة صالحة. جرّب مرة أخرى.', model }, 502);
     return json({
       ok: true,
       model,
       lesson: { id: lesson.id, title: lessonTitle, grade: course?.grade ?? null, subject: course?.subject ?? null },
-      questions,
+      questions: collected.slice(0, count),
     });
   } catch (e) {
     const err = e instanceof AiError ? e : null;
