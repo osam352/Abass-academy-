@@ -138,50 +138,54 @@ export async function POST(request: Request) {
     }
   };
 
-  const chunks: { type: 'mcq' | 'true_false' | 'fill_blank'; size: number }[] = [];
-  const pushChunks = (type: 'mcq' | 'true_false' | 'fill_blank', total: number) => {
-    let left = total;
-    while (left > 0) {
-      const size = Math.min(3, left);
-      chunks.push({ type, size });
-      left -= size;
-    }
-  };
-  pushChunks('mcq', mcq);
-  pushChunks('true_false', tf);
-  pushChunks('fill_blank', fill);
+  const targets: { type: 'mcq' | 'true_false' | 'fill_blank'; total: number }[] = [
+    { type: 'mcq', total: mcq },
+    { type: 'true_false', total: tf },
+    { type: 'fill_blank', total: fill },
+  ];
 
   const collected: any[] = [];
   let model = aiModel();
   try {
-    for (const chunk of chunks) {
-      const typeLabel = chunk.type === 'mcq' ? 'اختيار من متعدد (٤ خيارات)' : chunk.type === 'true_false' ? 'صح وخطأ' : 'إكمال فراغ';
-      let got: any[] = [];
-      for (let attempt = 0; attempt < 2 && !got.length; attempt += 1) {
-        const ask = [
-          `أنشئ ${chunk.size} ${chunk.size === 1 ? 'سؤالًا' : 'أسئلة'} من نوع «${typeLabel}» فقط من نص الدرس التالي.`,
-          attempt === 0 ? '' : 'مهم: JSON مختصر فقط بلا أي نص خارجه، وشرح كل سؤال سطر واحد قصير.',
-          '',
-          userText,
-        ].filter(Boolean).join('\n');
-        let call;
-        try {
-          call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: attempt === 0 ? 0.4 : 0.2 });
-        } catch (error) {
-          const busy = error instanceof AiError && error.status === 503;
-          if (busy && attempt === 0) {
-            await new Promise((r) => setTimeout(r, 2500));
-            call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: 0.2 });
-          } else {
-            throw error;
+    for (let round = 0; round < 3; round += 1) {
+      const missing = targets
+        .map((target) => ({ type: target.type, left: target.total - collected.filter((q) => q.type === target.type).length }))
+        .filter((target) => target.left > 0);
+      if (!missing.length || collected.length >= count) break;
+      for (const group of missing) {
+        let left = Math.min(group.left, count - collected.length);
+        while (left > 0) {
+          const size = Math.min(3, left);
+          const typeLabel = group.type === 'mcq' ? 'اختيار من متعدد (٤ خيارات)' : group.type === 'true_false' ? 'صح وخطأ' : 'إكمال فراغ';
+          let got: any[] = [];
+          for (let attempt = 0; attempt < 2 && !got.length; attempt += 1) {
+            const ask = [
+              `أنشئ ${size} ${size === 1 ? 'سؤالًا' : 'أسئلة'} من نوع «${typeLabel}» فقط من نص الدرس التالي.`,
+              attempt === 0 ? '' : 'مهم: JSON مختصر فقط بلا أي نص خارجه، وشرح كل سؤال سطر واحد قصير.',
+              '',
+              userText,
+            ].filter(Boolean).join('\n');
+            let call;
+            try {
+              call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: attempt === 0 ? 0.4 : 0.2 });
+            } catch (error) {
+              const busy = error instanceof AiError && error.status === 503;
+              if (busy && attempt === 0) {
+                await new Promise((r) => setTimeout(r, 2500));
+                call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: 0.2 });
+              } else {
+                throw error;
+              }
+            }
+            model = call.model;
+            const parsed = parseModelJson(call.text);
+            got = sanitizeQuestions(parsed).filter((q) => q.type === group.type).slice(0, size);
           }
+          collected.push(...got);
+          left -= size;
+          if (collected.length >= count) break;
         }
-        model = call.model;
-        const parsed = parseModelJson(call.text);
-        got = sanitizeQuestions(parsed).filter((q) => q.type === chunk.type).slice(0, chunk.size);
       }
-      collected.push(...got);
-      if (collected.length >= count) break;
     }
     if (!collected.length) return json({ error: 'النموذج لم يُرجع أسئلة صالحة. جرّب مرة أخرى.', model }, 502);
     return json({
