@@ -1,0 +1,346 @@
+{
+  "quiz": {
+    "title": "اختبار: مستقبل مصر في الزراعة، نموذج أ",
+    "description": "اختبار على نص القراءة «مستقبل مصر في الزراعة» مع اسم الآلة والهمزة المتطرفة والتقرير الصحفي.",
+    "time_limit_minutes": 45,
+    "max_attempts": null,
+    "shuffle_questions": false,
+    "review_allowed": true,
+    "status": "draft"
+  },
+  "questions": [
+    {
+      "position": 1,
+      "type": "mcq",
+      "prompt": "الفكرة الرئيسة التي يقوم عليها النص هي:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "مشروع مستقبل مصر حياة للمصريين وترجمة لرؤية التنمية المستدامة."
+        },
+        {
+          "position": 2,
+          "label": "تاريخ الزراعة المصرية منذ القدم."
+        },
+        {
+          "position": 3,
+          "label": "أنواع المحاصيل الزراعية في الوادي والدلتا."
+        },
+        {
+          "position": 4,
+          "label": "وسائل استخراج المياه الجوفية في الصحراء."
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "النص كله يدور حول مشروع مستقبل مصر بوصفه حياة للمصريين وترجمة عملية لرؤية التنمية المستدامة."
+    },
+    {
+      "position": 2,
+      "type": "mcq",
+      "prompt": "بدأ مشروع مستقبل مصر للتنمية الزراعية عام:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "٢٠١٨م"
+        },
+        {
+          "position": 2,
+          "label": "٢٠٢٠م"
+        },
+        {
+          "position": 3,
+          "label": "٢٠٢٢م"
+        },
+        {
+          "position": 4,
+          "label": "٢٠٢٤م"
+        }
+      ],
+      "correct_option_position": 3,
+      "explanation": "ورد في النص أن المشروع بدأ عام ٢٠٢٢م."
+    },
+    {
+      "position": 3,
+      "type": "mcq",
+      "prompt": "يستهدف المشروع استصلاح نحو:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "مليون فدان."
+        },
+        {
+          "position": 2,
+          "label": "مليونين ونصف مليون فدان."
+        },
+        {
+          "position": 3,
+          "label": "أربعة ملايين ونصف مليون فدان."
+        },
+        {
+          "position": 4,
+          "label": "ستة ملايين فدان."
+        }
+      ],
+      "correct_option_position": 3,
+      "explanation": "النص: استصلاح نحو أربعة ملايين ونصف مليون فدان."
+    },
+    {
+      "position": 4,
+      "type": "mcq",
+      "prompt": "المراد بـ«السحب الجائر» في النص:",
+      "topic": "مفردات",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "الاستهلاك الزائد عن الحد."
+        },
+        {
+          "position": 2,
+          "label": "السحب المنظم المقنن."
+        },
+        {
+          "position": 3,
+          "label": "توزيع المياه على الآبار."
+        },
+        {
+          "position": 4,
+          "label": "تنقية المياه قبل استخدامها."
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "«الجائر» هنا ما زاد عن الحد، فالسحب الجائر هو الاستهلاك الزائد عن الحد."
+    },
+    {
+      "position": 5,
+      "type": "mcq",
+      "prompt": "مضاد كلمة «الخلّاق» كما وردت في النص:",
+      "topic": "مفردات",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "المبتكر."
+        },
+        {
+          "position": 2,
+          "label": "المقلّد."
+        },
+        {
+          "position": 3,
+          "label": "الطموح."
+        },
+        {
+          "position": 4,
+          "label": "الجاد."
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "الخلّاق المبتكر، ومضاده المقلّد."
+    },
+    {
+      "position": 6,
+      "type": "mcq",
+      "prompt": "أي مما يأتي ليس من وسائل مواجهة تحدي المياه في النص؟",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "معالجة مياه الصرف الزراعي وإعادة استخدامها في الري."
+        },
+        {
+          "position": 2,
+          "label": "الاعتماد المقنن على المياه الجوفية."
+        },
+        {
+          "position": 3,
+          "label": "تطبيق نظم الري الحديثة كالري بالتنقيط."
+        },
+        {
+          "position": 4,
+          "label": "تحلية مياه البحر في محطات على الساحل."
+        }
+      ],
+      "correct_option_position": 4,
+      "explanation": "تحلية مياه البحر لم ترد في النص، أما الوسائل الثلاث الأخرى فقد ذكرها صراحة."
+    },
+    {
+      "position": 7,
+      "type": "mcq",
+      "prompt": "اسم الآلة من الفعل «نشر» على وزن «مِفْعال» هو:",
+      "topic": "اسم الآلة",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "مَنْشَر"
+        },
+        {
+          "position": 2,
+          "label": "مِنْشَار"
+        },
+        {
+          "position": 3,
+          "label": "نَشْرَة"
+        },
+        {
+          "position": 4,
+          "label": "مَنْشُور"
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "مِنْشَار اسم الآلة من نشر على وزن مِفْعال."
+    },
+    {
+      "position": 8,
+      "type": "mcq",
+      "prompt": "كُتبت الهمزة في كلمة «مبادئ» على نبرة لأن ما قبلها:",
+      "topic": "الهمزة المتطرفة",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "ساكن."
+        },
+        {
+          "position": 2,
+          "label": "مفتوح."
+        },
+        {
+          "position": 3,
+          "label": "مضموم."
+        },
+        {
+          "position": 4,
+          "label": "مكسور."
+        }
+      ],
+      "correct_option_position": 4,
+      "explanation": "ما قبل الهمزة في «مبادئ» مكسور، والكسرة أقوى الحركتين، فكُتبت الهمزة على نبرة."
+    },
+    {
+      "position": 9,
+      "type": "true_false",
+      "prompt": "عمال النظافة والأمن والإداريون من العمالة غير المباشرة.",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "النص يعد العمالة غير المباشرة هي التي تدعم الإنتاج دون مشاركة مباشرة فيه، ومنها عمال النظافة والأمن والإداريون."
+    },
+    {
+      "position": 10,
+      "type": "true_false",
+      "prompt": "اقتصر هدف المشروع على زيادة الرقعة الزراعية دون توفير فرص عمل.",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "النص: «ولم يقتصر هدف المشروع على زيادة الرقعة الزراعية... بل سعى لتوفير الملايين من فرص العمل»."
+    },
+    {
+      "position": 11,
+      "type": "true_false",
+      "prompt": "عبارة «قاطرة زراعية عملاقة» تعبير عن رأي لا عن حقيقة رقمية.",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "العبارة حكم وتقييم فيه حماس، وليست رقمًا قابلًا للتحقق، فهي رأي."
+    },
+    {
+      "position": 12,
+      "type": "true_false",
+      "prompt": "تُكتب الهمزة المتطرفة على الواو إذا كان ما قبلها مضمومًا.",
+      "topic": "الهمزة المتطرفة",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "الضمة أقوى الحركتين، فتُكتب الهمزة المتطرفة على الواو، مثل: لؤلؤ، تكافؤ."
+    },
+    {
+      "position": 13,
+      "type": "fill_blank",
+      "prompt": "يعمل المشروع على توطين صناعة ......... الزراعية محليًا بأسلوب ممنهج.",
+      "topic": "فهم النص",
+      "points": 2,
+      "accepted_answers": [
+        "الآلات",
+        "آلات"
+      ],
+      "keywords": [],
+      "explanation": "النص: توطين صناعة الآلات الزراعية محليًا."
+    },
+    {
+      "position": 14,
+      "type": "fill_blank",
+      "prompt": "اسم الآلة «مِكْنَسة» على وزن .........",
+      "topic": "اسم الآلة",
+      "points": 2,
+      "accepted_answers": [
+        "مفعلة",
+        "مِفْعَلة",
+        "مِفْعَلَة"
+      ],
+      "keywords": [],
+      "explanation": "مِكْنَسة على وزن مِفْعَلة، من الفعل كنس."
+    },
+    {
+      "position": 15,
+      "type": "fill_blank",
+      "prompt": "من سمات التقرير الصحفي أنه يعتمد على لغة ......... تخلو من الخيال والمبالغة.",
+      "topic": "التقرير الصحفي",
+      "points": 2,
+      "accepted_answers": [
+        "موضوعية",
+        "الموضوعية",
+        "موضوعيّة"
+      ],
+      "keywords": [],
+      "explanation": "التقرير الصحفي يعتمد على الحقائق والوقائع بلغة موضوعية لا ذاتية."
+    }
+  ]
+}

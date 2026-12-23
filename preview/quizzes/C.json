@@ -1,0 +1,345 @@
+{
+  "quiz": {
+    "title": "اختبار: مستقبل مصر في الزراعة، نموذج ج",
+    "description": "اختبار على نص القراءة «مستقبل مصر في الزراعة» مع اسم الآلة والهمزة المتطرفة والتقرير الصحفي.",
+    "time_limit_minutes": 45,
+    "max_attempts": null,
+    "shuffle_questions": false,
+    "review_allowed": true,
+    "status": "draft"
+  },
+  "questions": [
+    {
+      "position": 1,
+      "type": "mcq",
+      "prompt": "دعم الصادرات الزراعية يصب كما ورد في النص في:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "وعاء الدخل القومي."
+        },
+        {
+          "position": 2,
+          "label": "ميزانية الوحدات المحلية."
+        },
+        {
+          "position": 3,
+          "label": "صندوق المعاشات."
+        },
+        {
+          "position": 4,
+          "label": "ميزانية وزارة الري."
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "النص: دعم الصادرات التي تصب في وعاء الدخل القومي."
+    },
+    {
+      "position": 2,
+      "type": "mcq",
+      "prompt": "أسلوب النص «مستقبل مصر في الزراعة» أسلوب:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "أدبي خيالي."
+        },
+        {
+          "position": 2,
+          "label": "معلوماتي يعتمد على الأرقام والمصادر."
+        },
+        {
+          "position": 3,
+          "label": "شعري."
+        },
+        {
+          "position": 4,
+          "label": "مسرحي."
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "النص معلوماتي فيه أرقام وأسماء أماكن ومصادر، لا خيال فيه."
+    },
+    {
+      "position": 3,
+      "type": "mcq",
+      "prompt": "يعد من العمالة المباشرة:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "عمال الأمن."
+        },
+        {
+          "position": 2,
+          "label": "الإداريون."
+        },
+        {
+          "position": 3,
+          "label": "المهندسون والعمال المشاركون في الإنتاج."
+        },
+        {
+          "position": 4,
+          "label": "عمال النظافة."
+        }
+      ],
+      "correct_option_position": 3,
+      "explanation": "العمالة المباشرة تشارك في الإنتاج نفسه، ومنها المهندسون والعمال، أما الأمن والنظافة والإداريون فغير مباشرة."
+    },
+    {
+      "position": 4,
+      "type": "mcq",
+      "prompt": "مصدر النص كما ورد في الدرس:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "مجلة أدبية."
+        },
+        {
+          "position": 2,
+          "label": "موقع رئاسة الجمهورية والهيئة العامة للاستعلامات."
+        },
+        {
+          "position": 3,
+          "label": "كتاب تاريخي."
+        },
+        {
+          "position": 4,
+          "label": "تقرير لمنظمة دولية."
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "النص مأخوذ بتصرف من موقع رئاسة الجمهورية والهيئة العامة للاستعلامات."
+    },
+    {
+      "position": 5,
+      "type": "mcq",
+      "prompt": "المراد بتوطين صناعة الآلات الزراعية:",
+      "topic": "مفردات",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "استيرادها من الخارج."
+        },
+        {
+          "position": 2,
+          "label": "إنشاؤها داخل الوطن بدلًا من استيرادها."
+        },
+        {
+          "position": 3,
+          "label": "تصديرها إلى الخارج."
+        },
+        {
+          "position": 4,
+          "label": "إصلاح الآلات القديمة."
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "التوطين جعل الصناعة وطنية داخل البلاد بدل استيرادها."
+    },
+    {
+      "position": 6,
+      "type": "mcq",
+      "prompt": "الحرص على ترك مسافات بين الآبار يهدف إلى:",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "تقليل تكلفة الحفر."
+        },
+        {
+          "position": 2,
+          "label": "منع السحب الجائر للمياه الجوفية."
+        },
+        {
+          "position": 3,
+          "label": "توسيع الرقعة الزراعية."
+        },
+        {
+          "position": 4,
+          "label": "تسهيل نقل المحاصيل."
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "النص: مراعاة المسافات بين الآبار منعًا للسحب الجائر."
+    },
+    {
+      "position": 7,
+      "type": "mcq",
+      "prompt": "اسم الآلة الجامد فيما يأتي:",
+      "topic": "اسم الآلة",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "مِنْشَار"
+        },
+        {
+          "position": 2,
+          "label": "مِيزَان"
+        },
+        {
+          "position": 3,
+          "label": "فَأْس"
+        },
+        {
+          "position": 4,
+          "label": "مِكْنَسَة"
+        }
+      ],
+      "correct_option_position": 3,
+      "explanation": "الفأس اسم آلة جامد لا فعل له، أما منشار وميزان ومكنسة فأسماء مشتقة من أفعال."
+    },
+    {
+      "position": 8,
+      "type": "mcq",
+      "prompt": "كُتبت الهمزة في كلمة «شاطئ» على نبرة لأن ما قبلها:",
+      "topic": "الهمزة المتطرفة",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "مفتوح."
+        },
+        {
+          "position": 2,
+          "label": "مضموم."
+        },
+        {
+          "position": 3,
+          "label": "مكسور."
+        },
+        {
+          "position": 4,
+          "label": "ساكن."
+        }
+      ],
+      "correct_option_position": 3,
+      "explanation": "ما قبل الهمزة في «شاطئ» مكسور، والكسرة أقوى الحركتين، فكُتبت على نبرة."
+    },
+    {
+      "position": 9,
+      "type": "true_false",
+      "prompt": "جملة «مستقبل بلادنا لا يبنى بالأماني» تدعو إلى العمل والتخطيط لا إلى التمني.",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "النص يقرن البناء بالتفكير الخلاق والتخطيط الطموح والعمل الجاد، وينفي أن يكون بالأماني."
+    },
+    {
+      "position": 10,
+      "type": "true_false",
+      "prompt": "يشمل المشروع مناطق مثل شمال سيناء وأسوان وبني سويف والمنيا.",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 1,
+      "explanation": "النص يذكر الصحراء الغربية والكفرة جنوب واحة سيوة وشمال سيناء وأسوان وبني سويف والمنيا."
+    },
+    {
+      "position": 11,
+      "type": "true_false",
+      "prompt": "معالجة مياه الصرف الزراعي من أسباب تلوث المياه في النص.",
+      "topic": "فهم النص",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "النص يعد معالجتها وإعادة استخدامها من وسائل الحفاظ على المياه، لا من أسباب تلوثها."
+    },
+    {
+      "position": 12,
+      "type": "true_false",
+      "prompt": "يكتب التقرير الصحفي بلغة ذاتية تعبر عن مشاعر الكاتب.",
+      "topic": "التقرير الصحفي",
+      "points": 2,
+      "options": [
+        {
+          "position": 1,
+          "label": "صح"
+        },
+        {
+          "position": 2,
+          "label": "خطأ"
+        }
+      ],
+      "correct_option_position": 2,
+      "explanation": "لغة التقرير موضوعية تعتمد الوقائع والأرقام، واللغة الذاتية شأن المقال."
+    },
+    {
+      "position": 13,
+      "type": "fill_blank",
+      "prompt": "يعد مشروع مستقبل مصر ترجمة حقيقية لرؤية الدولة في ......... المستدامة.",
+      "topic": "فهم النص",
+      "points": 2,
+      "accepted_answers": [
+        "التنمية",
+        "تنمية"
+      ],
+      "keywords": [],
+      "explanation": "النص: ترجمة حقيقية لرؤيتها التي أنتجتها لتحقيق التنمية المستدامة."
+    },
+    {
+      "position": 14,
+      "type": "fill_blank",
+      "prompt": "اسم الآلة «مِفْتَاح» على وزن .........",
+      "topic": "اسم الآلة",
+      "points": 2,
+      "accepted_answers": [
+        "مفعال",
+        "مِفْعَال"
+      ],
+      "keywords": [],
+      "explanation": "مفتاح اسم آلة على وزن مِفْعَال من الفعل فتح."
+    },
+    {
+      "position": 15,
+      "type": "fill_blank",
+      "prompt": "كُتبت همزة «دفء» على السطر لأن ما قبلها .........",
+      "topic": "الهمزة المتطرفة",
+      "points": 2,
+      "accepted_answers": [
+        "ساكن",
+        "السكون",
+        "سكون"
+      ],
+      "keywords": [],
+      "explanation": "الفاء في «دفء» ساكنة، والسكون قبل الهمزة المتطرفة يجعلها على السطر."
+    }
+  ]
+}
