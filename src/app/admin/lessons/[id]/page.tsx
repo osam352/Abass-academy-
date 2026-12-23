@@ -7,6 +7,7 @@ import { done, str, num } from '@/lib/admin';
 import VideoUploader from '@/app/admin/courses/[id]/video-uploader';
 import AudioUploader from './audio-uploader';
 import { narrationText } from '@/lib/narration';
+import { resolveAudioUrl } from '@/lib/lesson-audio';
 
 async function saveLesson(fd: FormData) {
   'use server';
@@ -57,7 +58,7 @@ export default async function EditLesson({ params, searchParams }: { params: { i
         <p className="mb-3 text-xs leading-6 text-slate-600">ارفع تسجيل شرح الدرس (MP3/WAV حتى 30 ميجابايت) أو استورد رابط HeyGen، واستمع للمعاينة قبل الحفظ. التسجيل يُحفظ في تخزين الأكاديمية الدائم ويظهر للطالب بمجرد الحفظ.</p>
         <AudioUploader
           lessonId={lesson.id}
-          audioUrl={lesson.audio_url ?? null}
+          audioUrl={await resolveAudioUrl(lesson.audio_url)}
           narration={narrationText(lesson.title ?? '', [lesson.description, lesson.body, lesson.rule_text])}
         />
       </div>

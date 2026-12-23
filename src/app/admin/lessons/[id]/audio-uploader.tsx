@@ -34,7 +34,7 @@ export default function AudioUploader({ lessonId, audioUrl, narration }: Props) 
   const [copied, setCopied] = useState(false);
 
   // رابط HeyGen المؤقت مش من تخزين الأكاديمية الدائم — لازم يتحول باستيراد.
-  const isTemporaryLink = Boolean(audioUrl) && !String(audioUrl).includes('/object/public/lesson-audio/');
+  const isTemporaryLink = Boolean(audioUrl) && !String(audioUrl).includes('/lesson-audio/');
 
   useEffect(() => {
     return () => {
