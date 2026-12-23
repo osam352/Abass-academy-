@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/supabase';
 import { buildLessonReply, findDictionaryAnswer } from '@/lib/assistant-knowledge';
+import { aiConfigured, callWorksheetModel } from '@/lib/worksheets/ai';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -145,15 +146,6 @@ export async function POST(request: Request) {
 
     // Vercel may provide the OIDC identity token on the incoming request header.
     // Keep the explicit AI Gateway key as the preferred credential when configured.
-    const gatewayToken = process.env.AI_GATEWAY_API_KEY
-      || request.headers.get('x-vercel-oidc-token')
-      || process.env.VERCEL_OIDC_TOKEN;
-    if (!gatewayToken) {
-      return streamAnswer(localFallback(latestQuestion, ranked));
-    }
-
-    const configuredModel = process.env.GEMINI_MODEL || 'google/gemini-3-flash';
-    const model = configuredModel.includes('/') ? configuredModel : `google/${configuredModel}`;
     const systemPrompt = [
       'أنت المساعد التعليمي الذكي الرسمي لمنصة ABASS ACADEMY، متخصص في اللغة العربية للمرحلتين الابتدائية والإعدادية.',
       'أجب باللغة العربية الواضحة المناسبة لعمر الطالب، وبأسلوب معلم صبور: ابدأ بالفكرة، ثم الشرح، ثم مثال محلول، ثم سؤال قصير للتأكد من الفهم عند ملاءمة ذلك.',
@@ -169,6 +161,26 @@ export async function POST(request: Request) {
       sources ? `مقتطفات الدروس المنشورة ذات الصلة:\n<lesson_sources>\n${sources}\n</lesson_sources>` : 'لا توجد مقتطفات دروس مطابقة للسؤال الحالي.'
     ].filter(Boolean).join('\n\n');
 
+    const gatewayToken = process.env.AI_GATEWAY_API_KEY
+      || request.headers.get('x-vercel-oidc-token')
+      || process.env.VERCEL_OIDC_TOKEN;
+    if (!gatewayToken) {
+      if (aiConfigured()) {
+        try {
+          const transcript = messages
+            .map((message) => `${message.role === 'user' ? 'الطالب' : 'المساعد'}: ${message.content}`)
+            .join('\n');
+          const { text } = await callWorksheetModel({ system: systemPrompt, userText: transcript, maxTokens: 1200, temperature: 0.35 });
+          if (text && text.trim()) return streamAnswer(text.trim());
+        } catch (error) {
+          console.error('[assistant-ai] gemini fallback failed', error instanceof Error ? error.name : 'unknown');
+        }
+      }
+      return streamAnswer(localFallback(latestQuestion, ranked));
+    }
+
+    const configuredModel = process.env.GEMINI_MODEL || 'google/gemini-3-flash';
+    const model = configuredModel.includes('/') ? configuredModel : `google/${configuredModel}`;
     let upstream: Response;
     try {
       upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
