@@ -8,6 +8,7 @@ import { KidsLessonContent } from './kids-lesson-content';
 import { InteractivePractice } from './interactive-practice';
 import { LessonAudioButton } from './lesson-audio-button';
 import { embedUrl } from '@/lib/video-embed';
+import { resolveAudioUrl } from '@/lib/lesson-audio';
 
 async function complete(fd: FormData) {
   'use server';
@@ -32,6 +33,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   const { data: p } = await s.from('lesson_progress').select('completed').eq('lesson_id', l.id).eq('user_id', user.id).maybeSingle();
   let video: string | null = l.video_url;
   if (!video && l.video_path) video = (await s.storage.from('lesson-media').createSignedUrl(l.video_path, 3600)).data?.signedUrl ?? null;
+  const audio = await resolveAudioUrl(l.audio_url);
   const [{ data: quizzes }, { data: resources }] = await Promise.all([
     s.from('quizzes').select('id,title').eq('lesson_id', l.id),
     s.from('resources').select('id,title,description,kind,file_path').eq('lesson_id', l.id).eq('status', 'published').order('created_at', { ascending: true })
@@ -48,7 +50,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
       {l.description && <p className="mt-3 leading-8 text-slate-700">{l.description}</p>}
       <div className="lesson-hero-art" aria-hidden="true"><span>✦</span><span>📚</span><span>✦</span></div>
     </header>
-    <LessonAudioButton title={l.title ?? ''} text={[l.description, l.body, l.rule_text].filter(Boolean).join('. ')} audioUrl={l.audio_url ?? null} hasVideo={Boolean(video)} />
+    <LessonAudioButton title={l.title ?? ''} text={[l.description, l.body, l.rule_text].filter(Boolean).join('. ')} audioUrl={audio} hasVideo={Boolean(video)} />
     {video ? <section id="lesson-video" className="lesson-video"><h2 className="mb-3 text-lg font-extrabold text-slate-800">🎬 شرح الدرس بالفيديو</h2>{embedUrl(video) ? <div className="relative w-full overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: '16 / 9' }}><iframe src={embedUrl(video) as string} title={l.title ?? 'شرح الدرس'} className="absolute inset-0 h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" /></div> : <video src={video} controls playsInline preload="metadata" poster="/lesson-cover.jpg" className="w-full rounded-2xl bg-black" />}</section> : <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-900">🎥 سيتم إضافة فيديو شرح هذا الدرس قريبًا.</div>}
     {l.title === 'أغلى من الذهب' ? (
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
