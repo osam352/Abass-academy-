@@ -395,7 +395,7 @@ $('grade').onclick = gradeAll;
 $('reset-sample').onclick = () => { $('answers').value = sampleText(current ? current.lesson : DATA[0]); };
 fillLessons();
 generate();
-if (location.hash === '#demo'){ gradeAll(); }
+gradeAll();
 if (location.hash === '#results'){ gradeAll(); document.querySelectorAll('main > .card')[0].classList.add('hide'); document.getElementById('c-questions').classList.add('hide'); document.getElementById('c-key').classList.add('hide'); }
 </script>
 </body>
