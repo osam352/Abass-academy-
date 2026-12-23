@@ -1,0 +1,402 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أدوات المعلم · مولّد الامتحانات — معاينة</title>
+<style>
+  :root{
+    --navy:#0f2347; --navy2:#17306a; --gold:#c9a24b; --gold-l:#f0d79b;
+    --bg:#eef2fa; --card:#ffffff; --ink:#0f2347; --muted:#5b6b85; --line:#dfe6f2;
+    --ok:#0f7a4d; --ok-bg:#e6f6ee; --bad:#b3261e; --bad-bg:#fdecea; --warn:#8a5b00; --warn-bg:#fdf3e2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:'Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif;line-height:1.75}
+  header.top{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:18px 22px;
+             display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  header.top h1{font-size:22px;margin:0;font-weight:800}
+  header.top .sub{font-size:13px;opacity:.85}
+  .badge{background:rgba(201,162,75,.2);border:1px solid var(--gold);color:var(--gold-l);
+         border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+  main{max-width:1080px;margin:0 auto;padding:18px 14px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px;
+        box-shadow:0 1px 2px rgba(15,35,71,.04)}
+  .card h2{font-size:17px;margin:0 0 12px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .card h2 .num{background:var(--navy);color:#fff;border-radius:9px;width:26px;height:26px;display:grid;place-items:center;font-size:13px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;
+        font-family:inherit;font-size:14px;background:#fbfcfe;color:var(--ink)}
+  textarea{min-height:130px;line-height:2;direction:ltr;text-align:left;font-family:'Courier New',monospace;font-size:13px}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700}
+  .btn{background:var(--navy);color:#fff}
+  .btn.gold{background:var(--gold);color:#3a2c07}
+  .btn.ghost{background:#eef2fa;color:var(--navy);border:1px solid var(--line)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:right;vertical-align:top}
+  th{background:#f4f7fd;font-weight:800;font-size:12.5px;color:var(--navy)}
+  tbody tr:nth-child(even){background:#fafcff}
+  .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+  .p-easy{background:var(--ok-bg);color:var(--ok)} .p-mid{background:var(--warn-bg);color:var(--warn)} .p-hard{background:var(--bad-bg);color:var(--bad)}
+  .p-type{background:#eef2fa;color:var(--navy2)}
+  pre{background:#0f2347;color:#e8eefc;padding:14px;border-radius:12px;overflow:auto;font-size:12.5px;
+      direction:ltr;text-align:left;line-height:1.6;max-height:260px}
+  .note{background:var(--warn-bg);border:1px solid #f0d9a8;color:#6b4700;border-radius:12px;padding:10px 12px;font-size:13px}
+  .ok{background:var(--ok-bg);border:1px solid #b9e3cd;color:#0b5c39}
+  .muted{color:var(--muted);font-size:12.5px}
+  .stu{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fbfcff}
+  .stu h4{margin:0 0 6px;font-size:14px}
+  .stu ul{margin:0;padding-inline-start:18px;font-size:13.5px}
+  .kpi{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
+  .kpi .box{background:#f4f7fd;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+  .kpi .box b{display:block;font-size:22px;color:var(--navy)}
+  .kpi .box span{font-size:12px;color:var(--muted)}
+  .hide{display:none}
+  .copy{font-size:12px;padding:6px 12px}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 30px}
+  @media (max-width:640px){ header.top h1{font-size:18px} table{font-size:12px} th,td{padding:6px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>أدوات المعلم · مولّد الامتحانات وتحليل النتائج</h1>
+    <div class="sub">ABASS ACADEMY — صفحة داخل لوحة المعلم فقط، لا تظهر للطلاب</div>
+  </div>
+  <div class="badge">معاينة تصميم · لم تُنشر على المنصة</div>
+</header>
+
+<main>
+  <div class="card">
+    <h2><span class="num">١</span> إعداد الامتحان</h2>
+    <div class="grid">
+      <div>
+        <label class="f">الدرس (من دروس المنصة)</label>
+        <select id="lesson"></select>
+      </div>
+      <div>
+        <label class="f">المادة</label>
+        <input id="subject" readonly>
+      </div>
+      <div>
+        <label class="f">المستوى الدراسي</label>
+        <input id="grade" readonly>
+      </div>
+      <div>
+        <label class="f">عدد الأسئلة</label>
+        <input id="total" type="number" min="3" max="10" value="10">
+      </div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div><label class="f">اختيار من متعدد</label><input id="n-mcq" type="number" min="0" max="10" value="5"></div>
+      <div><label class="f">صح أو خطأ</label><input id="n-tf" type="number" min="0" max="10" value="3"></div>
+      <div><label class="f">إكمال فراغ</label><input id="n-cloze" type="number" min="0" max="10" value="2"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn" id="gen">ولّد الامتحان</button></div>
+    </div>
+    <div id="gen-note" class="note hide" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card hide" id="c-questions">
+    <h2><span class="num">٢</span> الأسئلة</h2>
+    <div class="muted" id="q-meta" style="margin-bottom:8px"></div>
+    <div style="overflow:auto"><table id="t-questions"></table></div>
+  </div>
+
+  <div class="card hide" id="c-key">
+    <h2><span class="num">٣</span> مفتاح التصحيح (JSON)</h2>
+    <div class="row" style="margin:0 0 10px"><button class="btn ghost copy" data-copy="key-json">نسخ المفتاح</button>
+      <span class="muted">يُحفظ مع الامتحان ويُستخدم في تصحيح إجابات الطلاب</span></div>
+    <pre id="key-json"></pre>
+  </div>
+
+  <div class="card hide" id="c-answers">
+    <h2><span class="num">٤</span> إجابات الطلاب</h2>
+    <p class="muted" style="margin:0 0 8px">الصق إجابات كل طالب في سطر: المعرّف ثم الإجابات بالترتيب مفصولة بشرطة | . استخدم معرّفات مجهولة فقط (S01، S02 …).</p>
+    <textarea id="answers"></textarea>
+    <div class="row">
+      <button class="btn" id="grade">صحّح الإجابات</button>
+      <button class="btn ghost" id="reset-sample">رجّع مثال الإجابات</button>
+      <span class="muted" id="parse-note"></span>
+    </div>
+  </div>
+
+  <div class="card hide" id="c-results">
+    <h2><span class="num">٥</span> نتائج التصحيح</h2>
+    <div class="kpi" id="kpi"></div>
+    <div style="overflow:auto"><table id="t-scores"></table></div>
+    <h3 style="font-size:15px;margin:16px 0 8px">الأخطاء بالتفصيل</h3>
+    <div style="overflow:auto"><table id="t-errors"></table></div>
+  </div>
+
+  <div class="card hide" id="c-reports">
+    <h2><span class="num">٦</span> تقرير فردي لكل طالب</h2>
+    <div id="reports"></div>
+  </div>
+
+  <div class="card hide" id="c-class">
+    <h2><span class="num">٧</span> ملخص الفصل</h2>
+    <div id="class-summary"></div>
+  </div>
+
+  <div class="card hide" id="c-md">
+    <h2><span class="num">٨</span> مخرجات Markdown</h2>
+    <div class="row" style="margin:0 0 10px"><button class="btn ghost copy" data-copy="md">نسخ Markdown</button></div>
+    <pre id="md"></pre>
+  </div>
+
+  <div class="card">
+    <div class="note">خصوصية: كل المخرجات بمعرّفات مجهولة (S01، S02 …) ولا تُذكر أسماء الطلاب في أي جدول أو تقرير. الصفحة معاينة تصميم فقط ولا ترسل أو تحفظ أي بيانات على المنصة.</div>
+  </div>
+</main>
+<footer>ABASS ACADEMY · أداة المعلم — معاينة تصميم للاعتماد قبل التنفيذ</footer>
+
+<script>
+const DATA = [{"id": "1d103b0a-3620-42a6-bad8-a474ec48a594", "title": "اسم الزمان", "grade": "الصف الثالث الإعدادي", "subject": "اللغة العربية — القواعد النحوية", "questions": [{"text": "اسم الزمان اسم مشتق يدل على…", "options": ["وقت وقوع الفعل", "مكان وقوع الفعل", "من قام بالفعل", "من وقع عليه الفعل"], "correct": "وقت وقوع الفعل", "marks": 1, "difficulty": "سهل", "skill": "المفهوم", "accepted": ["وقت وقوع الفعل"]}, {"text": "يُصاغ اسم الزمان من الفعل (وَعَدَ – يَعِدُ) على وزن…", "options": ["مَفْعِل", "مَفْعَل", "مَفْعُول", "فاعِل"], "correct": "مَفْعِل", "marks": 1, "difficulty": "متوسط", "skill": "الصياغة من الثلاثي", "accepted": ["مَفْعِل"]}, {"text": "يُصاغ اسم الزمان من الفعل (طَلَعَ – يَطْلُعُ) على وزن…", "options": ["مَطْلَع", "مَطْلِع", "مَطْلُوع", "طالِع"], "correct": "مَطْلَع", "marks": 1, "difficulty": "متوسط", "skill": "الصياغة من الثلاثي", "accepted": ["مَطْلَع"]}, {"text": "يُصاغ اسم الزمان من الفعل غير الثلاثي على صورة…", "options": ["اسم المفعول", "اسم الفاعل", "وزن فَعَّال", "وزن مِفْعال"], "correct": "اسم المفعول", "marks": 1, "difficulty": "متوسط", "skill": "الصياغة من غير الثلاثي", "accepted": ["اسم المفعول"]}, {"text": "اسم الزمان من (اجتمع – يجتمع) هو…", "options": ["مُجْتَمَع", "مُجْتَمِع", "جامِع", "مَجْمَع"], "correct": "مُجْتَمَع", "marks": 1, "difficulty": "صعب", "skill": "التطبيق", "accepted": ["مُجْتَمَع"]}, {"text": "كلمة (مَجْلِس) قد تدل على المكان أو الزمان بحسب السياق.", "options": ["صح", "خطأ"], "correct": "صح", "marks": 1, "difficulty": "متوسط", "skill": "الدلالة السياقية", "accepted": ["صح"]}, {"text": "يُصاغ اسم الزمان من غير الثلاثي بقلب حرف المضارعة ميمًا مفتوحة.", "options": ["صح", "خطأ"], "correct": "خطأ", "marks": 1, "difficulty": "متوسط", "skill": "الصياغة من غير الثلاثي", "accepted": ["خطأ"]}, {"text": "كلمة (موعد) في جملة «موعدُ الامتحان صباحًا» اسم مكان.", "options": ["صح", "خطأ"], "correct": "خطأ", "marks": 1, "difficulty": "سهل", "skill": "التمييز بين الزمان والمكان", "accepted": ["خطأ"]}, {"text": "«مَطْلَع الفجر» كلمة (مَطْلَع) اسم ______ .", "options": [], "correct": "زمان", "marks": 1, "difficulty": "سهل", "skill": "المصطلح", "accepted": ["زمان"]}, {"text": "يُصاغ اسم الزمان من الثلاثي على وزنَي مَفْعِل و______ .", "options": [], "correct": "مَفْعَل", "marks": 1, "difficulty": "متوسط", "skill": "القاعدة", "accepted": ["مَفْعَل"]}], "answers": {"S01": ["وقت وقوع الفعل", "مَفْعِل", "مَطْلَع", "اسم المفعول", "مُجْتَمِع", "صح", "خطأ", "خطأ", "زمان", "مَفْعَل"], "S02": ["وقت وقوع الفعل", "مَفْعَل", "مَطْلِع", "اسم المفعول", "مُجْتَمَع", "صح", "خطأ", "خطأ", "زمان", "مفعول"], "S03": ["مكان وقوع الفعل", "مَفْعِل", "مَطْلَع", "اسم الفاعل", "", "صح", "صح", "صح", "", "مَفْعَل"], "S04": ["وقت وقوع الفعل", "مَفْعِل", "مَطْلَع", "اسم المفعول", "مُجْتَمَع", "صح", "خطأ", "خطأ", "زمان", "مَفْعَل"], "S05": ["وقت وقوع الفعل", "مَفْعِل", "مَطْلَع", "اسم المفعول", "مُجْتَمَع", "خطأ", "خطأ", "خطأ", "زمان", "مَفْعَل"], "S06": ["من قام بالفعل", "مَفْعُول", "", "اسم الفاعل", "جامِع", "صح", "", "خطأ", "مكان", "مَفْعَل"]}, "key": [{"رقم_السؤال": 1, "الإجابة_الصحيحة": "وقت وقوع الفعل", "الدرجة": 1}, {"رقم_السؤال": 2, "الإجابة_الصحيحة": "مَفْعِل", "الدرجة": 1}, {"رقم_السؤال": 3, "الإجابة_الصحيحة": "مَطْلَع", "الدرجة": 1}, {"رقم_السؤال": 4, "الإجابة_الصحيحة": "اسم المفعول", "الدرجة": 1}, {"رقم_السؤال": 5, "الإجابة_الصحيحة": "مُجْتَمَع", "الدرجة": 1}, {"رقم_السؤال": 6, "الإجابة_الصحيحة": "صح", "الدرجة": 1}, {"رقم_السؤال": 7, "الإجابة_الصحيحة": "خطأ", "الدرجة": 1}, {"رقم_السؤال": 8, "الإجابة_الصحيحة": "خطأ", "الدرجة": 1}, {"رقم_السؤال": 9, "الإجابة_الصحيحة": "زمان", "الدرجة": 1}, {"رقم_السؤال": 10, "الإجابة_الصحيحة": "مَفْعَل", "الدرجة": 1}], "total": 10}, {"id": "8d37fa9b-ce1e-4178-beaf-45a49a316dd2", "title": "اسم المفعول", "grade": "الصف الثالث الإعدادي", "subject": "اللغة العربية — القواعد النحوية", "questions": [{"text": "اسم المفعول يدل على…", "options": ["من وقع عليه الفعل", "من قام بالفعل", "زمان وقوع الفعل", "مكان وقوع الفعل"], "correct": "من وقع عليه الفعل", "marks": 1, "difficulty": "سهل", "skill": "المفهوم", "accepted": ["من وقع عليه الفعل"]}, {"text": "يُصاغ اسم المفعول من الثلاثي على وزن…", "options": ["مَفْعُول", "مَفْعَل", "مَفْعِل", "فاعِل"], "correct": "مَفْعُول", "marks": 1, "difficulty": "سهل", "skill": "الصياغة من الثلاثي", "accepted": ["مَفْعُول"]}, {"text": "اسم المفعول من (استخرج – يُستخرَج) هو…", "options": ["مُسْتَخْرَج", "مُسْتَخْرِج", "مُخْرَج", "مَسْتَخْرَج"], "correct": "مُسْتَخْرَج", "marks": 1, "difficulty": "متوسط", "skill": "الصياغة من غير الثلاثي", "accepted": ["مُسْتَخْرَج"]}, {"text": "اسم المفعول من الفعل (قال) هو…", "options": ["مَقُول", "قائِل", "مَقَال", "مَقِيل"], "correct": "مَقُول", "marks": 1, "difficulty": "صعب", "skill": "الإعلال", "accepted": ["مَقُول"]}, {"text": "في جملة «الدرسُ مكتوبٌ» كلمة (مكتوب)…", "options": ["اسم مفعول", "اسم فاعل", "اسم زمان", "فعل ماضٍ"], "correct": "اسم مفعول", "marks": 1, "difficulty": "سهل", "skill": "التطبيق", "accepted": ["اسم مفعول"]}, {"text": "يُصاغ اسم المفعول من غير الثلاثي بميم مضمومة مع فتح ما قبل الآخر.", "options": ["صح", "خطأ"], "correct": "صح", "marks": 1, "difficulty": "متوسط", "skill": "الصياغة من غير الثلاثي", "accepted": ["صح"]}, {"text": "اسم المفعول من الفعل (باع) هو (مَبِيع).", "options": ["صح", "خطأ"], "correct": "صح", "marks": 1, "difficulty": "صعب", "skill": "الإعلال", "accepted": ["صح"]}, {"text": "كلمة (مُنَظَّم) اسم مفعول من الفعل (نظّم).", "options": ["صح", "خطأ"], "correct": "صح", "marks": 1, "difficulty": "متوسط", "skill": "التطبيق", "accepted": ["صح"]}, {"text": "اسم المفعول من (حَفِظَ) هو ______ .", "options": [], "correct": "محفوظ", "marks": 1, "difficulty": "سهل", "skill": "الصياغة من الثلاثي", "accepted": ["محفوظ"]}, {"text": "يُصاغ اسم المفعول من الفعل ______ للمجهول.", "options": [], "correct": "المبني", "marks": 1, "difficulty": "متوسط", "skill": "القاعدة", "accepted": ["المبني"]}], "answers": {"S01": ["من وقع عليه الفعل", "مَفْعُول", "مُسْتَخْرَج", "مَقُول", "اسم مفعول", "صح", "صح", "صح", "محفوظ", "المبني"], "S02": ["من قام بالفعل", "مَفْعُول", "مُسْتَخْرِج", "مَقُول", "اسم مفعول", "صح", "خطأ", "صح", "محفوظ", "المبني"], "S03": ["من وقع عليه الفعل", "مَفْعَل", "مُسْتَخْرَج", "قائِل", "اسم فاعل", "صح", "صح", "", "حفيظ", ""], "S04": ["من وقع عليه الفعل", "مَفْعُول", "مُسْتَخْرَج", "مَقُول", "اسم مفعول", "صح", "صح", "صح", "محفوظ", "المبني"], "S05": ["من وقع عليه الفعل", "مَفْعُول", "مُسْتَخْرَج", "مَقُول", "اسم مفعول", "خطأ", "صح", "صح", "محفوظ", "المبني"], "S06": ["من وقع عليه الفعل", "فاعِل", "", "مَقَال", "اسم مفعول", "", "صح", "خطأ", "محفوظ", "المبني"]}, "key": [{"رقم_السؤال": 1, "الإجابة_الصحيحة": "من وقع عليه الفعل", "الدرجة": 1}, {"رقم_السؤال": 2, "الإجابة_الصحيحة": "مَفْعُول", "الدرجة": 1}, {"رقم_السؤال": 3, "الإجابة_الصحيحة": "مُسْتَخْرَج", "الدرجة": 1}, {"رقم_السؤال": 4, "الإجابة_الصحيحة": "مَقُول", "الدرجة": 1}, {"رقم_السؤال": 5, "الإجابة_الصحيحة": "اسم مفعول", "الدرجة": 1}, {"رقم_السؤال": 6, "الإجابة_الصحيحة": "صح", "الدرجة": 1}, {"رقم_السؤال": 7, "الإجابة_الصحيحة": "صح", "الدرجة": 1}, {"رقم_السؤال": 8, "الإجابة_الصحيحة": "صح", "الدرجة": 1}, {"رقم_السؤال": 9, "الإجابة_الصحيحة": "محفوظ", "الدرجة": 1}, {"رقم_السؤال": 10, "الإجابة_الصحيحة": "المبني", "الدرجة": 1}], "total": 10}, {"id": "cb1a9de5-1abf-4300-855f-554ba6349bd4", "title": "الهمزة المتطرفة", "grade": "الصف الثالث الإعدادي", "subject": "اللغة العربية — الإملاء", "questions": [{"text": "الهمزة المتطرفة هي الهمزة التي تقع…", "options": ["في آخر الكلمة", "في أول الكلمة", "في وسط الكلمة", "بعد ألف"], "correct": "في آخر الكلمة", "marks": 1, "difficulty": "سهل", "skill": "المفهوم", "accepted": ["في آخر الكلمة"]}, {"text": "تُكتب الهمزة المتطرفة على ياء إذا سبقها…", "options": ["كسر", "ضم", "فتح", "سكون"], "correct": "كسر", "marks": 1, "difficulty": "سهل", "skill": "القاعدة", "accepted": ["كسر"]}, {"text": "كُتبت الهمزة في (تباطؤ) على واو لأن ما قبلها…", "options": ["ضم", "كسر", "فتح", "سكون"], "correct": "ضم", "marks": 1, "difficulty": "متوسط", "skill": "التطبيق", "accepted": ["ضم"]}, {"text": "كُتبت الهمزة في (ملجأ) على ألف لأن ما قبلها…", "options": ["فتح", "ضم", "كسر", "سكون"], "correct": "فتح", "marks": 1, "difficulty": "متوسط", "skill": "التطبيق", "accepted": ["فتح"]}, {"text": "يتحدد رسم الهمزة المتطرفة بحركة…", "options": ["الحرف الذي يسبقها", "الهمزة نفسها", "الحرف الذي يليها", "أول الكلمة"], "correct": "الحرف الذي يسبقها", "marks": 1, "difficulty": "متوسط", "skill": "القاعدة", "accepted": ["الحرف الذي يسبقها"]}, {"text": "كُتبت همزة (شيء) على السطر لأن ما قبلها ساكن.", "options": ["صح", "خطأ"], "correct": "صح", "marks": 1, "difficulty": "متوسط", "skill": "التعليل", "accepted": ["صح"]}, {"text": "همزة (قارئ) متطرفة كُتبت على ياء.", "options": ["صح", "خطأ"], "correct": "صح", "marks": 1, "difficulty": "سهل", "skill": "التعليل", "accepted": ["صح"]}, {"text": "تُكتب الهمزة المتطرفة على ألف إذا سبقها ضم.", "options": ["صح", "خطأ"], "correct": "خطأ", "marks": 1, "difficulty": "متوسط", "skill": "القاعدة", "accepted": ["خطأ"]}, {"text": "كُتبت الهمزة في (لؤلؤ) على ______ .", "options": [], "correct": "واو", "marks": 1, "difficulty": "متوسط", "skill": "التطبيق", "accepted": ["واو"]}, {"text": "كُتبت الهمزة في (شاطئ) على ______ .", "options": [], "correct": "ياء", "marks": 1, "difficulty": "سهل", "skill": "التطبيق", "accepted": ["ياء"]}], "answers": {"S01": ["في آخر الكلمة", "كسر", "ضم", "فتح", "الحرف الذي يسبقها", "صح", "صح", "خطأ", "واو", "ياء"], "S02": ["في آخر الكلمة", "كسر", "ضم", "فتح", "الحرف الذي يسبقها", "صح", "صح", "خطأ", "واو", "ياء"], "S03": ["في وسط الكلمة", "ضم", "ضم", "كسر", "الهمزة نفسها", "صح", "خطأ", "صح", "واو", ""], "S04": ["في آخر الكلمة", "كسر", "ضم", "فتح", "الحرف الذي يسبقها", "صح", "صح", "خطأ", "واو", "ياء"], "S05": ["في آخر الكلمة", "كسر", "ضم", "فتح", "الحرف الذي يسبقها", "خطأ", "صح", "خطأ", "واو", "ياء"], "S06": ["في آخر الكلمة", "فتح", "", "فتح", "الحرف الذي يسبقها", "", "صح", "خطأ", "واو", "ياء"]}, "key": [{"رقم_السؤال": 1, "الإجابة_الصحيحة": "في آخر الكلمة", "الدرجة": 1}, {"رقم_السؤال": 2, "الإجابة_الصحيحة": "كسر", "الدرجة": 1}, {"رقم_السؤال": 3, "الإجابة_الصحيحة": "ضم", "الدرجة": 1}, {"رقم_السؤال": 4, "الإجابة_الصحيحة": "فتح", "الدرجة": 1}, {"رقم_السؤال": 5, "الإجابة_الصحيحة": "الحرف الذي يسبقها", "الدرجة": 1}, {"رقم_السؤال": 6, "الإجابة_الصحيحة": "صح", "الدرجة": 1}, {"رقم_السؤال": 7, "الإجابة_الصحيحة": "صح", "الدرجة": 1}, {"رقم_السؤال": 8, "الإجابة_الصحيحة": "خطأ", "الدرجة": 1}, {"رقم_السؤال": 9, "الإجابة_الصحيحة": "واو", "الدرجة": 1}, {"رقم_السؤال": 10, "الإجابة_الصحيحة": "ياء", "الدرجة": 1}], "total": 10}];
+const $ = (id) => document.getElementById(id);
+const TYPE_LABEL = (q) => q.options.length === 0 ? 'إكمال فراغ' : (q.options.length === 2 ? 'صح وخطأ' : 'اختيار من متعدد');
+const TYPE_KEY = (q) => q.options.length === 0 ? 'cloze' : (q.options.length === 2 ? 'tf' : 'mcq');
+
+function norm(s){
+  return String(s == null ? '' : s)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/\s+/g,' ').trim();
+}
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+let current = null;      // {lesson, questions, total, key}
+let results = null;
+
+function fillLessons(){
+  const sel = $('lesson');
+  sel.innerHTML = DATA.map((l,i)=>`<option value="${i}">${esc(l.title)} — ${esc(l.grade)}</option>`).join('');
+  sel.onchange = syncLesson;
+  syncLesson();
+}
+function syncLesson(){
+  const l = DATA[+$('lesson').value];
+  $('subject').value = l.subject;
+  $('grade').value = l.grade;
+  $('answers').value = sampleText(l);
+}
+
+function sampleText(l){
+  return Object.entries(l.answers).map(([id, arr]) => id + ': ' + arr.map(a => a === '' ? '-' : a).join(' | ')).join('\n');
+}
+
+function generate(){
+  const l = DATA[+$('lesson').value];
+  const want = { mcq:+$('n-mcq').value||0, tf:+$('n-tf').value||0, cloze:+$('n-cloze').value||0 };
+  const total = +$('total').value || (want.mcq+want.tf+want.cloze);
+  const sum = want.mcq+want.tf+want.cloze;
+  const note = $('gen-note');
+  if (sum !== total){
+    note.classList.remove('hide');
+    note.textContent = `مجموع الأنواع (${sum}) لا يساوي عدد الأسئلة (${total}). عدّل التوزيع ثم أعد التوليد.`;
+    return;
+  }
+  note.classList.add('hide');
+  const picked = [];
+  ['mcq','tf','cloze'].forEach(t => {
+    const pool = l.questions.filter(q => TYPE_KEY(q) === t);
+    const need = want[t];
+    if (need > pool.length){
+      note.classList.remove('hide');
+      note.textContent = `درس «${l.title}» فيه ${pool.length} سؤال من نوع ${t==='mcq'?'اختيار من متعدد':t==='tf'?'صح وخطأ':'إكمال فراغ'} فقط، والمطلوب ${need}. قلّل العدد.`;
+      return;
+    }
+    picked.push(...pool.slice(0, need));
+  });
+  if (picked.length !== total) return;
+
+  current = { lesson: l, questions: picked, total: picked.reduce((a,q)=>a+q.marks,0) };
+  current.key = picked.map((q,i)=>({ "رقم_السؤال": i+1, "الإجابة_الصحيحة": q.correct, "الدرجة": q.marks }));
+
+  $('c-questions').classList.remove('hide');
+  $('c-key').classList.remove('hide');
+  $('c-answers').classList.remove('hide');
+  $('c-results').classList.add('hide');
+  $('c-reports').classList.add('hide');
+  $('c-class').classList.add('hide');
+  $('c-md').classList.add('hide');
+
+  $('q-meta').textContent = `${l.title} · ${l.subject} · ${l.grade} · ${picked.length} سؤال · الدرجة النهائية ${current.total}`;
+  renderQuestions();
+  $('key-json').textContent = JSON.stringify({ "الدرس": l.title, "الدرجة_النهائية": current.total, "المفتاح": current.key }, null, 2);
+  $('answers').value = sampleText(l);
+}
+
+function renderQuestions(){
+  const rows = current.questions.map((q,i)=>{
+    const cls = q.difficulty === 'سهل' ? 'p-easy' : q.difficulty === 'متوسط' ? 'p-mid' : 'p-hard';
+    return `<tr>
+      <td>${i+1}</td>
+      <td><span class="pill p-type">${TYPE_LABEL(q)}</span></td>
+      <td>${esc(q.text)}</td>
+      <td>${q.options.length ? q.options.map((o,j)=>`${'أبجد'[j]||j+1}) ${esc(o)}`).join('<br>') : '<span class="muted">—</span>'}</td>
+      <td><b>${esc(q.correct)}</b></td>
+      <td>${q.marks}</td>
+      <td><span class="pill ${cls}">${esc(q.difficulty)}</span></td>
+      <td>${esc(q.skill)}</td>
+    </tr>`;
+  }).join('');
+  $('t-questions').innerHTML = `<thead><tr><th>#</th><th>النوع</th><th>نص السؤال</th><th>الخيارات</th><th>الإجابة الصحيحة</th><th>الدرجة</th><th>الصعوبة</th><th>المهارة</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function parseAnswers(text){
+  const out = [];
+  text.split(/\n/).forEach(line => {
+    const m = line.split(':');
+    if (m.length < 2) return;
+    const id = m[0].trim();
+    if (!id) return;
+    const rest = m.slice(1).join(':').split('|').map(x => x.trim());
+    out.push({ id, answers: rest.map(a => a === '-' ? '' : a) });
+  });
+  return out;
+}
+
+function classify(q, given){
+  if (!given || !given.trim()) return 'فارغة';
+  if (q.options.length > 1){
+    const hit = q.options.find(o => norm(o) === norm(given));
+    if (hit && norm(hit) !== norm(q.correct)) return 'قراءة';
+  }
+  return 'مفاهيمي';
+}
+
+function gradeAll(){
+  const students = parseAnswers($('answers').value);
+  if (!students.length){ $('parse-note').textContent = 'لم أجد إجابات بالصيغة المطلوبة: S01: إجابة | إجابة …'; return; }
+  $('parse-note').textContent = `اتقرأ ${students.length} طالب.`;
+
+  const perStudent = students.map(st => {
+    let score = 0; const errors = []; const skillHit = {};
+    current.questions.forEach((q,i)=>{
+      const given = st.answers[i] || '';
+      const right = norm(given) === norm(q.correct) || (q.accepted||[]).some(a=>norm(a)===norm(given));
+      const sk = q.skill;
+      skillHit[sk] = skillHit[sk] || { ok:0, all:0 };
+      skillHit[sk].all++;
+      if (right){ score += q.marks; skillHit[sk].ok++; }
+      else errors.push({ n:i+1, correct:q.correct, given:given || '—', kind:classify(q, given), skill:sk });
+    });
+    const pct = Math.round(score / current.total * 100);
+    return { id: st.id, score, pct, errors, skillHit };
+  });
+
+  const qErrors = current.questions.map((q,i)=>({
+    n:i+1, text:q.text, skill:q.skill,
+    wrong: perStudent.filter(s => s.errors.some(e => e.n === i+1)).length
+  })).sort((a,b)=>b.wrong-a.wrong);
+
+  const skillErrors = {};
+  perStudent.forEach(s => s.errors.forEach(e => { skillErrors[e.skill] = (skillErrors[e.skill]||0)+1; }));
+  const worstSkills = Object.entries(skillErrors).sort((a,b)=>b[1]-a[1]).slice(0,3);
+
+  results = { students: perStudent, qErrors, worstSkills, avg: Math.round(perStudent.reduce((a,s)=>a+s.pct,0)/perStudent.length) };
+  renderResults();
+}
+
+function renderResults(){
+  const { students, qErrors, worstSkills, avg } = results;
+  $('c-results').classList.remove('hide');
+  $('c-reports').classList.remove('hide');
+  $('c-class').classList.remove('hide');
+  $('c-md').classList.remove('hide');
+
+  $('kpi').innerHTML = `
+    <div class="box"><b>${students.length}</b><span>عدد الطلاب</span></div>
+    <div class="box"><b>${avg}%</b><span>متوسط الفصل</span></div>
+    <div class="box"><b>${students.filter(s=>s.pct>=85).length}</b><span>متقدمون (٨٥٪+)</span></div>
+    <div class="box"><b>${students.filter(s=>s.pct<50).length}</b><span>يحتاجون متابعة (أقل من ٥٠٪)</span></div>`;
+
+  const sRows = students.map(s=>`<tr><td><b>${esc(s.id)}</b></td><td>${s.score} / ${current.total}</td><td>${s.pct}%</td><td>${s.errors.length}</td>
+    <td>${s.pct>=85?'<span class="pill p-easy">متقدم</span>':s.pct>=50?'<span class="pill p-mid">متوسط</span>':'<span class="pill p-hard">يحتاج متابعة</span>'}</td></tr>`).join('');
+  $('t-scores').innerHTML = `<thead><tr><th>المعرّف</th><th>الدرجة</th><th>النسبة</th><th>عدد الأخطاء</th><th>التقدير</th></tr></thead><tbody>${sRows}</tbody>`;
+
+  const eRows = students.flatMap(s => s.errors.map(e=>`<tr><td>${esc(s.id)}</td><td>${e.n}</td><td>${esc(e.correct)}</td><td>${esc(e.given)}</td><td>${e.kind}</td><td>${esc(e.skill)}</td></tr>`)).join('');
+  $('t-errors').innerHTML = `<thead><tr><th>المعرّف</th><th>رقم السؤال</th><th>الإجابة الصحيحة</th><th>إجابة التلميذ</th><th>نوع الخطأ</th><th>المهارة</th></tr></thead><tbody>${eRows || '<tr><td colspan="6" class="muted">لا أخطاء</td></tr>'}</tbody>`;
+
+  $('reports').innerHTML = students.map(s=>{
+    const skills = Object.entries(s.skillHit);
+    const strong = skills.filter(([,v])=>v.ok>0).sort((a,b)=>(b[1].ok/b[1].all)-(a[1].ok/a[1].all))[0];
+    const weak = skills.filter(([,v])=>v.ok<v.all).sort((a,b)=>(a[1].ok/a[1].all)-(b[1].ok/b[1].all))[0];
+    const rec = weak ? `راجع ${weak[0]} بأمثلة من الدرس قبل الامتحان التالي.` : 'ثبّت المستوى بأسئلة أصعب قليلًا.';
+    return `<div class="stu">
+      <h4>${esc(s.id)} — ${s.score}/${current.total} (${s.pct}%)</h4>
+      <ul>
+        <li><b>قوة:</b> ${strong ? esc(strong[0]) : 'لا يوجد بعد'}</li>
+        <li><b>ضعف:</b> ${weak ? esc(weak[0]) : 'لا يوجد — أداء كامل'}</li>
+        <li><b>توصية:</b> ${esc(rec)}</li>
+      </ul>
+    </div>`;
+  }).join('');
+
+  $('class-summary').innerHTML = `
+    <div class="kpi">
+      <div class="box"><b>${avg}%</b><span>المعدل العام</span></div>
+      <div class="box"><b>${qErrors[0] ? 'س' + qErrors[0].n : '—'}</b><span>أكثر سؤال خطأً</span></div>
+      <div class="box"><b>${worstSkills[0] ? esc(worstSkills[0][0]) : '—'}</b><span>أكثر مهارة تحتاج إعادة شرح</span></div>
+    </div>
+    <h3 style="font-size:15px;margin:6px 0 8px">أكثر ثلاثة أسئلة خطأً</h3>
+    <div style="overflow:auto"><table><thead><tr><th>رقم السؤال</th><th>نص السؤال</th><th>المهارة</th><th>عدد الأخطاء</th></tr></thead><tbody>
+    ${qErrors.slice(0,3).map(q=>`<tr><td>${q.n}</td><td>${esc(q.text)}</td><td>${esc(q.skill)}</td><td>${q.wrong}</td></tr>`).join('')}
+    </tbody></table></div>
+    <h3 style="font-size:15px;margin:16px 0 8px">أكثر ثلاثة مفاهيم تحتاج إعادة شرح</h3>
+    <ol style="margin:0;padding-inline-start:20px">${worstSkills.map(([k,v])=>`<li>${esc(k)} — ${v} خطأ</li>`).join('') || '<li>لا يوجد</li>'}</ol>`;
+
+  $('md').textContent = buildMarkdown();
+}
+
+function buildMarkdown(){
+  const { students, qErrors, worstSkills, avg } = results;
+  const md = [];
+  md.push(`## تصحيح امتحان: ${current.lesson.title}`);
+  md.push(`المادة: ${current.lesson.subject} — المستوى: ${current.lesson.grade} — الدرجة النهائية: ${current.total}`);
+  md.push('');
+  md.push('| المعرّف | الدرجة | النسبة | عدد الأخطاء |');
+  md.push('|---|---|---|---|');
+  students.forEach(s=>md.push(`| ${s.id} | ${s.score} / ${current.total} | ${s.pct}% | ${s.errors.length} |`));
+  md.push('');
+  md.push('### الأخطاء بالتفصيل');
+  md.push('| المعرّف | رقم السؤال | الإجابة الصحيحة | إجابة التلميذ | نوع الخطأ |');
+  md.push('|---|---|---|---|---|');
+  students.forEach(s=>s.errors.forEach(e=>md.push(`| ${s.id} | ${e.n} | ${e.correct} | ${e.given} | ${e.kind} |`)));
+  md.push('');
+  md.push('### ملخص الفصل');
+  md.push(`- المعدل العام: ${avg}%`);
+  md.push(`- أكثر ثلاثة أسئلة خطأً: ${qErrors.slice(0,3).map(q=>'س'+q.n+' ('+q.wrong+' خطأ)').join('، ')}`);
+  md.push(`- أكثر ثلاثة مفاهيم تحتاج إعادة شرح: ${worstSkills.map(([k,v])=>k+' ('+v+')').join('، ')}`);
+  return md.join('\n');
+}
+
+document.addEventListener('click', (ev)=>{
+  const b = ev.target.closest('[data-copy]');
+  if (!b) return;
+  const el = $(b.getAttribute('data-copy'));
+  const txt = el.textContent || '';
+  const done = () => { const old = b.textContent; b.textContent = 'تم النسخ'; setTimeout(()=>b.textContent = old, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  } else fallback();
+  function fallback(){
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e){}
+    document.body.removeChild(ta);
+  }
+});
+
+$('gen').onclick = generate;
+$('grade').onclick = gradeAll;
+$('reset-sample').onclick = () => { $('answers').value = sampleText(current ? current.lesson : DATA[0]); };
+fillLessons();
+generate();
+if (location.hash === '#demo'){ gradeAll(); }
+if (location.hash === '#results'){ gradeAll(); document.querySelectorAll('main > .card')[0].classList.add('hide'); document.getElementById('c-questions').classList.add('hide'); document.getElementById('c-key').classList.add('hide'); }
+</script>
+</body>
+</html>
