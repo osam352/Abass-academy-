@@ -1,0 +1,1343 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>مصنع المحتوى الذكي</title>
+<meta name="description" content="استوديو كتابة وتقويم نشر وإدارة إنتاج وتحليل أداء. تطبيق عربي يعمل على جهازك بدون سيرفر." />
+<meta name="theme-color" content="#10243a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="مصنع المحتوى" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcng9IjI4IiBmaWxsPSIjMTAyNDNhIi8+PHBhdGggZD0iTTY0IDE3IDc1IDQ5IDEwOCAzOCA4NiA2NCAxMDggOTAgNzUgNzkgNjQgMTExIDUzIDc5IDIwIDkwIDQyIDY0IDIwIDM4IDUzIDQ5WiIgZmlsbD0iIzEyYjhhNiIvPjxjaXJjbGUgY3g9IjY0IiBjeT0iNjQiIHI9IjEzIiBmaWxsPSIjZmZmIi8+PC9zdmc+Cg==" />
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<style>:root {
+  --scf-bg: #0b1a2a;
+  --scf-surface: #10243a;
+  --scf-surface-2: #16304a;
+  --scf-surface-3: #1b3a58;
+  --scf-teal: #12b8a6;
+  --scf-teal-dark: #0d9488;
+  --scf-teal-soft: rgba(18, 184, 166, 0.14);
+  --scf-ink: #ffffff;
+  --scf-ink-2: #b8cbdb;
+  --scf-ink-3: #86a0b6;
+  --scf-line: rgba(255, 255, 255, 0.09);
+  --scf-line-strong: rgba(255, 255, 255, 0.16);
+  --scf-danger: #f0705f;
+  --scf-warn: #e8b34a;
+  --scf-ok: #2fbf8f;
+  --scf-radius: 16px;
+  --scf-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--scf-bg);
+  color: var(--scf-ink);
+  font-family: "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, Tahoma, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.scf-app { max-width: 720px; margin: 0 auto; padding: 0 14px 40px; }
+svg { width: 20px; height: 20px; flex: 0 0 auto; }
+
+/* الترويسة */
+.scf-top { display: flex; align-items: center; gap: 12px; padding: 18px 0 12px; }
+.scf-brand { display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; }
+.scf-mark {
+  width: 46px; height: 46px; border-radius: 12px; background: var(--scf-surface);
+  border: 1px solid var(--scf-line-strong); display: grid; place-items: center; flex: 0 0 auto;
+  box-shadow: inset 0 0 0 1px rgba(18, 184, 166, 0.12);
+}
+.scf-mark svg { width: 28px; height: 28px; }
+.scf-brand-text { min-width: 0; }
+.scf-brand-text h1 { font-size: 1.06rem; margin: 0; font-weight: 700; letter-spacing: 0; }
+.scf-brand-text p { margin: 2px 0 0; font-size: 0.74rem; color: var(--scf-ink-3); }
+.scf-icon-btn {
+  appearance: none; border: 1px solid var(--scf-line); background: var(--scf-surface); color: var(--scf-ink-2);
+  width: 44px; height: 44px; min-width: 44px; border-radius: 12px; display: inline-grid; place-items: center; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.scf-icon-btn:hover { background: var(--scf-surface-2); color: var(--scf-ink); }
+.scf-icon-btn.is-danger { color: var(--scf-ink-3); border-color: transparent; background: transparent; }
+.scf-icon-btn.is-danger:hover { color: var(--scf-danger); background: rgba(240, 112, 95, 0.1); }
+
+/* تنبيه المواعيد */
+.scf-alert {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: right;
+  background: linear-gradient(90deg, rgba(18, 184, 166, 0.16), rgba(18, 184, 166, 0.04));
+  border: 1px solid rgba(18, 184, 166, 0.35); color: var(--scf-ink);
+  border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; cursor: pointer; font: inherit;
+}
+.scf-alert.is-late { background: linear-gradient(90deg, rgba(240, 112, 95, 0.16), rgba(240, 112, 95, 0.03)); border-color: rgba(240, 112, 95, 0.4); }
+.scf-alert-icon { color: var(--scf-teal); display: grid; place-items: center; }
+.scf-alert.is-late .scf-alert-icon { color: var(--scf-danger); }
+.scf-alert-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.scf-alert-text strong { font-size: 0.86rem; }
+.scf-alert-text span { font-size: 0.76rem; color: var(--scf-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scf-alert-go { display: inline-flex; align-items: center; gap: 2px; font-size: 0.74rem; color: var(--scf-ink-2); }
+.scf-alert-go svg { width: 14px; height: 14px; }
+
+/* التبويبات */
+.scf-tabs {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  background: var(--scf-surface); border: 1px solid var(--scf-line); border-radius: 14px; padding: 6px;
+  position: sticky; top: 0; z-index: 20; backdrop-filter: blur(8px);
+}
+.scf-tab {
+  appearance: none; border: 0; background: transparent; color: var(--scf-ink-3); font: inherit; font-size: 0.72rem;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px; border-radius: 10px; cursor: pointer;
+  min-height: 52px;
+}
+.scf-tab svg { width: 19px; height: 19px; }
+.scf-tab.is-on { background: var(--scf-teal-soft); color: var(--scf-teal); font-weight: 700; }
+
+/* الأقسام */
+.scf-main { padding-top: 16px; }
+.scf-block { margin-bottom: 22px; }
+.scf-block-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.scf-h2 { font-size: 0.95rem; margin: 0 0 10px; font-weight: 700; color: var(--scf-ink); }
+.scf-block-head .scf-h2 { margin: 0; }
+.scf-note { font-size: 0.74rem; color: var(--scf-ink-3); margin: 8px 0 0; line-height: 1.6; }
+.scf-muted { color: var(--scf-ink-3); }
+
+/* إحصاءات */
+.scf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+.scf-stat { background: var(--scf-surface); border: 1px solid var(--scf-line); border-radius: 14px; padding: 10px 8px; text-align: center; }
+.scf-stat-num { display: block; font-size: 1.3rem; font-weight: 700; color: var(--scf-teal); line-height: 1.2; }
+.scf-stat-lbl { display: block; font-size: 0.68rem; color: var(--scf-ink-3); margin-top: 2px; }
+
+/* البطاقات */
+.scf-card { background: var(--scf-surface); border: 1px solid var(--scf-line); border-radius: var(--scf-radius); padding: 13px; margin-bottom: 10px; }
+.scf-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.scf-card-head h3 { margin: 0; font-size: 0.92rem; font-weight: 700; line-height: 1.5; }
+.scf-idea-note { margin: 6px 0 0; font-size: 0.82rem; color: var(--scf-ink-2); }
+.scf-post-body { margin: 6px 0 0; font-size: 0.8rem; color: var(--scf-ink-2); }
+.scf-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.scf-tag { font-size: 0.7rem; color: var(--scf-teal); background: var(--scf-teal-soft); border-radius: 999px; padding: 2px 9px; }
+.scf-tag.is-btn { border: 1px solid rgba(18, 184, 166, 0.35); cursor: pointer; font: inherit; font-size: 0.7rem; }
+.scf-badge-line { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; font-size: 0.74rem; color: var(--scf-teal); }
+.scf-badge-line svg { width: 14px; height: 14px; }
+.scf-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+.scf-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.scf-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+/* الشرائح */
+.scf-chip {
+  display: inline-flex; align-items: center; font-size: 0.68rem; padding: 2px 9px; border-radius: 999px;
+  background: var(--scf-surface-2); color: var(--scf-ink-2); border: 1px solid transparent; white-space: nowrap;
+}
+.scf-chip.is-plat { color: var(--scf-ink); background: var(--scf-surface-3); }
+.scf-chip.is-idea { color: #a9c0d4; }
+.scf-chip.is-writing { color: #64d6c9; }
+.scf-chip.is-review { color: var(--scf-warn); }
+.scf-chip.is-ready { color: var(--scf-ok); }
+.scf-chip.is-scheduled { color: #06202b; background: var(--scf-teal); font-weight: 700; }
+.scf-chip.is-published { color: #0b1a2a; background: #dfe9f2; font-weight: 700; }
+.scf-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; scrollbar-width: none; }
+.scf-chips::-webkit-scrollbar { display: none; }
+.scf-chip-btn {
+  appearance: none; font: inherit; font-size: 0.74rem; white-space: nowrap; cursor: pointer;
+  background: var(--scf-surface); color: var(--scf-ink-2); border: 1px solid var(--scf-line);
+  border-radius: 999px; padding: 6px 12px; min-height: 34px;
+}
+.scf-chip-btn.is-on { background: var(--scf-teal-soft); border-color: rgba(18, 184, 166, 0.5); color: var(--scf-teal); font-weight: 700; }
+
+/* الأزرار */
+.scf-btn {
+  appearance: none; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+  border-radius: 12px; padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; transition: filter 0.15s, background 0.15s;
+}
+.scf-btn.is-sm { font-size: 0.78rem; padding: 7px 12px; min-height: 38px; }
+.scf-btn svg { width: 16px; height: 16px; }
+.scf-btn.is-primary { background: var(--scf-teal); color: #06202b; }
+.scf-btn.is-primary:hover { filter: brightness(1.08); }
+.scf-btn.is-ghost { background: transparent; color: var(--scf-ink-2); border-color: var(--scf-line-strong); }
+.scf-btn.is-ghost:hover { background: var(--scf-surface-2); color: var(--scf-ink); }
+.scf-btn.is-danger { background: var(--scf-danger); color: #2a0b06; }
+.scf-btn.is-ghost.is-danger { background: transparent; color: var(--scf-danger); border-color: rgba(240, 112, 95, 0.4); }
+.scf-select {
+  appearance: none; font: inherit; font-size: 0.78rem; background: var(--scf-surface-2); color: var(--scf-ink);
+  border: 1px solid var(--scf-line-strong); border-radius: 10px; padding: 7px 10px; min-height: 38px;
+}
+.scf-select.is-sm { font-size: 0.76rem; }
+
+/* البحث */
+.scf-search { position: relative; margin-bottom: 10px; }
+.scf-search-icon { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--scf-ink-3); display: grid; }
+.scf-search input {
+  width: 100%; font: inherit; font-size: 0.86rem; background: var(--scf-surface); color: var(--scf-ink);
+  border: 1px solid var(--scf-line-strong); border-radius: 12px; padding: 11px 42px 11px 14px; min-height: 46px;
+}
+.scf-search input::placeholder { color: var(--scf-ink-3); }
+.scf-search input:focus { outline: 2px solid rgba(18, 184, 166, 0.5); outline-offset: 1px; }
+
+/* قوائم مصغّرة */
+.scf-mini-list { display: flex; flex-direction: column; gap: 6px; }
+.scf-mini {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: right; font: inherit; cursor: pointer;
+  background: var(--scf-surface); border: 1px solid var(--scf-line); border-radius: 12px; padding: 9px 11px; color: var(--scf-ink);
+}
+.scf-mini:hover { border-color: var(--scf-line-strong); }
+.scf-mini-date { font-size: 0.7rem; color: var(--scf-teal); white-space: nowrap; }
+.scf-mini-title { flex: 1 1 auto; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* حالات فاضية */
+.scf-empty {
+  text-align: center; padding: 26px 16px; border: 1px dashed var(--scf-line-strong); border-radius: var(--scf-radius);
+  color: var(--scf-ink-2); background: rgba(255, 255, 255, 0.015);
+}
+.scf-empty svg { width: 30px; height: 30px; color: var(--scf-teal); margin-bottom: 6px; }
+.scf-empty p { margin: 4px 0; font-size: 0.84rem; }
+.scf-empty .scf-btn { margin-top: 10px; }
+
+/* التقويم */
+.scf-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.scf-cal-title { text-align: center; }
+.scf-cal-title strong { display: block; font-size: 0.95rem; }
+.scf-cal-title span { font-size: 0.7rem; color: var(--scf-ink-3); }
+.scf-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.scf-week span { text-align: center; font-size: 0.68rem; color: var(--scf-ink-3); }
+.scf-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.scf-day {
+  appearance: none; font: inherit; cursor: pointer; border: 1px solid var(--scf-line); background: var(--scf-surface);
+  border-radius: 10px; color: var(--scf-ink); padding: 5px 0 4px; min-height: 46px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; position: relative;
+}
+.scf-day.is-blank { background: transparent; border-color: transparent; cursor: default; min-height: 46px; }
+.scf-day-num { font-size: 0.8rem; }
+.scf-day.is-today { border-color: rgba(18, 184, 166, 0.6); }
+.scf-day.is-today .scf-day-num { color: var(--scf-teal); font-weight: 700; }
+.scf-day.is-sel { background: var(--scf-teal-soft); border-color: var(--scf-teal); }
+.scf-dots { display: flex; gap: 2px; height: 5px; }
+.scf-dot { width: 4px; height: 4px; border-radius: 50%; display: inline-block; }
+.scf-dot.is-sch { background: var(--scf-teal); }
+.scf-dot.is-work { background: #7fa8c9; }
+.scf-dot.is-done { background: #dfe9f2; }
+.scf-day-more { position: absolute; top: 1px; inset-inline-end: 3px; font-size: 0.55rem; color: var(--scf-teal); }
+.scf-legend { display: flex; gap: 14px; justify-content: center; margin-top: 10px; font-size: 0.68rem; color: var(--scf-ink-3); }
+.scf-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.scf-post-row { display: flex; align-items: center; gap: 10px; }
+.scf-post-time { font-size: 0.72rem; color: var(--scf-teal); white-space: nowrap; min-width: 64px; }
+.scf-post-main { flex: 1 1 auto; min-width: 0; }
+.scf-post-main h3 { margin: 0; font-size: 0.86rem; }
+
+/* التحليل */
+.scf-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.scf-kpi { background: var(--scf-surface); border: 1px solid var(--scf-line); border-radius: 14px; padding: 12px; text-align: center; }
+.scf-kpi-num { display: block; font-size: 1.25rem; font-weight: 700; color: var(--scf-teal); }
+.scf-kpi-lbl { display: block; font-size: 0.68rem; color: var(--scf-ink-3); }
+.scf-bars { display: flex; flex-direction: column; gap: 9px; }
+.scf-bar-row { display: grid; grid-template-columns: 80px 1fr 48px; align-items: center; gap: 8px; }
+.scf-bar-lbl { font-size: 0.74rem; color: var(--scf-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scf-bar-track { height: 10px; background: var(--scf-surface-2); border-radius: 999px; overflow: hidden; }
+.scf-bar-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--scf-teal-dark), var(--scf-teal)); border-radius: 999px; }
+.scf-bar-val { font-size: 0.74rem; color: var(--scf-ink-2); text-align: left; }
+.scf-metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.scf-field-sm { display: flex; flex-direction: column; gap: 3px; font-size: 0.66rem; color: var(--scf-ink-3); }
+.scf-field-sm input {
+  width: 100%; font: inherit; font-size: 0.82rem; background: var(--scf-surface-2); color: var(--scf-ink);
+  border: 1px solid var(--scf-line-strong); border-radius: 9px; padding: 6px 8px; min-height: 38px;
+}
+.scf-metrics-foot { margin: 9px 0 0; font-size: 0.74rem; color: var(--scf-ink-3); }
+.scf-metrics-foot strong { color: var(--scf-ink); }
+
+/* النماذج */
+.scf-sheet { background: var(--scf-surface); border: 1px solid rgba(18, 184, 166, 0.35); border-radius: var(--scf-radius); padding: 14px; margin-bottom: 20px; box-shadow: var(--scf-shadow); }
+.scf-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.scf-sheet-head h2 { margin: 0; font-size: 1rem; }
+.scf-sheet-head p { margin: 2px 0 0; font-size: 0.72rem; color: var(--scf-ink-3); }
+.scf-form { display: flex; flex-direction: column; gap: 11px; }
+.scf-field { display: flex; flex-direction: column; gap: 5px; }
+.scf-lbl { font-size: 0.76rem; color: var(--scf-ink-2); font-weight: 700; }
+.scf-hint { font-size: 0.7rem; color: var(--scf-ink-3); }
+.scf-input {
+  width: 100%; font: inherit; font-size: 0.9rem; background: var(--scf-bg); color: var(--scf-ink);
+  border: 1px solid var(--scf-line-strong); border-radius: 11px; padding: 10px 12px; min-height: 46px;
+}
+.scf-input:focus { outline: 2px solid rgba(18, 184, 166, 0.5); outline-offset: 1px; border-color: transparent; }
+textarea.scf-input { resize: vertical; line-height: 1.7; }
+.scf-input.is-body { min-height: 150px; font-size: 0.95rem; }
+.scf-input.is-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; direction: ltr; text-align: left; }
+.scf-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.scf-error { color: var(--scf-danger); font-size: 0.78rem; margin: 0; min-height: 0; }
+.scf-error:empty { display: none; }
+.scf-file { display: block; }
+.scf-file input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.scf-file span {
+  display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+  border: 1px dashed var(--scf-line-strong); border-radius: 12px; padding: 12px; font-size: 0.82rem; color: var(--scf-ink-2);
+}
+.scf-file span:hover { border-color: var(--scf-teal); color: var(--scf-teal); }
+.scf-blocklet { border-top: 1px solid var(--scf-line); padding-top: 12px; }
+.scf-blocklet:first-child { border-top: 0; padding-top: 0; }
+.scf-blocklet h3 { margin: 0 0 8px; font-size: 0.88rem; }
+
+/* أدوات الكتابة */
+.scf-tools { background: var(--scf-bg); border: 1px solid var(--scf-line); border-radius: 12px; padding: 11px; }
+.scf-tools-head { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: var(--scf-teal); flex-wrap: wrap; }
+.scf-tools-head span { font-size: 0.66rem; color: var(--scf-ink-3); font-weight: 400; }
+.scf-tool-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; }
+.scf-tool-stats div { text-align: center; background: var(--scf-surface); border-radius: 9px; padding: 6px 2px; }
+.scf-tool-stats strong { display: block; font-size: 0.92rem; color: var(--scf-ink); }
+.scf-tool-stats span { font-size: 0.62rem; color: var(--scf-ink-3); }
+.scf-limit { margin-top: 9px; }
+.scf-limit-bar { height: 6px; background: var(--scf-surface-2); border-radius: 999px; overflow: hidden; }
+.scf-limit-bar i { display: block; height: 100%; background: var(--scf-teal); }
+.scf-limit span { display: block; font-size: 0.66rem; color: var(--scf-ink-3); margin-top: 4px; }
+.scf-limit.is-over .scf-limit-bar i { background: var(--scf-danger); }
+.scf-limit.is-over span { color: var(--scf-danger); }
+.scf-suggest { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 9px; font-size: 0.68rem; color: var(--scf-ink-3); }
+
+/* تأكيد */
+.scf-confirm { margin-top: 10px; border: 1px solid rgba(240, 112, 95, 0.4); background: rgba(240, 112, 95, 0.08); border-radius: 12px; padding: 10px; }
+.scf-confirm p { margin: 0 0 8px; font-size: 0.8rem; }
+
+/* تذييل وتنبيهات */
+.scf-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--scf-line); padding-top: 12px; font-size: 0.7rem; color: var(--scf-ink-3); }
+.scf-save-note.is-ok { color: var(--scf-teal); }
+.scf-save-note.is-bad { color: var(--scf-danger); }
+.scf-toast {
+  position: fixed; inset-inline: 12px; bottom: 16px; z-index: 60; margin: 0 auto; max-width: 420px;
+  background: var(--scf-surface-3); color: var(--scf-ink); border: 1px solid rgba(18, 184, 166, 0.45);
+  border-radius: 12px; padding: 11px 14px; font-size: 0.82rem; text-align: center; box-shadow: var(--scf-shadow);
+}
+
+@media (min-width: 768px) {
+  .scf-app { max-width: 900px; padding: 0 24px 48px; }
+  .scf-brand-text h1 { font-size: 1.25rem; }
+  .scf-tab { flex-direction: row; gap: 8px; font-size: 0.82rem; min-height: 46px; }
+  .scf-stat-num { font-size: 1.6rem; }
+  .scf-kpis { grid-template-columns: repeat(4, 1fr); }
+  .scf-grid2 { grid-template-columns: repeat(4, 1fr); }
+  .scf-metrics-grid { grid-template-columns: repeat(4, 1fr); }
+  .scf-day { min-height: 62px; }
+  .scf-day-num { font-size: 0.9rem; }
+  .scf-idea-note { font-size: 0.86rem; }
+}
+@media (max-width: 359px) {
+  .scf-tool-stats { grid-template-columns: repeat(2, 1fr); }
+  .scf-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+  .scf-grid2 { grid-template-columns: 1fr; }
+  .scf-stats { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* حقول التاريخ والوقت */
+.scf-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+select.scf-input, .scf-select {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%2312b8a6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 9px center; background-size: 15px 15px;
+  padding-left: 30px;
+}
+.scf-select.is-sm { background-size: 13px 13px; padding-left: 26px; background-position: left 7px center; }
+bdi { unicode-bidi: isolate; }
+
+@media (min-width: 900px) {
+  .scf-app { max-width: 980px; }
+  .scf-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .scf-card { margin-bottom: 0; }
+  .scf-mini-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript><p style="padding:24px;font-family:Tahoma,Arial,sans-serif">التطبيق محتاج تشغيل الجافاسكريبت في المتصفح عشان يشتغل.</p></noscript>
+<script>/* مصنع المحتوى الذكي — تطبيق يعمل بالكامل على جهاز المستخدم، بدون سيرفر وبدون مفاتيح. */
+(function () {
+'use strict';
+
+var PLATFORMS = [
+  { key: 'instagram', label: 'إنستجرام', limit: 2200 },
+  { key: 'facebook', label: 'فيسبوك', limit: 63206 },
+  { key: 'tiktok', label: 'تيك توك', limit: 2200 },
+  { key: 'youtube', label: 'يوتيوب', limit: 5000 },
+  { key: 'linkedin', label: 'لينكدإن', limit: 3000 },
+  { key: 'x', label: 'إكس (تويتر)', limit: 280 },
+  { key: 'telegram', label: 'تيليجرام', limit: 4096 },
+  { key: 'whatsapp', label: 'واتساب', limit: 1024 }
+];
+
+var STATUSES = [
+  { key: 'idea', label: 'فكرة' },
+  { key: 'writing', label: 'قيد الكتابة' },
+  { key: 'review', label: 'مراجعة' },
+  { key: 'ready', label: 'جاهز' },
+  { key: 'scheduled', label: 'مجدول' },
+  { key: 'published', label: 'منشور' }
+];
+
+var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+var WEEK_LABELS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+var WEEK_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+var WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5];
+var STOPWORDS = ('في من على عن الى إلى مع هذا هذه ذلك التي الذي اللي كان كانت يكون ان أن إن او أو ثم كل بعد قبل بين عند حتى لكن لو ما لا هو هي هم انا أنا انت أنت احنا إحنا كمان جدا جدًا كده كدا يا اي أي فيه فيها عليها عليه منها منه لهم لنا كي علشان عشان').split(' ');
+
+var ICONS = {
+  pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M8 3.5v3M16 3.5v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8l9-4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 12.5 8 4 8-4M4 16.5l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 4.5l1.7 1.7M17.8 17.8l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.5 19.5l1.7-1.7M17.8 6.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 19.5 8.5 8 20H4v-4L15.5 4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4-4 4M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  app: '<svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#10243a"/><path d="M64 17 75 49 108 38 86 64 108 90 75 79 64 111 53 79 20 90 42 64 20 38 53 49Z" fill="#12b8a6"/><circle cx="64" cy="64" r="13" fill="#fff"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17h6M10 20h4M12 3.5a6 6 0 0 0-3.5 10.9V17h7v-2.6A6 6 0 0 0 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+/* ---------- أدوات مساعدة ---------- */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function todayISO() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseISO(s) { var p = String(s || '').split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+function validISO(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+function addDays(iso, n) { var d = parseISO(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+function dayDiff(a, b) { return Math.round((parseISO(a) - parseISO(b)) / 86400000); }
+function fmtDate(iso) {
+  if (!validISO(iso)) return 'بدون تاريخ';
+  var d = parseISO(iso);
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtTime(t) {
+  if (!/^\d{2}:\d{2}$/.test(String(t || ''))) return '';
+  var h = Number(t.slice(0, 2)), m = t.slice(3);
+  var suffix = h < 12 ? 'ص' : 'م';
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ':' + m + ' ' + suffix;
+}
+function relDay(iso) {
+  var diff = dayDiff(iso, todayISO());
+  if (diff === 0) return 'النهاردة';
+  if (diff === 1) return 'بكرة';
+  if (diff === 2) return 'بعد بكرة';
+  if (diff > 2) return 'بعد ' + diff + ' أيام';
+  if (diff === -1) return 'فات يوم';
+  return 'فات ' + Math.abs(diff) + ' أيام';
+}
+function uid(prefix) {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+function platformLabel(key) {
+  for (var i = 0; i < PLATFORMS.length; i++) if (PLATFORMS[i].key === key) return PLATFORMS[i].label;
+  return 'بدون منصة';
+}
+function platformLimit(key) {
+  for (var i = 0; i < PLATFORMS.length; i++) if (PLATFORMS[i].key === key) return PLATFORMS[i].limit;
+  return 0;
+}
+function statusLabel(key) {
+  for (var i = 0; i < STATUSES.length; i++) if (STATUSES[i].key === key) return STATUSES[i].label;
+  return key;
+}
+function statusIndex(key) {
+  for (var i = 0; i < STATUSES.length; i++) if (STATUSES[i].key === key) return i;
+  return 0;
+}
+function words(text) {
+  var t = String(text || '').replace(/[\u064B-\u0652]/g, '').trim();
+  if (!t) return [];
+  return t.split(/\s+/).filter(function (w) { return w.length > 0; });
+}
+function normalize(s) {
+  return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064B-\u0652]/g, '').toLowerCase();
+}
+function sentences(text) {
+  var parts = String(text || '').split(/[.!؟?\n]+/).filter(function (s) { return s.trim().length > 1; });
+  return parts.length;
+}
+
+/* ---------- الحالة والتخزين ---------- */
+function defaultState() {
+  return { v: 1, ideas: [], posts: [], settings: { leadDays: 3 }, createdAt: new Date().toISOString() };
+}
+
+function seedState() {
+  var t = todayISO();
+  var s = defaultState();
+  var i1 = uid('i_'), i2 = uid('i_'), i3 = uid('i_');
+  s.ideas = [
+    { id: i1, title: 'سلسلة شرح قاعدة المضارع التام', note: 'أربع حلقات قصيرة، كل حلقة فيها مثال من امتحانات سابقة وسؤال للطلاب في الكومنتات.', tags: ['شرح', 'قواعد'], platform: 'facebook', createdAt: new Date().toISOString(), convertedTo: '' },
+    { id: i2, title: 'فيديو قصير عن أشهر أخطاء النطق', note: 'خمس كلمات بيغلط فيها الطلاب، مع طريقة النطق الصح في آخر الفيديو.', tags: ['نطق', 'ريلز'], platform: 'instagram', createdAt: new Date().toISOString(), convertedTo: '' },
+    { id: i3, title: 'منشور عن مراجعة ليلة الامتحان', note: 'موعد المراجعة، ايه اللي هنراجعه، وازاي الطالب يحجز مكانه.', tags: ['مراجعة', 'إعلان'], platform: 'facebook', createdAt: new Date().toISOString(), convertedTo: '' }
+  ];
+  s.posts = [
+    { id: uid('p_'), title: 'إعلان مراجعة ليلة الامتحان', body: 'المراجعة النهائية يوم الجمعة الساعة 7 مساءً. هنراجع أهم عشرة أسئلة متوقعة، ومدة المراجعة ساعتين.\nالحجز متاح للطلاب الحاليين الأول.', platform: 'facebook', status: 'scheduled', date: addDays(t, 2), time: '19:00', tags: ['مراجعة', 'إعلان'], ideaId: '', metrics: { views: 0, likes: 0, comments: 0, shares: 0 }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+    { id: uid('p_'), title: 'ثلاثة أخطاء شائعة في النطق', body: 'اكتب في الكومنتات الكلمة اللي بتلخبطك في النطق، وهنشرحها في الفيديو الجاي.', platform: 'instagram', status: 'writing', date: addDays(t, 4), time: '18:00', tags: ['نطق'], ideaId: '', metrics: { views: 0, likes: 0, comments: 0, shares: 0 }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+    { id: uid('p_'), title: 'أهلاً بالطلاب الجدد', body: 'بدأنا سنة جديدة، وبنرحب بكل طالب جديد انضم للمجموعة. اكتب لنا اسمك ومستواك في الكومنتات.', platform: 'facebook', status: 'published', date: addDays(t, -4), time: '17:30', tags: ['ترحيب'], ideaId: '', metrics: { views: 0, likes: 0, comments: 0, shares: 0 }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+  ];
+  return s;
+}
+
+function cleanState(raw) {
+  var s = defaultState();
+  if (!raw || typeof raw !== 'object') return s;
+  if (Array.isArray(raw.ideas)) {
+    s.ideas = raw.ideas.filter(function (x) { return x && typeof x === 'object'; }).map(function (x) {
+      return {
+        id: String(x.id || uid('i_')),
+        title: String(x.title || ''),
+        note: String(x.note || ''),
+        tags: Array.isArray(x.tags) ? x.tags.map(String).slice(0, 12) : [],
+        platform: String(x.platform || ''),
+        createdAt: String(x.createdAt || new Date().toISOString()),
+        convertedTo: String(x.convertedTo || '')
+      };
+    });
+  }
+  if (Array.isArray(raw.posts)) {
+    s.posts = raw.posts.filter(function (x) { return x && typeof x === 'object'; }).map(function (x) {
+      var m = x.metrics && typeof x.metrics === 'object' ? x.metrics : {};
+      return {
+        id: String(x.id || uid('p_')),
+        title: String(x.title || ''),
+        body: String(x.body || ''),
+        platform: String(x.platform || ''),
+        status: statusLabel(x.status) ? (statusIndex(x.status) >= 0 ? x.status : 'idea') : 'idea',
+        date: validISO(x.date) ? x.date : '',
+        time: /^\d{2}:\d{2}$/.test(String(x.time || '')) ? x.time : '',
+        tags: Array.isArray(x.tags) ? x.tags.map(String).slice(0, 12) : [],
+        ideaId: String(x.ideaId || ''),
+        metrics: {
+          views: Math.max(0, Number(m.views) || 0),
+          likes: Math.max(0, Number(m.likes) || 0),
+          comments: Math.max(0, Number(m.comments) || 0),
+          shares: Math.max(0, Number(m.shares) || 0)
+        },
+        createdAt: String(x.createdAt || new Date().toISOString()),
+        updatedAt: String(x.updatedAt || new Date().toISOString())
+      };
+    });
+  }
+  var lead = Number(raw.settings && raw.settings.leadDays);
+  s.settings.leadDays = (lead >= 1 && lead <= 14) ? Math.round(lead) : 3;
+  s.createdAt = String(raw.createdAt || new Date().toISOString());
+  return s;
+}
+
+function initApp(root, adapter) {
+  var storage = adapter || {};
+  var state, ui = { tab: 'studio', q: '', plat: 'all', status: 'all', calMonth: '', calDay: '', calMode: 'month', sheet: null, toast: null };
+  var savedLabel = { text: 'جاهز', tone: 'muted' };
+  var saveTimer = null;
+
+  function load() {
+    var raw = null;
+    try { raw = storage.read ? storage.read() : null; } catch (e) { raw = null; }
+    if (raw) {
+      try { state = cleanState(JSON.parse(raw)); return; } catch (e) { state = null; }
+    }
+    state = seedState();
+    persist(true);
+  }
+
+  function persist(silent) {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    var json = JSON.stringify(state);
+    try {
+      storage.write ? storage.write(json) : null;
+      savedLabel = { text: 'تم الحفظ ' + fmtTime(pad(new Date().getHours()) + ':' + pad(new Date().getMinutes())), tone: 'ok' };
+    } catch (e) {
+      savedLabel = { text: 'تعذّر الحفظ على الجهاز', tone: 'bad' };
+    }
+    if (!silent) updateSaveNote();
+  }
+
+  function save() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { persist(false); }, 220);
+  }
+
+  function updateSaveNote() {
+    var el = root.querySelector('[data-save-note]');
+    if (el) {
+      el.textContent = savedLabel.text;
+      el.className = 'scf-save-note is-' + savedLabel.tone;
+    }
+  }
+
+  /* ---------- حسابات ---------- */
+  function postsSorted() {
+    return state.posts.slice().sort(function (a, b) {
+      if (a.date && b.date) return a.date === b.date ? String(a.time).localeCompare(String(b.time)) : a.date.localeCompare(b.date);
+      if (a.date) return -1;
+      if (b.date) return 1;
+      return String(b.createdAt).localeCompare(String(a.createdAt));
+    });
+  }
+  function dueInfo() {
+    var t = todayISO(), lead = state.settings.leadDays;
+    var sch = state.posts.filter(function (p) { return p.status === 'scheduled' && validISO(p.date); });
+    var overdue = sch.filter(function (p) { return p.date < t; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+    var soon = sch.filter(function (p) { return p.date >= t && dayDiff(p.date, t) <= lead; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+    return { overdue: overdue, soon: soon };
+  }
+  function engagement(m) { return (m.likes || 0) + (m.comments || 0) + (m.shares || 0); }
+  function rate(m) { var v = m.views || 0; return v > 0 ? (engagement(m) / v) * 100 : 0; }
+  function fmtNum(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  /* ---------- الواجهة العامة ---------- */
+  function headerHtml() {
+    return '<header class="scf-top">' +
+      '<div class="scf-brand"><div class="scf-mark" aria-hidden="true">' + ICONS.app + '</div>' +
+      '<div class="scf-brand-text"><h1>مصنع المحتوى الذكي</h1>' +
+      '<p>استوديو الكتابة والنشر · البيانات محفوظة على جهازك</p></div></div>' +
+      '<button type="button" class="scf-icon-btn" data-act="open-settings" aria-label="الإعدادات والنسخ الاحتياطي">' + ICONS.gear + '</button>' +
+      '</header>';
+  }
+
+  function alertHtml() {
+    var d = dueInfo();
+    if (!d.overdue.length && !d.soon.length) return '';
+    if (d.overdue.length) {
+      var o = d.overdue[0];
+      return '<button type="button" class="scf-alert is-late" data-act="go-calendar">' +
+        '<span class="scf-alert-icon">' + ICONS.clock + '</span>' +
+        '<span class="scf-alert-text"><strong>' + (d.overdue.length === 1 ? 'فيه منشور فات موعده' : 'فيه ' + d.overdue.length + ' منشورات فات موعدها') + '</strong>' +
+        '<span>' + esc(o.title) + ' · ' + fmtDate(o.date) + ' (' + relDay(o.date) + ')</span></span>' +
+        '<span class="scf-alert-go">التقويم ' + ICONS.left + '</span></button>';
+    }
+    var n = d.soon[0];
+    return '<button type="button" class="scf-alert" data-act="go-calendar">' +
+      '<span class="scf-alert-icon">' + ICONS.clock + '</span>' +
+      '<span class="scf-alert-text"><strong>' + (d.soon.length === 1 ? 'موعد قريب' : d.soon.length + ' مواعيد قريبة') + '</strong>' +
+      '<span>أقربها: ' + esc(n.title) + ' · ' + relDay(n.date) + (n.time ? ' ' + fmtTime(n.time) : '') + '</span></span>' +
+      '<span class="scf-alert-go">التقويم ' + ICONS.left + '</span></button>';
+  }
+
+  function tabsHtml() {
+    var tabs = [['studio', 'الاستوديو', ICONS.pen], ['calendar', 'التقويم', ICONS.cal], ['production', 'الإنتاج', ICONS.layers], ['analytics', 'التحليل', ICONS.chart]];
+    return '<nav class="scf-tabs" aria-label="شاشات التطبيق">' + tabs.map(function (t) {
+      return '<button type="button" class="scf-tab' + (ui.tab === t[0] ? ' is-on' : '') + '" data-act="tab" data-tab="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[2] + '<span>' + t[1] + '</span></button>';
+    }).join('') + '</nav>';
+  }
+
+  function confirmHtml(kind, id, message) {
+    return '<div class="scf-confirm" role="alertdialog"><p>' + esc(message) + '</p><div class="scf-row">' +
+      '<button type="button" class="scf-btn is-danger is-sm" data-act="confirm-' + kind + '" data-id="' + esc(id) + '">أيوه، احذف</button>' +
+      '<button type="button" class="scf-btn is-ghost is-sm" data-act="cancel-confirm">إلغاء</button></div></div>';
+  }
+
+  /* ---------- استوديو الكتابة ---------- */
+  function ideaCard(idea) {
+    var converted = !!idea.convertedTo && state.posts.some(function (p) { return p.id === idea.convertedTo; });
+    return '<article class="scf-card scf-idea">' +
+      '<div class="scf-card-head"><h3>' + esc(idea.title || 'فكرة بدون عنوان') + '</h3>' +
+      (idea.platform ? '<span class="scf-chip is-plat">' + esc(platformLabel(idea.platform)) + '</span>' : '') + '</div>' +
+      (idea.note ? '<p class="scf-idea-note">' + esc(idea.note) + '</p>' : '') +
+      (idea.tags.length ? '<div class="scf-tags">' + idea.tags.map(function (t) { return '<span class="scf-tag">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      (converted ? '<p class="scf-badge-line">' + ICONS.check + ' اتحوّلت لمنشور</p>' : '') +
+      (ui.confirm && ui.confirm.kind === 'idea' && ui.confirm.id === idea.id ? confirmHtml('idea', idea.id, 'تحذف الفكرة «' + idea.title + '»؟') :
+        '<div class="scf-actions">' +
+        (converted
+          ? '<button type="button" class="scf-btn is-ghost is-sm" data-act="open-post" data-id="' + esc(idea.convertedTo) + '">افتح المنشور</button>'
+          : '<button type="button" class="scf-btn is-primary is-sm" data-act="convert" data-id="' + esc(idea.id) + '">حوّلها لمنشور</button>') +
+        '<button type="button" class="scf-btn is-ghost is-sm" data-act="edit-idea" data-id="' + esc(idea.id) + '">' + ICONS.edit + ' تعديل</button>' +
+        '<button type="button" class="scf-icon-btn is-danger" data-act="del-idea" data-id="' + esc(idea.id) + '" aria-label="حذف الفكرة">' + ICONS.trash + '</button>' +
+        '</div>') +
+      '</article>';
+  }
+
+  function ideaListHtml() {
+    var q = normalize(ui.q).trim();
+    var list = state.ideas.filter(function (i) {
+      if (!q) return true;
+      return normalize(i.title).indexOf(q) >= 0 || normalize(i.note).indexOf(q) >= 0 || normalize(i.tags.join(' ')).indexOf(q) >= 0;
+    });
+    if (!state.ideas.length) {
+      return '<div class="scf-empty">' + ICONS.bulb + '<p>بنك الأفكار فاضي.</p><p class="scf-muted">اضغط «فكرة جديدة» واكتب أول فكرة عندك.</p></div>';
+    }
+    if (!list.length) {
+      return '<div class="scf-empty"><p>مفيش نتائج لـ«' + esc(ui.q) + '».</p><button type="button" class="scf-btn is-ghost is-sm" data-act="clear-q">امسح البحث</button></div>';
+    }
+    return '<div class="scf-list">' + list.map(ideaCard).join('') + '</div>';
+  }
+
+  function studioHtml() {
+    var openWork = state.posts.filter(function (p) { return ['writing', 'review', 'ready'].indexOf(p.status) >= 0; }).length;
+    var scheduled = state.posts.filter(function (p) { return p.status === 'scheduled'; }).length;
+    var next = dueInfo().soon.slice(0, 3);
+    return '<section class="scf-stats">' +
+      '<div class="scf-stat"><span class="scf-stat-num">' + state.ideas.length + '</span><span class="scf-stat-lbl">فكرة في البنك</span></div>' +
+      '<div class="scf-stat"><span class="scf-stat-num">' + openWork + '</span><span class="scf-stat-lbl">قيد العمل</span></div>' +
+      '<div class="scf-stat"><span class="scf-stat-num">' + scheduled + '</span><span class="scf-stat-lbl">مجدول للنشر</span></div>' +
+      '</section>' +
+      (next.length ? '<section class="scf-block"><h2 class="scf-h2">أقرب مواعيد</h2><div class="scf-mini-list">' +
+        next.map(function (p) {
+          return '<button type="button" class="scf-mini" data-act="open-post" data-id="' + esc(p.id) + '"><span class="scf-mini-date">' + relDay(p.date) + (p.time ? ' · ' + fmtTime(p.time) : '') + '</span><span class="scf-mini-title">' + esc(p.title || 'منشور بدون عنوان') + '</span><span class="scf-chip">' + esc(platformLabel(p.platform)) + '</span></button>';
+        }).join('') + '</div></section>' : '') +
+      '<section class="scf-block"><div class="scf-block-head"><h2 class="scf-h2">بنك الأفكار</h2>' +
+      '<button type="button" class="scf-btn is-primary is-sm" data-act="new-idea">' + ICONS.plus + ' فكرة جديدة</button></div>' +
+      '<div class="scf-search"><span class="scf-search-icon">' + ICONS.search + '</span>' +
+      '<input id="scf-q" type="search" value="' + esc(ui.q) + '" placeholder="ابحث في الأفكار بالعنوان أو الكلمات" aria-label="ابحث في بنك الأفكار" autocomplete="off" /></div>' +
+      '<div id="scf-ideas">' + ideaListHtml() + '</div></section>';
+  }
+
+  /* ---------- تقويم النشر ---------- */
+  function postsOnDay(iso) {
+    return state.posts.filter(function (p) { return p.date === iso; }).sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+  }
+  function dotClass(p) {
+    if (p.status === 'published') return 'is-done';
+    if (p.status === 'scheduled') return 'is-sch';
+    return 'is-work';
+  }
+  function calendarHtml() {
+    if (!ui.calMonth) ui.calMonth = todayISO().slice(0, 7);
+    if (!ui.calDay) ui.calDay = todayISO();
+    var parts = ui.calMonth.split('-'), y = Number(parts[0]), m = Number(parts[1]);
+    var first = new Date(y, m - 1, 1);
+    var startCol = (first.getDay() + 1) % 7;
+    var total = new Date(y, m, 0).getDate();
+    var cells = [];
+    for (var i = 0; i < startCol; i++) cells.push('<span class="scf-day is-blank"></span>');
+    for (var d = 1; d <= total; d++) {
+      var iso = y + '-' + pad(m) + '-' + pad(d);
+      var dayPosts = postsOnDay(iso);
+      var isToday = iso === todayISO();
+      var isSel = iso === ui.calDay;
+      cells.push('<button type="button" class="scf-day' + (isToday ? ' is-today' : '') + (isSel ? ' is-sel' : '') + '" data-act="pick-day" data-date="' + iso + '" aria-label="' + fmtDate(iso) + (dayPosts.length ? '، ' + dayPosts.length + ' منشور' : '') + '"' + (isSel ? ' aria-pressed="true"' : '') + '>' +
+        '<span class="scf-day-num">' + d + '</span>' +
+        '<span class="scf-dots">' + dayPosts.slice(0, 3).map(function (p) { return '<i class="scf-dot ' + dotClass(p) + '"></i>'; }).join('') + '</span>' +
+        (dayPosts.length > 3 ? '<span class="scf-day-more">+' + (dayPosts.length - 3) + '</span>' : '') +
+        '</button>');
+    }
+    var monthPosts = state.posts.filter(function (p) { return validISO(p.date) && p.date.slice(0, 7) === ui.calMonth; });
+    var agenda = postsOnDay(ui.calDay);
+
+    var upcoming = postsSorted().filter(function (p) { return validISO(p.date) && p.date >= todayISO() && p.status !== 'published'; });
+
+    return '<section class="scf-block">' +
+      '<div class="scf-cal-head"><button type="button" class="scf-icon-btn" data-act="month-prev" aria-label="الشهر السابق">' + ICONS.right + '</button>' +
+      '<div class="scf-cal-title"><strong>' + MONTHS[m - 1] + ' ' + y + '</strong><span>' + monthPosts.length + ' منشور في الشهر</span></div>' +
+      '<button type="button" class="scf-icon-btn" data-act="month-next" aria-label="الشهر التالي">' + ICONS.left + '</button></div>' +
+      '<div class="scf-week">' + WEEK_ORDER.map(function (idx) { return '<span>' + WEEK_SHORT[idx] + '</span>'; }).join('') + '</div>' +
+      '<div class="scf-grid">' + cells.join('') + '</div>' +
+      '<div class="scf-legend"><span><i class="scf-dot is-sch"></i> مجدول</span><span><i class="scf-dot is-work"></i> قيد العمل</span><span><i class="scf-dot is-done"></i> منشور</span></div>' +
+      '</section>' +
+      '<section class="scf-block"><div class="scf-block-head"><h2 class="scf-h2">' + fmtDate(ui.calDay) + ' · ' + relDay(ui.calDay) + '</h2>' +
+      '<button type="button" class="scf-btn is-ghost is-sm" data-act="new-post" data-date="' + ui.calDay + '">' + ICONS.plus + ' أضف موعد</button></div>' +
+      (agenda.length ? '<div class="scf-list">' + agenda.map(function (p) {
+        return '<article class="scf-card scf-post-row"><div class="scf-post-time">' + (p.time ? fmtTime(p.time) : 'بدون وقت') + '</div>' +
+          '<div class="scf-post-main"><h3>' + esc(p.title || 'منشور بدون عنوان') + '</h3>' +
+          '<div class="scf-meta"><span class="scf-chip is-plat">' + esc(platformLabel(p.platform)) + '</span><span class="scf-chip is-' + p.status + '">' + statusLabel(p.status) + '</span></div></div>' +
+          '<button type="button" class="scf-icon-btn" data-act="open-post" data-id="' + esc(p.id) + '" aria-label="تعديل المنشور">' + ICONS.edit + '</button></article>';
+      }).join('') + '</div>' : '<div class="scf-empty"><p>مفيش مواعيد في اليوم ده.</p></div>') +
+      '</section>' +
+      '<section class="scf-block"><h2 class="scf-h2">المواعيد الجاية</h2>' +
+      (upcoming.length ? '<div class="scf-list">' + upcoming.slice(0, 8).map(function (p) {
+        return '<button type="button" class="scf-mini" data-act="open-post" data-id="' + esc(p.id) + '"><span class="scf-mini-date">' + fmtDate(p.date) + ' · ' + relDay(p.date) + '</span><span class="scf-mini-title">' + esc(p.title || 'منشور بدون عنوان') + '</span><span class="scf-chip is-' + p.status + '">' + statusLabel(p.status) + '</span></button>';
+      }).join('') + '</div>' : '<div class="scf-empty"><p>مفيش مواعيد جاية.</p></div>') +
+      '</section>';
+  }
+
+  /* ---------- إدارة الإنتاج ---------- */
+  function productionHtml() {
+    var plats = [];
+    state.posts.forEach(function (p) { if (p.platform && plats.indexOf(p.platform) < 0) plats.push(p.platform); });
+    var list = postsSorted().filter(function (p) {
+      if (ui.plat !== 'all' && p.platform !== ui.plat) return false;
+      if (ui.status !== 'all' && p.status !== ui.status) return false;
+      return true;
+    });
+    var statusChips = '<div class="scf-chips">' +
+      '<button type="button" class="scf-chip-btn' + (ui.status === 'all' ? ' is-on' : '') + '" data-act="filter-status" data-value="all">كل الحالات (' + state.posts.length + ')</button>' +
+      STATUSES.map(function (s) {
+        var n = state.posts.filter(function (p) { return p.status === s.key; }).length;
+        return '<button type="button" class="scf-chip-btn' + (ui.status === s.key ? ' is-on' : '') + '" data-act="filter-status" data-value="' + s.key + '">' + s.label + ' (' + n + ')</button>';
+      }).join('') + '</div>';
+    var platChips = '<div class="scf-chips">' +
+      '<button type="button" class="scf-chip-btn' + (ui.plat === 'all' ? ' is-on' : '') + '" data-act="filter-plat" data-value="all">كل المنصات</button>' +
+      plats.map(function (k) { return '<button type="button" class="scf-chip-btn' + (ui.plat === k ? ' is-on' : '') + '" data-act="filter-plat" data-value="' + k + '">' + platformLabel(k) + '</button>'; }).join('') +
+      '</div>';
+    var cards = list.map(function (p) {
+      return '<article class="scf-card scf-post">' +
+        '<div class="scf-card-head"><h3>' + esc(p.title || 'منشور بدون عنوان') + '</h3>' +
+        '<span class="scf-chip is-' + p.status + '">' + statusLabel(p.status) + '</span></div>' +
+        (p.body ? '<p class="scf-post-body">' + esc(p.body.slice(0, 160)) + (p.body.length > 160 ? '…' : '') + '</p>' : '') +
+        '<div class="scf-meta"><span class="scf-chip is-plat">' + esc(platformLabel(p.platform)) + '</span>' +
+        (p.date ? '<span class="scf-chip">' + fmtDate(p.date) + (p.time ? ' · ' + fmtTime(p.time) : '') + '</span>' : '<span class="scf-chip">بدون موعد</span>') +
+        (p.status === 'published' ? '<span class="scf-chip">تفاعل ' + fmtNum(engagement(p.metrics)) + '</span>' : '') + '</div>' +
+        (ui.confirm && ui.confirm.kind === 'post' && ui.confirm.id === p.id ? confirmHtml('post', p.id, 'تحذف المنشور «' + p.title + '»؟') :
+          '<div class="scf-actions">' +
+          '<select class="scf-select is-sm" data-act="set-status" data-id="' + esc(p.id) + '" aria-label="غيّر حالة المنشور">' +
+          STATUSES.map(function (s) { return '<option value="' + s.key + '"' + (p.status === s.key ? ' selected' : '') + '>' + s.label + '</option>'; }).join('') + '</select>' +
+          '<button type="button" class="scf-btn is-ghost is-sm" data-act="open-post" data-id="' + esc(p.id) + '">' + ICONS.edit + ' تعديل</button>' +
+          '<button type="button" class="scf-icon-btn is-danger" data-act="del-post" data-id="' + esc(p.id) + '" aria-label="حذف المنشور">' + ICONS.trash + '</button>' +
+          '</div>') +
+        '</article>';
+    }).join('');
+    return '<section class="scf-block"><div class="scf-block-head"><h2 class="scf-h2">إدارة الإنتاج</h2>' +
+      '<button type="button" class="scf-btn is-primary is-sm" data-act="new-post">' + ICONS.plus + ' منشور جديد</button></div>' +
+      statusChips + platChips +
+      (list.length ? '<div class="scf-list">' + cards + '</div>' : '<div class="scf-empty"><p>مفيش منشورات بالفلاتر دي.</p><button type="button" class="scf-btn is-ghost is-sm" data-act="reset-filters">شيل الفلاتر</button></div>') +
+      '</section>';
+  }
+
+  /* ---------- تحليل الأداء ---------- */
+  function analyticsSummaryHtml() {
+    var pub = state.posts.filter(function (p) { return p.status === 'published'; });
+    var views = 0, inter = 0;
+    pub.forEach(function (p) { views += p.metrics.views || 0; inter += engagement(p.metrics); });
+    var avgRate = views > 0 ? (inter / views) * 100 : 0;
+    var byPlat = {};
+    pub.forEach(function (p) {
+      var k = p.platform || 'none';
+      if (!byPlat[k]) byPlat[k] = { views: 0, inter: 0, count: 0 };
+      byPlat[k].views += p.metrics.views || 0;
+      byPlat[k].inter += engagement(p.metrics);
+      byPlat[k].count += 1;
+    });
+    var platKeys = Object.keys(byPlat).sort(function (a, b) { return byPlat[b].inter - byPlat[a].inter; });
+    var maxInter = platKeys.reduce(function (m, k) { return Math.max(m, byPlat[k].inter); }, 0) || 1;
+    var best = null;
+    pub.forEach(function (p) { if (!best || engagement(p.metrics) > engagement(best.metrics)) best = p; });
+    return '<div id="scf-summary">' +
+      '<section class="scf-block"><div class="scf-kpis">' +
+      '<div class="scf-kpi"><span class="scf-kpi-num">' + pub.length + '</span><span class="scf-kpi-lbl">منشور منشور</span></div>' +
+      '<div class="scf-kpi"><span class="scf-kpi-num">' + fmtNum(views) + '</span><span class="scf-kpi-lbl">إجمالي المشاهدات</span></div>' +
+      '<div class="scf-kpi"><span class="scf-kpi-num">' + fmtNum(inter) + '</span><span class="scf-kpi-lbl">إجمالي التفاعل</span></div>' +
+      '<div class="scf-kpi"><span class="scf-kpi-num"><bdi>' + (views > 0 ? avgRate.toFixed(1) + '%' : '—') + '</bdi></span><span class="scf-kpi-lbl">متوسط معدل التفاعل</span></div>' +
+      '</div><p class="scf-note">التفاعل هو مجموع اللايكات والكومنتات والمشاركات، ومعدل التفاعل هو التفاعل مقسوم على المشاهدات.</p></section>' +
+      '<section class="scf-block"><h2 class="scf-h2">التفاعل حسب المنصة</h2>' +
+      '<div class="scf-bars">' + platKeys.map(function (k) {
+        var v = byPlat[k];
+        return '<div class="scf-bar-row"><span class="scf-bar-lbl">' + esc(k === 'none' ? 'بدون منصة' : platformLabel(k)) + '</span>' +
+          '<span class="scf-bar-track"><i class="scf-bar-fill" style="width:' + Math.max(2, Math.round((v.inter / maxInter) * 100)) + '%"></i></span>' +
+          '<span class="scf-bar-val">' + fmtNum(v.inter) + '</span></div>';
+      }).join('') + '</div>' +
+      (best && engagement(best.metrics) > 0 ? '<p class="scf-note">أعلى تفاعل: «' + esc(best.title || 'منشور') + '» بـ ' + fmtNum(engagement(best.metrics)) + ' تفاعل.</p>' : '') +
+      '</section></div>';
+  }
+
+  function analyticsHtml() {
+    var pub = state.posts.filter(function (p) { return p.status === 'published'; });
+    if (!pub.length) {
+      return '<section class="scf-block"><h2 class="scf-h2">تحليل الأداء</h2>' +
+        '<div class="scf-empty">' + ICONS.chart + '<p>لسه مفيش منشورات منشورة.</p>' +
+        '<p class="scf-muted">غيّر حالة أي منشور لـ«منشور» وسجّل أرقامه هنا، وهتشوف التحليل.</p>' +
+        '<button type="button" class="scf-btn is-ghost is-sm" data-act="go-production">روح لإدارة الإنتاج</button></div></section>';
+    }
+    var rows = pub.slice().sort(function (a, b) { return engagement(b.metrics) - engagement(a.metrics); });
+    return analyticsSummaryHtml() +
+      '<section class="scf-block"><h2 class="scf-h2">أرقام المنشورات</h2>' +
+      '<p class="scf-note">اكتب الأرقام اللي بتشوفها في كل منصة، وبتتحفظ على جهازك فورًا.</p>' +
+      '<div class="scf-list">' + rows.map(function (p) {
+        return '<article class="scf-card scf-metrics" data-metrics-id="' + esc(p.id) + '">' +
+          '<div class="scf-card-head"><h3>' + esc(p.title || 'منشور بدون عنوان') + '</h3><span class="scf-chip is-plat">' + esc(platformLabel(p.platform)) + '</span></div>' +
+          '<div class="scf-metrics-grid">' +
+          [['views', 'مشاهدات'], ['likes', 'لايكات'], ['comments', 'كومنتات'], ['shares', 'مشاركات']].map(function (f) {
+            return '<label class="scf-field-sm"><span>' + f[1] + '</span><input type="number" min="0" inputmode="numeric" value="' + (p.metrics[f[0]] || 0) + '" data-act="metric" data-id="' + esc(p.id) + '" data-field="' + f[0] + '" /></label>';
+          }).join('') + '</div>' +
+          '<p class="scf-metrics-foot">التفاعل: <strong><bdi>' + fmtNum(engagement(p.metrics)) + '</bdi></strong> · معدل التفاعل: <strong><bdi>' + (p.metrics.views > 0 ? rate(p.metrics).toFixed(1) + '%' : '—') + '</bdi></strong></p>' +
+          '</article>';
+      }).join('') + '</div></section>';
+  }
+
+  /* ---------- النماذج (أوراق) ---------- */
+  function field(label, inner, hint) {
+    return '<label class="scf-field"><span class="scf-lbl">' + label + '</span>' + inner + (hint ? '<span class="scf-hint">' + hint + '</span>' : '') + '</label>';
+  }
+  function platformOptions(sel) {
+    return '<option value="">بدون منصة</option>' + PLATFORMS.map(function (p) {
+      return '<option value="' + p.key + '"' + (sel === p.key ? ' selected' : '') + '>' + p.label + '</option>';
+    }).join('');
+  }
+  function statusOptions(sel) {
+    return STATUSES.map(function (s) { return '<option value="' + s.key + '"' + (sel === s.key ? ' selected' : '') + '>' + s.label + '</option>'; }).join('');
+  }
+  function sheetHead(title, sub) {
+    return '<div class="scf-sheet-head"><div><h2>' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' +
+      '<button type="button" class="scf-icon-btn" data-act="close-sheet" aria-label="إغلاق">' + ICONS.close + '</button></div>';
+  }
+
+  function ideaSheetHtml() {
+    var d = ui.draft;
+    return '<section class="scf-sheet">' + sheetHead(d.id ? 'تعديل الفكرة' : 'فكرة جديدة', 'الفكرة بتتحفظ في بنك الأفكار على جهازك') +
+      '<div class="scf-form">' +
+      field('عنوان الفكرة', '<input class="scf-input" id="f-idea-title" data-field="title" value="' + esc(d.title) + '" placeholder="مثال: سلسلة شرح قاعدة المضارع التام" />') +
+      field('تفاصيل الفكرة', '<textarea class="scf-input" id="f-idea-note" data-field="note" rows="4" placeholder="اكتب النقطة الأساسية، والزاوية اللي هتعرض بيها">' + esc(d.note) + '</textarea>') +
+      field('وسوم (افصل بينهم بفاصلة)', '<input class="scf-input" data-field="tags" value="' + esc(d.tags) + '" placeholder="شرح, قواعد" />') +
+      field('المنصة المتوقعة', '<select class="scf-input" data-field="platform">' + platformOptions(d.platform) + '</select>') +
+      '<p class="scf-error" id="scf-idea-err" role="alert"></p>' +
+      '<div class="scf-row"><button type="button" class="scf-btn is-primary" data-act="save-idea">حفظ الفكرة</button>' +
+      '<button type="button" class="scf-btn is-ghost" data-act="close-sheet">إلغاء</button></div>' +
+      '</div></section>';
+  }
+
+  function dateHtml(d) {
+    var iso = validISO(d.date) ? d.date : '';
+    var dy = iso ? Number(iso.slice(0, 4)) : 0;
+    var dm = iso ? Number(iso.slice(5, 7)) : 0;
+    var dd = iso ? Number(iso.slice(8, 10)) : 0;
+    var cy = new Date().getFullYear();
+    var out = '<div class="scf-grid3">';
+    out += '<select class="scf-input" data-field="d-day" aria-label="اليوم"><option value="">اليوم</option>';
+    for (var i = 1; i <= 31; i++) out += '<option value="' + i + '"' + (dd === i ? ' selected' : '') + '>' + i + '</option>';
+    out += '</select>';
+    out += '<select class="scf-input" data-field="d-month" aria-label="الشهر"><option value="">الشهر</option>';
+    for (var m = 1; m <= 12; m++) out += '<option value="' + m + '"' + (dm === m ? ' selected' : '') + '>' + MONTHS[m - 1] + '</option>';
+    out += '</select>';
+    out += '<select class="scf-input" data-field="d-year" aria-label="السنة"><option value="">السنة</option>';
+    for (var y = cy - 1; y <= cy + 2; y++) out += '<option value="' + y + '"' + (dy === y ? ' selected' : '') + '>' + y + '</option>';
+    out += '</select></div>';
+    return out;
+  }
+  function timeHtml(d) {
+    var t = /^\d{2}:\d{2}$/.test(String(d.time || '')) ? d.time : '';
+    var th = t ? Number(t.slice(0, 2)) : 0;
+    var tm = t ? t.slice(3) : '';
+    var ampm = th >= 12 ? 'م' : 'ص';
+    var h12 = th % 12; if (h12 === 0) h12 = 12;
+    var out = '<div class="scf-grid3">';
+    out += '<select class="scf-input" data-field="t-hour" aria-label="الساعة"><option value="">بدون وقت</option>';
+    for (var h = 1; h <= 12; h++) out += '<option value="' + h + '"' + (t && h12 === h ? ' selected' : '') + '>' + h + '</option>';
+    out += '</select>';
+    out += '<select class="scf-input" data-field="t-minute" aria-label="الدقيقة">';
+    ['00', '15', '30', '45'].forEach(function (mm) { out += '<option value="' + mm + '"' + (tm === mm ? ' selected' : '') + '>' + mm + '</option>'; });
+    out += '</select>';
+    out += '<select class="scf-input" data-field="t-ampm" aria-label="صباحًا أو مساءً">';
+    ['ص', 'م'].forEach(function (v) { out += '<option value="' + v + '"' + (ampm === v ? ' selected' : '') + '>' + v + '</option>'; });
+    out += '</select></div>';
+    return out;
+  }
+  function editorSheetHtml() {
+    var d = ui.draft;
+    var lim = platformLimit(d.platform);
+    return '<section class="scf-sheet is-editor">' + sheetHead(d.id ? 'تعديل المنشور' : 'منشور جديد', 'كل التعديلات بتتحفظ على جهازك') +
+      '<div class="scf-form">' +
+      field('عنوان المنشور', '<input class="scf-input" id="f-title" data-field="title" value="' + esc(d.title) + '" placeholder="عنوان داخلي يساعدك تلاقي المنشور" />') +
+      field('نص المنشور', '<textarea class="scf-input is-body" id="f-body" data-field="body" rows="8" placeholder="اكتب المنشور هنا...">' + esc(d.body) + '</textarea>') +
+      '<div class="scf-tools" id="scf-tools">' + toolsHtml(d) + '</div>' +
+      '<div class="scf-grid2">' +
+      field('المنصة', '<select class="scf-input" data-field="platform">' + platformOptions(d.platform) + '</select>') +
+      field('الحالة', '<select class="scf-input" data-field="status">' + statusOptions(d.status) + '</select>') +
+      '</div>' +
+      field('تاريخ النشر', dateHtml(d)) +
+      field('الوقت', timeHtml(d)) +
+      field('وسوم (افصل بينهم بفاصلة)', '<input class="scf-input" data-field="tags" value="' + esc(d.tags) + '" placeholder="مراجعة, إعلان" />') +
+      '<p class="scf-error" id="scf-post-err" role="alert"></p>' +
+      '<div class="scf-row"><button type="button" class="scf-btn is-primary" data-act="save-post">حفظ</button>' +
+      '<button type="button" class="scf-btn is-ghost" data-act="close-sheet">إلغاء</button>' +
+      (d.id ? '<button type="button" class="scf-btn is-ghost is-danger" data-act="del-post" data-id="' + esc(d.id) + '">' + ICONS.trash + ' حذف</button>' : '') +
+      '</div>' +
+      '<p class="scf-note">حدود المنصات تقريبية وبتتغير من وقت للتاني، والأرقام هنا للاسترشاد بس.</p>' +
+      '</div></section>';
+  }
+
+  function toolsHtml(d) {
+    var w = words(d.body), chars = String(d.body || '').length;
+    var lim = platformLimit(d.platform);
+    var mins = Math.max(1, Math.round(w.length / 180));
+    var over = lim > 0 && chars > lim;
+    var pct = lim > 0 ? Math.min(100, Math.round((chars / lim) * 100)) : 0;
+    var freq = {};
+    w.forEach(function (word) {
+      var k = word.replace(/[^\u0621-\u064A0-9a-zA-Z#]/g, '');
+      if (k.length < 4 || STOPWORDS.indexOf(k) >= 0) return;
+      freq[k] = (freq[k] || 0) + 1;
+    });
+    var top = Object.keys(freq).sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 6);
+    var suggested = top.filter(function (k) { return freq[k] > 0; }).slice(0, 4);
+    return '<div class="scf-tools-head">' + ICONS.pen + ' أدوات الكتابة <span>تعمل على جهازك، بدون أي خدمة خارجية</span></div>' +
+      '<div class="scf-tool-stats">' +
+      '<div><strong>' + w.length + '</strong><span>كلمة</span></div>' +
+      '<div><strong>' + chars + '</strong><span>حرف</span></div>' +
+      '<div><strong>' + sentences(d.body) + '</strong><span>جملة</span></div>' +
+      '<div><strong>' + mins + '</strong><span>دقيقة قراءة</span></div>' +
+      '</div>' +
+      (lim > 0 ? '<div class="scf-limit' + (over ? ' is-over' : '') + '"><div class="scf-limit-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<span>' + chars + ' من ' + lim + ' حرف · ' + platformLabel(d.platform) + (over ? ' — أطول من الحد المسموح' : '') + '</span></div>' : '') +
+      (suggested.length ? '<div class="scf-suggest"><span>وسوم مقترحة من النص:</span>' + suggested.map(function (k) {
+        return '<button type="button" class="scf-tag is-btn" data-act="add-tag" data-tag="' + esc(k) + '">#' + esc(k) + '</button>';
+      }).join('') + '</div>' : '');
+  }
+
+  function settingsHtml() {
+    var json = JSON.stringify(state, null, 2);
+    var size = Math.round(json.length / 1024 * 10) / 10;
+    return '<section class="scf-sheet">' + sheetHead('الإعدادات والنسخ الاحتياطي', 'التطبيق بيحفظ البيانات على جهازك، والنسخة الاحتياطية مسؤوليتك') +
+      '<div class="scf-form">' +
+      '<div class="scf-blocklet"><h3>تنبيه المواعيد</h3>' +
+      field('نبّهني قبل الموعد بـ (أيام)', '<input class="scf-input" type="number" min="1" max="14" data-act="lead-days" value="' + state.settings.leadDays + '" />') +
+      '</div>' +
+      '<div class="scf-blocklet"><h3>نسخة احتياطية</h3>' +
+      '<p class="scf-note">الملف بيحتوي كل الأفكار والمنشورات والأرقام. حمّله كل فترة، وتقدر ترجّعه في أي وقت.</p>' +
+      '<div class="scf-row"><button type="button" class="scf-btn is-primary" data-act="export">' + ICONS.download + ' نزّل نسخة JSON</button>' +
+      '<button type="button" class="scf-btn is-ghost" data-act="export-text">اعرض النسخة كنص</button></div>' +
+      (ui.exportText ? '<textarea class="scf-input is-code" id="scf-export-text" rows="6" readonly>' + esc(ui.exportText) + '</textarea><p class="scf-note">لو التنزيل مش شغال عندك، انسخ النص ده واحفظه في ملف.</p>' : '') +
+      '</div>' +
+      '<div class="scf-blocklet"><h3>استرجاع نسخة</h3>' +
+      '<p class="scf-note">الاسترجاع بيستبدل البيانات الحالية باللي في الملف.</p>' +
+      '<label class="scf-file"><input type="file" accept="application/json,.json,text/plain" data-act="import-file" /><span>' + ICONS.upload + ' اختار ملف النسخة</span></label>' +
+      '<textarea class="scf-input is-code" id="scf-import-text" rows="3" placeholder="أو الصق نص النسخة هنا" data-field="importText">' + esc(ui.importText || '') + '</textarea>' +
+      '<button type="button" class="scf-btn is-ghost is-sm" data-act="import-text">استورد من النص</button>' +
+      (ui.pendingImport ? '<div class="scf-confirm"><p>الملف فيه ' + ui.pendingImport.ideas.length + ' فكرة و' + ui.pendingImport.posts.length + ' منشور. تستبدل بياناتك الحالية؟</p>' +
+        '<div class="scf-row"><button type="button" class="scf-btn is-danger is-sm" data-act="confirm-import">أيوه، استبدل</button>' +
+        '<button type="button" class="scf-btn is-ghost is-sm" data-act="cancel-import">إلغاء</button></div></div>' : '') +
+      (ui.importError ? '<p class="scf-error" role="alert">' + esc(ui.importError) + '</p>' : '') +
+      '</div>' +
+      '<div class="scf-blocklet"><h3>بيانات التطبيق</h3>' +
+      '<p class="scf-note">' + state.ideas.length + ' فكرة · ' + state.posts.length + ' منشور · حجم البيانات ' + size + ' كيلوبايت</p>' +
+      '<p class="scf-note">حالة التخزين: ' + esc(storage.note || 'التخزين المحلي في المتصفح') + '</p>' +
+      '<p class="scf-save-note is-' + savedLabel.tone + '" data-save-note>' + esc(savedLabel.text) + '</p>' +
+      '</div>' +
+      '<div class="scf-blocklet"><h3>مسح البيانات</h3>' +
+      (ui.confirm && ui.confirm.kind === 'wipe'
+        ? '<div class="scf-confirm"><p>ده هيمسح كل الأفكار والمنشورات من على الجهاز. متأكد؟</p><div class="scf-row">' +
+          '<button type="button" class="scf-btn is-danger is-sm" data-act="confirm-wipe">أيوه، امسح كل حاجة</button>' +
+          '<button type="button" class="scf-btn is-ghost is-sm" data-act="cancel-confirm">إلغاء</button></div></div>'
+        : '<button type="button" class="scf-btn is-ghost is-danger is-sm" data-act="wipe">امسح كل البيانات</button>') +
+      '</div>' +
+      '<p class="scf-note">مصنع المحتوى الذكي · نسخة 1.0 · تطبيق محلي بدون سيرفر وبدون أي خدمة مدفوعة.</p>' +
+      '</div></section>';
+  }
+
+  function sheetHtml() {
+    if (!ui.sheet) return '';
+    if (ui.sheet === 'idea') return ideaSheetHtml();
+    if (ui.sheet === 'post') return editorSheetHtml();
+    if (ui.sheet === 'settings') return settingsHtml();
+    return '';
+  }
+
+  function viewHtml() {
+    if (ui.tab === 'calendar') return calendarHtml();
+    if (ui.tab === 'production') return productionHtml();
+    if (ui.tab === 'analytics') return analyticsHtml();
+    return studioHtml();
+  }
+
+  function render() {
+    root.innerHTML = '<div class="scf-app">' + headerHtml() + alertHtml() + tabsHtml() +
+      '<main class="scf-main">' + sheetHtml() + viewHtml() + '</main>' +
+      '<footer class="scf-foot"><span>مصنع المحتوى الذكي</span><span class="scf-save-note is-' + savedLabel.tone + '" data-save-note>' + esc(savedLabel.text) + '</span></footer>' +
+      '</div>';
+  }
+
+  /* ---------- أفعال ---------- */
+  function toast(msg) {
+    var t = root.querySelector('.scf-toast');
+    if (t) t.remove();
+    var el = document.createElement('div');
+    el.className = 'scf-toast';
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 2600);
+  }
+  function focusSheet() {
+    requestAnimationFrame(function () {
+      var sheet = root.querySelector('.scf-sheet');
+      if (sheet && sheet.scrollIntoView) { try { sheet.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { sheet.scrollIntoView(); } }
+      var first = root.querySelector('.scf-sheet .scf-input');
+      if (first && first.focus) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+    });
+  }
+  function openPostEditor(id) {
+    var p = null;
+    for (var i = 0; i < state.posts.length; i++) if (state.posts[i].id === id) p = state.posts[i];
+    if (!p) return;
+    ui.draft = { id: p.id, title: p.title, body: p.body, platform: p.platform, status: p.status, date: p.date, time: p.time, tags: p.tags.join(', ') };
+    ui.sheet = 'post'; ui.confirm = null;
+    render(); focusSheet();
+  }
+  function newPost(prefill) {
+    ui.draft = { id: '', title: '', body: '', platform: 'facebook', status: 'idea', date: (prefill && prefill.date) || todayISO(), time: '', tags: '' };
+    if (prefill && prefill.date) ui.draft.status = 'scheduled';
+    ui.sheet = 'post'; ui.confirm = null;
+    render(); focusSheet();
+  }
+  function parseTags(s) {
+    return String(s || '').split(/[,،]/).map(function (t) { return t.trim().replace(/^#/, ''); }).filter(function (t, i, arr) { return t && arr.indexOf(t) === i; }).slice(0, 12);
+  }
+  function saveIdea() {
+    var d = ui.draft, err = root.querySelector('#scf-idea-err');
+    if (!d.title.trim() && !d.note.trim()) { if (err) err.textContent = 'اكتب عنوان أو تفاصيل للفكرة الأول.'; return; }
+    if (d.id) {
+      state.ideas = state.ideas.map(function (i) {
+        if (i.id !== d.id) return i;
+        return { id: i.id, title: d.title.trim(), note: d.note, tags: parseTags(d.tags), platform: d.platform, createdAt: i.createdAt, convertedTo: i.convertedTo };
+      });
+      toast('اتعدّلت الفكرة');
+    } else {
+      state.ideas.unshift({ id: uid('i_'), title: d.title.trim() || 'فكرة بدون عنوان', note: d.note, tags: parseTags(d.tags), platform: d.platform, createdAt: new Date().toISOString(), convertedTo: '' });
+      toast('اتضافت الفكرة لبنك الأفكار');
+    }
+    ui.sheet = null; ui.draft = null; save(); render();
+  }
+  function savePost() {
+    var d = ui.draft, err = root.querySelector('#scf-post-err');
+    if (!d.title.trim() && !d.body.trim()) { if (err) err.textContent = 'اكتب عنوان أو نص للمنشور الأول.'; return; }
+    if (d.status === 'scheduled' && !validISO(d.date)) { if (err) err.textContent = 'المنشور المجدول لازم يكون له تاريخ نشر.'; return; }
+    var now = new Date().toISOString();
+    if (d.id) {
+      state.posts = state.posts.map(function (p) {
+        if (p.id !== d.id) return p;
+        return { id: p.id, title: d.title.trim() || 'منشور بدون عنوان', body: d.body, platform: d.platform, status: d.status, date: d.date, time: d.time, tags: parseTags(d.tags), ideaId: p.ideaId, metrics: p.metrics, createdAt: p.createdAt, updatedAt: now };
+      });
+      toast('اتحفظ التعديل');
+    } else {
+      state.posts.unshift({ id: uid('p_'), title: d.title.trim() || 'منشور بدون عنوان', body: d.body, platform: d.platform, status: d.status, date: d.date, time: d.time, tags: parseTags(d.tags), ideaId: '', metrics: { views: 0, likes: 0, comments: 0, shares: 0 }, createdAt: now, updatedAt: now });
+      toast('اتضاف المنشور');
+    }
+    ui.sheet = null; ui.draft = null; save(); render();
+  }
+  function convertIdea(id) {
+    var idea = null;
+    state.ideas.forEach(function (i) { if (i.id === id) idea = i; });
+    if (!idea) return;
+    var now = new Date().toISOString();
+    var post = {
+      id: uid('p_'), title: idea.title || 'منشور من فكرة', body: idea.note || '', platform: idea.platform || 'facebook',
+      status: 'writing', date: addDays(todayISO(), 1), time: '', tags: idea.tags.slice(), ideaId: idea.id,
+      metrics: { views: 0, likes: 0, comments: 0, shares: 0 }, createdAt: now, updatedAt: now
+    };
+    state.posts.unshift(post);
+    idea.convertedTo = post.id;
+    save();
+    openPostEditor(post.id);
+    toast('اتحوّلت لمنشور — كمّل الكتابة');
+  }
+  function exportJson() {
+    var json = JSON.stringify(state, null, 2);
+    var name = 'content-factory-backup-' + todayISO() + '.json';
+    var ok = false;
+    try {
+      var blob = new Blob([json], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name; a.rel = 'noopener';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      ok = true;
+    } catch (e) { ok = false; }
+    ui.exportText = json;
+    render();
+    toast('جهّزنا النسخة — لو التنزيل ما بدأش، انسخ النص اللي ظهر في الإعدادات');
+  }
+  function importText(text) {
+    ui.importError = '';
+    var parsed = null;
+    try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+    if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.ideas) && !Array.isArray(parsed.posts))) {
+      ui.pendingImport = null;
+      ui.importError = 'الملف مش نسخة صحيحة من التطبيق. لازم يكون ملف JSON فيه أفكار أو منشورات.';
+      render(); return;
+    }
+    ui.pendingImport = cleanState(parsed);
+    render();
+  }
+  function doImport() {
+    if (!ui.pendingImport) return;
+    state = ui.pendingImport;
+    ui.pendingImport = null; ui.importText = ''; ui.exportText = ''; ui.sheet = null;
+    persist(false); render();
+    toast('تم استرجاع النسخة');
+  }
+
+  function onClick(ev) {
+    var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!t || !root.contains(t)) return;
+    var act = t.getAttribute('data-act'), id = t.getAttribute('data-id');
+    if (act === 'tab') { ui.tab = t.getAttribute('data-tab'); ui.confirm = null; render(); return; }
+    if (act === 'go-calendar') { ui.tab = 'calendar'; ui.confirm = null; render(); return; }
+    if (act === 'go-production') { ui.tab = 'production'; render(); return; }
+    if (act === 'open-settings') { ui.sheet = 'settings'; ui.confirm = null; ui.exportText = ''; ui.importError = ''; render(); focusSheet(); return; }
+    if (act === 'close-sheet') { ui.sheet = null; ui.draft = null; ui.pendingImport = null; ui.importError = ''; render(); return; }
+    if (act === 'new-idea') { ui.draft = { id: '', title: '', note: '', tags: '', platform: '' }; ui.sheet = 'idea'; ui.confirm = null; render(); focusSheet(); return; }
+    if (act === 'edit-idea') {
+      var idea = null;
+      state.ideas.forEach(function (i) { if (i.id === id) idea = i; });
+      if (!idea) return;
+      ui.draft = { id: idea.id, title: idea.title, note: idea.note, tags: idea.tags.join(', '), platform: idea.platform };
+      ui.sheet = 'idea'; render(); focusSheet(); return;
+    }
+    if (act === 'save-idea') { saveIdea(); return; }
+    if (act === 'del-idea') { ui.confirm = { kind: 'idea', id: id }; render(); return; }
+    if (act === 'confirm-idea') {
+      state.ideas = state.ideas.filter(function (i) { return i.id !== id; });
+      ui.confirm = null; save(); render(); toast('اتحذفت الفكرة'); return;
+    }
+    if (act === 'convert') { convertIdea(id); return; }
+    if (act === 'open-post') { openPostEditor(id); return; }
+    if (act === 'new-post') { newPost({ date: t.getAttribute('data-date') || '' }); return; }
+    if (act === 'save-post') { savePost(); return; }
+    if (act === 'del-post') { ui.confirm = { kind: 'post', id: id }; render(); return; }
+    if (act === 'confirm-post') {
+      state.posts = state.posts.filter(function (p) { return p.id !== id; });
+      state.ideas.forEach(function (i) { if (i.convertedTo === id) i.convertedTo = ''; });
+      ui.confirm = null; ui.sheet = null; ui.draft = null; save(); render(); toast('اتحذف المنشور'); return;
+    }
+    if (act === 'cancel-confirm') { ui.confirm = null; render(); return; }
+    if (act === 'pick-day') { ui.calDay = t.getAttribute('data-date'); ui.confirm = null; render(); return; }
+    if (act === 'month-prev' || act === 'month-next') {
+      var p = ui.calMonth.split('-'), y = Number(p[0]), m = Number(p[1]) + (act === 'month-next' ? 1 : -1);
+      if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; }
+      ui.calMonth = y + '-' + pad(m); render(); return;
+    }
+    if (act === 'filter-status') { ui.status = t.getAttribute('data-value'); render(); return; }
+    if (act === 'filter-plat') { ui.plat = t.getAttribute('data-value'); render(); return; }
+    if (act === 'reset-filters') { ui.status = 'all'; ui.plat = 'all'; render(); return; }
+    if (act === 'clear-q') { ui.q = ''; render(); return; }
+    if (act === 'add-tag') {
+      var tag = t.getAttribute('data-tag');
+      var cur = parseTags(ui.draft.tags);
+      if (cur.indexOf(tag) < 0) cur.push(tag);
+      ui.draft.tags = cur.join(', ');
+      var input = root.querySelector('.scf-form [data-field="tags"]');
+      if (input) input.value = ui.draft.tags;
+      return;
+    }
+    if (act === 'export') { exportJson(); return; }
+    if (act === 'export-text') { ui.exportText = JSON.stringify(state, null, 2); render(); return; }
+    if (act === 'import-text') {
+      var ta = root.querySelector('#scf-import-text');
+      var text = ta ? ta.value : '';
+      if (!text.trim()) { ui.importError = 'الصق نص النسخة الأول أو اختار ملف.'; render(); return; }
+      importText(text); return;
+    }
+    if (act === 'confirm-import') { doImport(); return; }
+    if (act === 'cancel-import') { ui.pendingImport = null; render(); return; }
+    if (act === 'wipe') { ui.confirm = { kind: 'wipe', id: '' }; render(); return; }
+    if (act === 'confirm-wipe') {
+      state = defaultState(); ui.confirm = null; ui.sheet = null;
+      persist(false); render(); toast('اتمسحت كل البيانات'); return;
+    }
+  }
+
+  function onChange(ev) {
+    var t = ev.target;
+    var f = t.getAttribute ? t.getAttribute('data-field') : '';
+    if (f === 'd-day' || f === 'd-month' || f === 'd-year' || f === 't-hour' || f === 't-minute' || f === 't-ampm') {
+      var g = function (name) { var el = root.querySelector('[data-field="' + name + '"]'); return el ? el.value : ''; };
+      var dd = g('d-day'), dm = g('d-month'), dy = g('d-year');
+      ui.draft.date = (dd && dm && dy) ? dy + '-' + pad(Number(dm)) + '-' + pad(Number(dd)) : '';
+      var hh = g('t-hour'), mm = g('t-minute'), ap = g('t-ampm');
+      if (hh && mm) { var h = Number(hh) % 12; if (ap === 'م') h += 12; ui.draft.time = pad(h) + ':' + mm; }
+      else ui.draft.time = '';
+      return;
+    }
+    if (t.getAttribute && t.getAttribute('data-act') === 'set-status') {
+      var id = t.getAttribute('data-id'), val = t.value;
+      state.posts = state.posts.map(function (p) { return p.id === id ? Object.assign({}, p, { status: val, updatedAt: new Date().toISOString() }) : p; });
+      save(); render(); toast('اتغيرت الحالة لـ«' + statusLabel(val) + '»'); return;
+    }
+    if (t.getAttribute && t.getAttribute('data-act') === 'metric') {
+      var pid = t.getAttribute('data-id'), field = t.getAttribute('data-field');
+      var num = Math.max(0, Math.round(Number(t.value) || 0));
+      state.posts = state.posts.map(function (p) { if (p.id !== pid) return p; var m = Object.assign({}, p.metrics); m[field] = num; return Object.assign({}, p, { metrics: m, updatedAt: new Date().toISOString() }); });
+      save();
+      var sum = root.querySelector('#scf-summary');
+      if (sum) sum.innerHTML = analyticsSummaryHtml().replace(/^<div id="scf-summary">/, '').replace(/<\/div>$/, '');
+      var card = t.closest('.scf-metrics');
+      if (card) {
+        var post = null;
+        state.posts.forEach(function (p) { if (p.id === pid) post = p; });
+        var foot = card.querySelector('.scf-metrics-foot');
+        if (post && foot) foot.innerHTML = 'التفاعل: <strong><bdi>' + fmtNum(engagement(post.metrics)) + '</bdi></strong> · معدل التفاعل: <strong><bdi>' + (post.metrics.views > 0 ? rate(post.metrics).toFixed(1) + '%' : '—') + '</bdi></strong>';
+      }
+      return;
+    }
+    if (t.getAttribute && t.getAttribute('data-act') === 'lead-days') {
+      var lead = Math.min(14, Math.max(1, Math.round(Number(t.value) || 3)));
+      state.settings.leadDays = lead; save();
+      return;
+    }
+    if (t.getAttribute && t.getAttribute('data-act') === 'import-file') {
+      var file = t.files && t.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () { importText(String(reader.result || '')); };
+      reader.onerror = function () { ui.importError = 'مقدرتش أقرا الملف. جرّب تلصق النص بدل كده.'; render(); };
+      reader.readAsText(file);
+      return;
+    }
+  }
+
+  function onInput(ev) {
+    var t = ev.target;
+    if (!t.getAttribute) return;
+    if (t.id === 'scf-q') { ui.q = t.value; var box = root.querySelector('#scf-ideas'); if (box) box.innerHTML = ideaListHtml(); return; }
+    var field = t.getAttribute('data-field');
+    if (!field) return;
+    if (!ui.draft) return;
+    if (field === 'importText') { ui.importText = t.value; return; }
+    ui.draft[field] = t.value;
+    if (field === 'body' || field === 'platform') {
+      var tools = root.querySelector('#scf-tools');
+      if (tools) tools.innerHTML = toolsHtml(ui.draft);
+    }
+  }
+
+  root.addEventListener('click', onClick);
+  root.addEventListener('change', onChange);
+  root.addEventListener('input', onInput);
+  root.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+      if (ui.sheet === 'post') { ev.preventDefault(); savePost(); }
+      else if (ui.sheet === 'idea') { ev.preventDefault(); saveIdea(); }
+    }
+  });
+
+  load();
+  render();
+
+  return {
+    destroy: function () {
+      root.removeEventListener('click', onClick);
+      root.removeEventListener('change', onChange);
+      root.removeEventListener('input', onInput);
+      root.innerHTML = '';
+    },
+    getState: function () { return state; }
+  };
+}
+
+window.SCF = { initApp: initApp };
+})();
+</script>
+<script>
+(function () {
+  var KEY = 'scf.data.v1';
+  var mem = null;
+  var ok = false;
+  try { localStorage.setItem('__scf_probe', '1'); localStorage.removeItem('__scf_probe'); ok = true; } catch (e) { ok = false; }
+  var adapter = {
+    note: ok ? 'التخزين المحلي في المتصفح — البيانات بتفضل على نفس الرابط' : 'التخزين المحلي متعطّل هنا — البيانات في الجلسة بس، نزّل نسخة احتياطية',
+    read: function () {
+      if (!ok) return mem;
+      try { return localStorage.getItem(KEY); } catch (e) { return mem; }
+    },
+    write: function (s) {
+      mem = s;
+      if (!ok) return;
+      try { localStorage.setItem(KEY, s); }
+      catch (e) { adapter.note = 'مساحة التخزين اتملّت — نزّل نسخة احتياطية وامسح القديم'; throw e; }
+    }
+  };
+  window.SCF.initApp(document.getElementById('root'), adapter);
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body>
+</html>

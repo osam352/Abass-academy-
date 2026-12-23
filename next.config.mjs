@@ -14,5 +14,17 @@ export default {
       ],
     },
   },
+  async redirects() {
+    return [
+      // /studio: الصفحة والمانيفست والأيقونات كلها مسارات نسبية، فلازم تنفتح من /studio/index.html
+      { source: '/studio', destination: '/studio/index.html', permanent: false },
+    ];
+  },
+  async headers() {
+    return [
+      { source: '/studio/manifest.webmanifest', headers: [{ key: 'Content-Type', value: 'application/manifest+json; charset=utf-8' }] },
+      { source: '/studio/sw.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }] },
+    ];
+  },
   webpack(config) { config.resolve.alias['@'] = path.join(dir, 'src'); return config; },
 };
