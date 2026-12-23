@@ -120,17 +120,36 @@ export async function POST(request: Request) {
     text.slice(0, 14000),
   ].join('\n');
 
-  try {
-    const { text: raw, model } = await callWorksheetModel({ system: SYSTEM, userText, maxTokens: 6000, temperature: 0.4 });
+  const parseModelJson = (raw: string) => {
     const cleaned = String(raw).trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
-    let parsed: any = null;
     try {
-      parsed = JSON.parse(cleaned);
+      return JSON.parse(cleaned);
     } catch {
       const start = cleaned.indexOf('{');
       const end = cleaned.lastIndexOf('}');
-      if (start > -1 && end > start) parsed = JSON.parse(cleaned.slice(start, end + 1));
+      if (start > -1 && end > start) {
+        try {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        } catch {
+          return null;
+        }
+      }
+      return null;
     }
+  };
+
+  try {
+    let model = aiModel();
+    let parsed: any = null;
+    for (let attempt = 0; attempt < 2 && !parsed; attempt += 1) {
+      const ask = attempt === 0
+        ? userText
+        : `${userText}\n\nمهم: أخرج JSON مختصرًا فقط بدون أي نص خارجه، واجعل الشرح في كل سؤال سطرًا واحدًا قصيرًا، والتزم بعدد الأسئلة المطلوب بالضبط.`;
+      const call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 8000, temperature: attempt === 0 ? 0.4 : 0.2 });
+      model = call.model;
+      parsed = parseModelJson(call.text);
+    }
+    if (!parsed) return json({ error: 'إخراج النموذج لم يكن JSON صالحًا. جرّب مرة أخرى أو قلّل عدد الأسئلة.', model }, 502);
     const questions = sanitizeQuestions(parsed);
     if (!questions.length) return json({ error: 'النموذج لم يُرجع أسئلة صالحة. جرّب مرة أخرى أو قلّل عدد الأسئلة.' }, 502);
     return json({
@@ -141,6 +160,7 @@ export async function POST(request: Request) {
     });
   } catch (e) {
     const err = e instanceof AiError ? e : null;
+    if (!err) console.error('[exams-generate] failed', e instanceof Error ? e.message : 'unknown');
     return json({ error: err?.message || 'تعذر توليد الامتحان. حاول مرة أخرى.', model: aiModel() }, err?.status && err.status >= 400 ? err.status : 502);
   }
 }
