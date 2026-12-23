@@ -158,7 +158,7 @@ export async function POST(request: Request) {
           const size = Math.min(3, left);
           const typeLabel = group.type === 'mcq' ? 'اختيار من متعدد (٤ خيارات)' : group.type === 'true_false' ? 'صح وخطأ' : 'إكمال فراغ';
           let got: any[] = [];
-          for (let attempt = 0; attempt < 2 && !got.length; attempt += 1) {
+          for (let attempt = 0; attempt < 3 && !got.length; attempt += 1) {
             const ask = [
               `أنشئ ${size} ${size === 1 ? 'سؤالًا' : 'أسئلة'} من نوع «${typeLabel}» فقط من نص الدرس التالي.`,
               attempt === 0 ? '' : 'مهم: JSON مختصر فقط بلا أي نص خارجه، وشرح كل سؤال سطر واحد قصير.',
@@ -170,8 +170,8 @@ export async function POST(request: Request) {
               call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: attempt === 0 ? 0.4 : 0.2 });
             } catch (error) {
               const busy = error instanceof AiError && error.status === 503;
-              if (busy && attempt === 0) {
-                await new Promise((r) => setTimeout(r, 2500));
+              if (busy && attempt < 2) {
+                await new Promise((r) => setTimeout(r, 3000 + attempt * 2000));
                 call = await callWorksheetModel({ system: SYSTEM, userText: ask, maxTokens: 4000, temperature: 0.2 });
               } else {
                 throw error;
