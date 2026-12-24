@@ -23,7 +23,7 @@ export async function GET() {
     if (coursesError) return NextResponse.json({ error: coursesError.message }, { status: 500 });
     const courseIds = (courses || []).map((course: any) => course.id);
     if (!courseIds.length) return NextResponse.json({ courses: [], lessons: [] });
-    const { data: lessons, error: lessonsError } = await s.from('lessons').select('id,title,course_id,video_path,video_url').in('course_id', courseIds).order('position');
+    const { data: lessons, error: lessonsError } = await s.from('lessons').select('id,title,course_id,video_path,video_url,status').in('course_id', courseIds).order('position');
     if (lessonsError) return NextResponse.json({ error: lessonsError.message }, { status: 500 });
     return NextResponse.json({ courses: courses || [], lessons: lessons || [] });
   } catch (error) {
@@ -76,6 +76,15 @@ export async function POST(request: Request) {
       const { data: before } = await s.from('lessons').select('video_path,video_url').eq('id', lessonId).maybeSingle();
       const { error } = await s.from('lessons').update({ video_path: path, video_url: null }).eq('id', lessonId);
       if (error) return NextResponse.json({ error: 'تم رفع الملف لكن تعذّر ربطه بالدرس: ' + error.message }, { status: 500 });
+      return NextResponse.json({ ok: true, previousPath: before?.video_path ?? null, previousUrl: before?.video_url ?? null });
+    }
+
+    if (action === 'unlink') {
+      // فكّ ربط الفيديو فقط: الملف القديم يفضل في المخزن ولا يُحذف
+      const { data: before } = await s.from('lessons').select('video_path,video_url').eq('id', lessonId).maybeSingle();
+      if (!before?.video_path && !before?.video_url) return NextResponse.json({ ok: true, previousPath: null, previousUrl: null });
+      const { error } = await s.from('lessons').update({ video_path: null, video_url: null }).eq('id', lessonId);
+      if (error) return NextResponse.json({ error: 'تعذّر فكّ ربط الفيديو: ' + error.message }, { status: 500 });
       return NextResponse.json({ ok: true, previousPath: before?.video_path ?? null, previousUrl: before?.video_url ?? null });
     }
 

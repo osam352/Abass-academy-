@@ -68,7 +68,7 @@ const emptyStoryboard = (): Storyboard => ({
 });
 
 type CourseRow = { id: string; title: string; grade: string | null };
-type LessonRow = { id: string; title: string; course_id: string; video_path: string | null; video_url: string | null };
+type LessonRow = { id: string; title: string; course_id: string; video_path: string | null; video_url: string | null; status?: string | null };
 
 export default function MotionStudioPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -524,6 +524,32 @@ export default function MotionStudioPage() {
     }
   };
 
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [unlinking, setUnlinking] = useState(false);
+
+  const unlinkVideo = async () => {
+    if (!selectedLessonId || !confirmUnlink) return;
+    setUnlinking(true);
+    try {
+      const response = await fetch("/api/admin/lesson-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unlink", lessonId: selectedLessonId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذّر فكّ ربط الفيديو.");
+      setLessons((list) => list.map((l) => (l.id === selectedLessonId ? { ...l, video_path: null, video_url: null } : l)));
+      setConfirmUnlink(false);
+      setNotice(
+        `تم فكّ ربط الفيديو عن درس «${selectedLesson?.title ?? ""}». الملف القديم لسه موجود في المخزن${result.previousPath ? " بمساره: " + result.previousPath : ""} ومحتويات الدرس ما اتغيرتش.`,
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تعذّر فكّ ربط الفيديو.");
+    } finally {
+      setUnlinking(false);
+    }
+  };
+
   /* --------------------------------- الواجهة --------------------------------- */
   return (
     <div className="space-y-6" dir="rtl">
@@ -820,7 +846,8 @@ export default function MotionStudioPage() {
               <option value="">{courseLessons.length ? "اختر درساً" : "اختر كورساً أولاً"}</option>
               {courseLessons.map((lesson) => (
                 <option key={lesson.id} value={lesson.id}>
-                  {lesson.title}{lesson.video_path || lesson.video_url ? " · له فيديو حالي" : ""}
+                  {lesson.title} · {lesson.status === "published" ? "منشور" : "مسودة"}
+                  {lesson.video_path || lesson.video_url ? " · له فيديو حالي" : " · بدون فيديو"}
                 </option>
               ))}
             </select>
@@ -844,6 +871,20 @@ export default function MotionStudioPage() {
             {uploading ? "جارٍ الرفع والربط..." : "رفع الفيلم وربطه بالدرس المختار"}
           </button>
           <p className="text-xs leading-6 text-slate-500">محتوى الدرس نفسه مش بيتغير، ومفيش أي حذف لأي فيديو قديم.</p>
+
+          {lessonHasVideo && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-6 text-red-900">
+              <b className="block">فكّ ربط الفيديو عن الدرس المختار</b>
+              بيفكّ الربط بس (الفيديو مش هيظهر في الدرس)، والملف القديم بيفضل محفوظ في المخزن.
+              <label className="mt-2 flex items-center gap-2">
+                <input type="checkbox" checked={confirmUnlink} onChange={(e) => setConfirmUnlink(e.target.checked)} />
+                أوافق على فكّ ربط الفيديو عن الدرس
+              </label>
+              <button className="btn-ghost mt-2 border-red-300 text-red-800" onClick={unlinkVideo} disabled={!confirmUnlink || unlinking}>
+                {unlinking ? "جارٍ فكّ الربط..." : "إزالة ربط الفيديو"}
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
