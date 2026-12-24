@@ -35,6 +35,8 @@ export default function MotionStudioPage() {
   const [activeId, setActiveId] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [script, setScript] = useState("اسم المفعول اسم مشتق يدل على من وقع عليه الفعل. يصاغ من الفعل الثلاثي على وزن مفعول. كتب: مكتوب، وحفظ: محفوظ. استخرج اسم المفعول من الجملة: الدرس مفهوم.");
+  const [videoStyle, setVideoStyle] = useState<"cinematic" | "blackboard" | "story">("cinematic");
+  const [hook, setHook] = useState("مين اللي اتكتب؟ اكتشف الفرق بين كَتَبَ ومَكْتُوب!");
   const [recording, setRecording] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [exportUrl, setExportUrl] = useState("");
@@ -107,7 +109,8 @@ export default function MotionStudioPage() {
     setScenes(current => current.map(scene => scene.id === activeId ? { ...scene, [key]: value } : scene));
   }
   function generate() {
-    const next = makeScenes(script);
+    const styleIntro = videoStyle === "cinematic" ? "🎬 " : videoStyle === "blackboard" ? "✏️ " : "📖 ";
+    const next = makeScenes((hook.trim() ? hook.trim() + ". " : "") + script).map((scene, i) => ({ ...scene, subtitle: videoStyle === "cinematic" ? "اكتشف القاعدة بنفسك · ABASS ACADEMY" : videoStyle === "blackboard" ? "خطوة بخطوة على السبورة · ABASS ACADEMY" : "حكاية نحوية قصيرة · ABASS ACADEMY", icon: i === 0 ? styleIntro : scene.icon }));
     if (!next.length) { setNotice("اكتب نصاً يحتوي على جمل واضحة أولاً."); return; }
     setScenes(next); setActiveId(next[0].id); setNotice("تم تقسيم النص إلى " + next.length + " مشاهد. راجعها قبل التصدير.");
   }
@@ -227,7 +230,9 @@ export default function MotionStudioPage() {
       </section>
 
       <section className="card space-y-4">
-        <div><h3 className="text-lg font-extrabold text-navy">مصنع المشاهد</h3><p className="mt-1 text-xs text-slate-500">اكتب نص الدرس ثم أنشئ Storyboard مبدئياً.</p></div>
+        <div><h3 className="text-lg font-extrabold text-navy">مصنع المشاهد</h3><p className="mt-1 text-xs text-slate-500">اختر أسلوب العرض، اكتب الهوك ونص الدرس، ثم أنشئ Storyboard.</p></div>
+        <div className="space-y-2"><span className="label">نمط الفيديو</span><div className="grid grid-cols-3 gap-2">{([{id:"cinematic",label:"سينمائي",desc:"هوك ومؤثرات بصرية"},{id:"blackboard",label:"سبورة ذكية",desc:"قواعد وإعراب"},{id:"story",label:"قصة تعليمية",desc:"سرد ومواقف"}] as const).map(item => <button type="button" key={item.id} onClick={() => setVideoStyle(item.id)} className={"rounded-xl border p-3 text-center " + (videoStyle === item.id ? "border-purple-500 bg-purple-50 ring-2 ring-purple-100" : "border-slate-200 bg-white")}><b className="block text-sm text-navy">{item.label}</b><span className="mt-1 block text-[10px] text-slate-500">{item.desc}</span></button>)}</div></div>
+        <label className="block"><span className="label">الهوك الافتتاحي (أول 3 ثوانٍ)</span><input className="input w-full" value={hook} onChange={e => setHook(e.target.value)} placeholder="سؤال أو لغز يجذب الطالب..." /></label>
         <label className="block"><span className="label">نص الدرس أو التعليق الصوتي</span><textarea className="input min-h-36 w-full" value={script} onChange={e => setScript(e.target.value)} placeholder="اكتب نص الدرس هنا…" /></label>
         <div className="flex flex-wrap gap-2"><button className="btn-gold" onClick={generate}>تحويل النص إلى مشاهد</button><button className="btn-ghost" onClick={saveProject}>حفظ المشروع على جهازي</button></div>
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm"><div><span className="text-slate-500">عدد المشاهد</span><b className="block text-xl text-navy">{scenes.length}</b></div><div><span className="text-slate-500">المدة التقديرية</span><b className="block text-xl text-navy">{totalDuration.toFixed(1)} ثانية</b></div></div>
