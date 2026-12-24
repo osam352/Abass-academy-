@@ -311,7 +311,7 @@ function drawKinetic({ ctx, box, scene, t, p, s }: DrawCtx) {
     const total = widths.reduce((a, b) => a + b, 0);
     let x = box.x + box.w / 2 + total / 2;
     lineWords.forEach((word, wi) => {
-      const appear = clamp((t - (wordIndex * 0.055)) * 6, 0, 1);
+      const appear = clamp((t - wordIndex * 0.03) * 9, 0, 1);
       const shift = (1 - easeOut(appear)) * 26 * s;
       x -= widths[wi];
       ctx.save();
@@ -342,7 +342,7 @@ function drawCards({ ctx, box, scene, t, p, s }: DrawCtx) {
   const cardW = vertical ? box.w : (box.w - gap * (count - 1)) / count;
   const cardH = vertical ? Math.min(120 * s, (box.h - 70 * s - gap * (count - 1)) / count) : Math.min(box.h - 90 * s, 210 * s);
   items.forEach((item, i) => {
-    const appear = clamp((t - i * 0.12) * 3.4, 0, 1);
+    const appear = clamp((t - i * 0.06) * 9, 0, 1);
     const dx = (1 - easeOut(appear)) * (i % 2 ? 46 : -46) * s;
     const x = vertical ? box.x : box.x + (count - 1 - i) * (cardW + gap);
     const y = vertical ? box.y + 62 * s + i * (cardH + gap) : box.y + 74 * s;
@@ -410,7 +410,7 @@ function drawCompare({ ctx, box, scene, t, p, s }: DrawCtx) {
     ctx.fillText(head, cols[i] + colW / 2, top - 16 * s);
   });
   pairs.forEach(([left, right], i) => {
-    const appear = clamp((t - 0.1 - i * 0.08) * 3.6, 0, 1);
+    const appear = clamp((t - 0.05 - i * 0.05) * 9, 0, 1);
     ctx.save();
     ctx.globalAlpha = appear;
     ctx.fillStyle = p.ink;
