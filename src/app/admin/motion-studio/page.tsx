@@ -13,8 +13,7 @@ const sceneTypes = ["capsule", "kinetic", "cards", "compare", "device"];
 const typeLabels: Record<string, string> = { capsule: "بطاقة زجاجية", kinetic: "عنوان حركي", cards: "أمثلة", compare: "مقارنة", device: "واجهة تفاعلية" };
 
 function makeScenes(script: string): Scene[] {
-  const sentences = script.split(/[.!؟?؛؛
-]+/).map(s => s.trim()).filter(Boolean);
+  const sentences = script.split(/[.!؟?؛؛\n]+/).map(s => s.trim()).filter(Boolean);
   return sentences.map((text, i) => {
     const words = text.split(/\s+/).filter(Boolean).length;
     const duration = Math.min(7, Math.max(2.5, words / 2.3 + 0.8));
