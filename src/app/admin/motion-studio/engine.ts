@@ -530,8 +530,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, o: FrameOptions) {
 
   // انتقالات الدخول والخروج
   const enter = easeOut(clamp(o.local / 0.45, 0, 1));
-  const exit = easeOut(clamp((o.duration - o.local) / 0.4, 0, 1));
-  const alpha = Math.min(enter, exit);
+  // مفيش تلاشي قبل القطع: المشهد يفضل ظاهر بالكامل لحد آخر لحظة، والتسليم بيحصل بالانتقال فوق المشهد اللي بعده
+  const exit = 1;
+  const alpha = enter;
 
   const box = h > w
     ? { x: w * 0.07, y: h * 0.25, w: w * 0.86, h: h * 0.42 }
