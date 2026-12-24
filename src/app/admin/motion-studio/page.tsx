@@ -90,6 +90,7 @@ export default function MotionStudioPage() {
   const [audioWarning, setAudioWarning] = useState("");
 
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState<string | null>(null);
   const [projectsAvailable, setProjectsAvailable] = useState<boolean | null>(null);
   const [savingProject, setSavingProject] = useState(false);
 
@@ -285,7 +286,8 @@ export default function MotionStudioPage() {
     setNotice(`تم تقسيم النص إلى ${next.length} مشاهد (${totalDuration(next).toFixed(1)} ثانية). راجعها قبل التصدير.`);
   };
 
-  const applyStoryboard = (sb: Storyboard, message: string) => {
+  const applyStoryboard = (sb: Storyboard, message: string, keepProjectId = false) => {
+    if (!keepProjectId) setProjectId(null);
     setStoryboard(sb);
     setActiveId(sb.scenes[0]?.id ?? "");
     timeRef.current = 0;
@@ -302,7 +304,7 @@ export default function MotionStudioPage() {
       const response = await fetch("/api/admin/motion-projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: storyboard.title, style: storyboard.style, ratio: storyboard.ratio, data: storyboard }),
+        body: JSON.stringify({ id: projectId ?? undefined, title: storyboard.title, style: storyboard.style, ratio: storyboard.ratio, data: storyboard }),
       });
       const result = await response.json();
       if (!response.ok || !result.available) {
@@ -310,8 +312,10 @@ export default function MotionStudioPage() {
         setNotice(result.error || "الجدول غير موجود على السيرفر؛ المشروع محفوظ على جهازك فقط.");
         return;
       }
-      setProjects((list) => [result.project as Project, ...list.filter((p) => p.id !== result.project.id)]);
-      setNotice("تم حفظ المشروع على السيرفر.");
+      const saved = result.project as Project;
+      setProjectId(saved.id);
+      setProjects((list) => [saved, ...list.filter((p) => p.id !== saved.id)]);
+      setNotice(projectId ? "تم تحديث المشروع المحفوظ على السيرفر." : "تم حفظ المشروع على السيرفر.");
     } catch {
       setNotice("تعذّر الحفظ على السيرفر؛ المشروع محفوظ على جهازك.");
     } finally {
@@ -322,7 +326,10 @@ export default function MotionStudioPage() {
   const deleteProject = async (id: string) => {
     try {
       const response = await fetch(`/api/admin/motion-projects?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (response.ok) setProjects((list) => list.filter((p) => p.id !== id));
+      if (response.ok) {
+        setProjects((list) => list.filter((p) => p.id !== id));
+        if (projectId === id) setProjectId(null);
+      }
     } catch {
       setNotice("تعذّر حذف المشروع.");
     }
@@ -688,7 +695,7 @@ export default function MotionStudioPage() {
           <div className="flex flex-wrap gap-2">
             <button className="btn-gold" onClick={generateScenes}>تحويل النص إلى مشاهد</button>
             <button className="btn-ghost" onClick={saveProjectToServer} disabled={savingProject || projectsAvailable === false}>
-              {savingProject ? "جارٍ الحفظ..." : "حفظ المشروع على السيرفر"}
+              {savingProject ? "جارٍ الحفظ..." : projectId ? "تحديث المشروع على السيرفر" : "حفظ المشروع على السيرفر"}
             </button>
           </div>
           {projectsAvailable === false && (
@@ -907,7 +914,8 @@ export default function MotionStudioPage() {
                         setNotice("المشروع المحفوظ ده مفيهوش مشاهد صالحة.");
                         return;
                       }
-                      applyStoryboard(clean, `تم فتح المشروع «${project.title}».`);
+                      setProjectId(project.id);
+                      applyStoryboard(clean, `تم فتح المشروع «${project.title}».`, true);
                     }}
                   >
                     فتح
