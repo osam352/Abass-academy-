@@ -28,7 +28,7 @@ export default function MotionStudioPage() {
   const [activeId, setActiveId] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [script, setScript] = useState("اسم المفعول اسم مشتق يدل على من وقع عليه الفعل. يصاغ من الفعل الثلاثي على وزن مفعول. كتب: مكتوب، وحفظ: محفوظ. استخرج اسم المفعول من الجملة: الدرس مفهوم.");
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState(false);\n  const [speaking, setSpeaking] = useState(false);
   const [exportUrl, setExportUrl] = useState("");
   const [notice, setNotice] = useState("المعاينة محلية على جهازك؛ لم يتم نشر أي فيديو.");
   const activeScene = scenes.find(s => s.id === activeId) ?? scenes[0];
@@ -105,7 +105,7 @@ export default function MotionStudioPage() {
     try { localStorage.setItem("abass-motion-studio-v1", JSON.stringify({ scenes, script, savedAt: new Date().toISOString() })); setNotice("تم حفظ المشروع على هذا الجهاز والمتصفح."); }
     catch { setNotice("تعذر الحفظ المحلي؛ تحقق من مساحة المتصفح."); }
   }
-  function exportVideo() {
+  function speakArabic() {\n    if (!("speechSynthesis" in window)) { setNotice("المتصفح لا يدعم القراءة الصوتية."); return; }\n    window.speechSynthesis.cancel();\n    const utterance = new SpeechSynthesisUtterance(scenes.map(s => s.title + ". " + s.text).join(". "));\n    utterance.lang = "ar-EG"; utterance.rate = 0.88; utterance.pitch = 1;\n    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false);\n    window.speechSynthesis.speak(utterance);\n  }\n  function stopSpeaking() { window.speechSynthesis?.cancel(); setSpeaking(false); }\n\n  function exportVideo() {
     const canvas = canvasRef.current;
     if (!canvas || !("MediaRecorder" in window) || !canvas.captureStream) { setNotice("المتصفح الحالي لا يدعم تسجيل المعاينة."); return; }
     const stream = canvas.captureStream(30);
@@ -141,7 +141,7 @@ export default function MotionStudioPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-gold" onClick={() => setPlaying(v => !v)}>{playing ? "إيقاف الحركة" : "تشغيل الحركة"}</button>
-          <button className="btn-ghost" onClick={exportVideo} disabled={recording}>{recording ? "جارٍ التصدير…" : "تصدير معاينة WebM (8 ثوانٍ)"}</button>
+          <button className="btn-ghost" onClick={exportVideo} disabled={recording}>{recording ? "جارٍ التصدير…" : "تصدير الفيديو WebM"}</button>\n          <button className="btn-ghost" onClick={speaking ? stopSpeaking : speakArabic}>{speaking ? "إيقاف التعليق الصوتي" : "استمع للتعليق العربي"}</button>
           {exportUrl && <a className="btn-gold" href={exportUrl} download="abass-motion-preview.webm">تنزيل الفيديو</a>}
         </div>
         <p className="text-xs leading-6 text-slate-500">{notice}</p>
