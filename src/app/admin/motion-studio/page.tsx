@@ -127,6 +127,7 @@ export default function MotionStudioPage() {
     }
     const pos = locate(sb.scenes, time);
     drawFrame(ctx, {
+      previous: pos.index > 0 ? sb.scenes[pos.index - 1] : undefined,
       scene: sb.scenes[pos.index],
       style: sb.style,
       ratio: sb.ratio,

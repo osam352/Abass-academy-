@@ -511,6 +511,8 @@ export type FrameOptions = {
   elapsed: number;
   filmDuration: number;
   brand?: string;
+  /** المشهد السابق، لانتقال ناعم من غير فلاش أسود بين المشاهد. */
+  previous?: Scene;
 };
 
 export function drawFrame(ctx: CanvasRenderingContext2D, o: FrameOptions) {
@@ -535,28 +537,37 @@ export function drawFrame(ctx: CanvasRenderingContext2D, o: FrameOptions) {
     ? { x: w * 0.07, y: h * 0.25, w: w * 0.86, h: h * 0.42 }
     : { x: w * 0.14, y: h * 0.27, w: w * 0.72, h: h * 0.46 };
 
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  if (o.style === "cinematic") {
-    const scale = 0.94 + 0.06 * enter + 0.04 * (1 - exit);
-    ctx.translate(w / 2, h / 2);
-    ctx.scale(scale, scale);
-    ctx.translate(-w / 2, -h / 2);
-  } else if (o.style === "blackboard") {
-    const dx = (1 - enter) * 90 - (1 - exit) * 90;
-    ctx.translate(dx, 0);
-  } else {
-    ctx.translate(0, (1 - enter) * 34);
-    ctx.transform(1, 0, (1 - enter) * -0.08, 1, 0, 0);
+  const drawScene = (scene: Scene, sceneT: number, sceneAlpha: number, transform: (c: CanvasRenderingContext2D) => void) => {
+    ctx.save();
+    ctx.globalAlpha = sceneAlpha;
+    transform(ctx);
+    const drawCtx: DrawCtx = { ctx, box, scene, t: sceneT, p, s, style: o.style };
+    if (scene.type === "kinetic") drawKinetic(drawCtx);
+    else if (scene.type === "cards") drawCards(drawCtx);
+    else if (scene.type === "compare") drawCompare(drawCtx);
+    else if (scene.type === "device") drawDevice(drawCtx);
+    else drawCapsule(drawCtx);
+    ctx.restore();
+  };
+
+  // المشهد السابق يفضل ظاهر تحت المشهد الجديد وقت الانتقال (مفيش لحظة شاشة فاضية)
+  if (o.previous && o.local < 0.28) {
+    drawScene(o.previous, 1, 1 - clamp(o.local / 0.22, 0, 1), () => {});
   }
 
-  const drawCtx: DrawCtx = { ctx, box, scene: o.scene, t, p, s, style: o.style };
-  if (o.scene.type === "kinetic") drawKinetic(drawCtx);
-  else if (o.scene.type === "cards") drawCards(drawCtx);
-  else if (o.scene.type === "compare") drawCompare(drawCtx);
-  else if (o.scene.type === "device") drawDevice(drawCtx);
-  else drawCapsule(drawCtx);
-  ctx.restore();
+  drawScene(o.scene, t, alpha, (c) => {
+    if (o.style === "cinematic") {
+      const scale = 0.94 + 0.06 * enter + 0.04 * (1 - exit);
+      c.translate(w / 2, h / 2);
+      c.scale(scale, scale);
+      c.translate(-w / 2, -h / 2);
+    } else if (o.style === "blackboard") {
+      c.translate((1 - enter) * 90 - (1 - exit) * 90, 0);
+    } else {
+      c.translate(0, (1 - enter) * 34);
+      c.transform(1, 0, (1 - enter) * -0.08, 1, 0, 0);
+    }
+  });
 
   // الهوية أعلى الشاشة
   setFont(ctx, 24 * s, 800);
