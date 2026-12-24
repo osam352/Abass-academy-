@@ -30,6 +30,7 @@ export default async function A() {
   const shortcuts = [
     { href: '/admin/courses', title: 'الصفوف والكورسات', desc: 'إضافة الكورسات وترتيبها حسب الصف والفرع.', icon: '📚' },
     { href: '/admin/questions', title: 'بنك الأسئلة', desc: 'تنظيم الأسئلة وتجهيزها للاختبارات.', icon: '✍️' },
+    { href: '/admin/motion-studio', title: 'استوديو موشن جرافيك', desc: 'تحويل نصوص الدروس إلى مشاهد تعليمية متحركة.', icon: '🎬' },
     { href: '/admin/library', title: 'المكتبة التعليمية', desc: 'إدارة ملفات ومصادر الشرح.', icon: '🗂️' },
     { href: '/admin/announcements', title: 'الإعلانات', desc: 'نشر التنبيهات والتعليمات للطلاب.', icon: '📢' },
     ...(profile.role === 'admin' ? [

@@ -10,6 +10,27 @@ export const dynamic = 'force-dynamic';
 const MAX_BYTES = 100 * 1024 * 1024;
 const MIME_BY_EXT: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 
+
+export async function GET() {
+  try {
+    const { user, profile } = await session();
+    if (!user || !profile || !isActive(profile)) return NextResponse.json({ error: 'سجّل الدخول بحساب نشط أولًا.' }, { status: 401 });
+    if (!isStaffProfile(profile)) return NextResponse.json({ error: 'ليس لديك صلاحية الوصول إلى الدروس.' }, { status: 403 });
+    const s = db();
+    let coursesQuery = s.from('courses').select('id,title,grade').order('title');
+    if (profile.role !== 'admin') coursesQuery = coursesQuery.eq('teacher_id', user.id);
+    const { data: courses, error: coursesError } = await coursesQuery;
+    if (coursesError) return NextResponse.json({ error: coursesError.message }, { status: 500 });
+    const courseIds = (courses || []).map((course: any) => course.id);
+    if (!courseIds.length) return NextResponse.json({ courses: [], lessons: [] });
+    const { data: lessons, error: lessonsError } = await s.from('lessons').select('id,title,course_id,video_path,video_url').in('course_id', courseIds).order('position');
+    if (lessonsError) return NextResponse.json({ error: lessonsError.message }, { status: 500 });
+    return NextResponse.json({ courses: courses || [], lessons: lessons || [] });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'حدث خطأ غير متوقع.' }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const { user, profile } = await session();
