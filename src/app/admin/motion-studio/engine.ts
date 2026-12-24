@@ -234,41 +234,65 @@ type DrawCtx = {
 };
 
 function drawCapsule({ ctx, box, scene, t, p, s, style }: DrawCtx) {
-  const r = 34 * s;
+  const vertical = box.h > box.w;
+  const scale = vertical ? 1.16 : 1;
+  const pad = 54 * s;
+  const innerW = box.w - pad * 2;
+  const titleSize = 66 * s * scale;
+  const bodySize = 32 * s * scale;
+
+  setFont(ctx, titleSize, 800);
+  const titleLines = wrapLines(ctx, scene.title || " ", innerW - 20 * s).slice(0, 3);
+  setFont(ctx, bodySize, 500);
+  const bodyLines = scene.text ? wrapLines(ctx, scene.text, innerW - 30 * s).slice(0, 3) : [];
+  const iconBlock = scene.icon ? 78 * s : 0;
+  const needed = pad + iconBlock + titleLines.length * titleSize * 1.22 + (bodyLines.length ? 26 * s + bodyLines.length * bodySize * 1.5 : 0) + pad;
+  const panelH = Math.min(box.h, needed);
+  const panelY = box.y + (box.h - panelH) / 2;
+
   ctx.save();
   ctx.shadowColor = p.shadow;
   ctx.shadowBlur = 42 * s;
   ctx.fillStyle = p.panel;
   ctx.strokeStyle = p.panelStroke;
   ctx.lineWidth = 2 * s;
-  roundRect(ctx, box.x, box.y, box.w, box.h, r);
+  roundRect(ctx, box.x, panelY, box.w, panelH, 34 * s);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 
   const cx = box.x + box.w / 2;
-  const iconY = box.y + 74 * s;
+  let cursor = panelY + pad;
   if (scene.icon) {
-    setFont(ctx, 54 * s, 400);
+    setFont(ctx, 54 * s * scale, 400);
     ctx.fillStyle = p.accent;
-    ctx.fillText(scene.icon, cx, iconY);
+    ctx.fillText(scene.icon, cx, cursor + 44 * s);
+    cursor += iconBlock;
   }
-  setFont(ctx, 66 * s, 800);
+  setFont(ctx, titleSize, 800);
   ctx.fillStyle = p.ink;
-  const titleY = box.y + (scene.icon ? 172 : 130) * s;
-  const title = scene.title || " ";
-  ctx.fillText(title, cx, titleY, box.w - 80 * s);
-
-  drawParagraph(ctx, scene.text, cx, titleY + 74 * s, box.w - 110 * s, 3, 32 * s, p.inkSoft, 1.5, 500);
+  titleLines.forEach((line, i) => {
+    ctx.fillText(line, cx, cursor + titleSize * 0.92 + i * titleSize * 1.22, innerW);
+  });
+  cursor += titleLines.length * titleSize * 1.22;
 
   if (style === "blackboard") {
     ctx.beginPath();
     ctx.strokeStyle = p.accent;
     ctx.lineWidth = 3 * s;
-    const w = (box.w - 120 * s) * easeOut(t * 2);
-    ctx.moveTo(cx + w / 2, titleY + 22 * s);
-    ctx.lineTo(cx - w / 2, titleY + 22 * s);
+    const w = innerW * 0.7 * easeOut(t * 2);
+    ctx.moveTo(cx + w / 2, cursor + 10 * s);
+    ctx.lineTo(cx - w / 2, cursor + 10 * s);
     ctx.stroke();
+    cursor += 22 * s;
+  } else {
+    cursor += 6 * s;
+  }
+
+  if (bodyLines.length) {
+    setFont(ctx, bodySize, 500);
+    ctx.fillStyle = p.inkSoft;
+    bodyLines.forEach((line, i) => ctx.fillText(line, cx, cursor + bodySize + i * bodySize * 1.5, innerW - 10 * s));
   }
 }
 
@@ -320,7 +344,7 @@ function drawCards({ ctx, box, scene, t, p, s }: DrawCtx) {
   items.forEach((item, i) => {
     const appear = clamp((t - i * 0.12) * 3.4, 0, 1);
     const dx = (1 - easeOut(appear)) * (i % 2 ? 46 : -46) * s;
-    const x = vertical ? box.x : box.x + i * (cardW + gap);
+    const x = vertical ? box.x : box.x + (count - 1 - i) * (cardW + gap);
     const y = vertical ? box.y + 62 * s + i * (cardH + gap) : box.y + 74 * s;
     ctx.save();
     ctx.globalAlpha = appear;
@@ -362,14 +386,15 @@ function drawCards({ ctx, box, scene, t, p, s }: DrawCtx) {
 function drawCompare({ ctx, box, scene, t, p, s }: DrawCtx) {
   setFont(ctx, 38 * s, 800);
   ctx.fillStyle = p.accent;
-  ctx.fillText(scene.title || "مقارنة", box.x + box.w / 2, box.y + 26 * s);
+  ctx.fillText(scene.title || "مقارنة", box.x + box.w / 2, box.y + 4 * s);
 
   const pairs = (scene.items.length ? scene.items : ["|"]).slice(0, 4).map(splitPair);
   const headers = [scene.headers?.[0] || "الأصل", scene.headers?.[1] || "الصيغة"];
   const colW = box.w / 2 - 18 * s;
-  const top = box.y + 60 * s;
-  const rowH = Math.min(96 * s, (box.h - 70 * s) / Math.max(1, pairs.length));
-  const cols = [box.x, box.x + box.w / 2 + 18 * s];
+  const top = box.y + 112 * s;
+  const rowH = Math.min(92 * s, (box.h - 122 * s) / Math.max(1, pairs.length));
+  // العمود الأول على اليمين لأن القراءة عربية
+  const cols = [box.x + box.w / 2 + 18 * s, box.x];
   headers.forEach((head, i) => {
     ctx.save();
     ctx.globalAlpha = clamp(t * 4, 0, 1);
@@ -420,17 +445,25 @@ function drawDevice({ ctx, box, scene, t, p, s }: DrawCtx) {
   ctx.restore();
 
   const pad = 26 * s;
-  setFont(ctx, 24 * s, 700);
+  const frameCx = dx + deviceW / 2;
+  // نوتش أعلى الجهاز
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  roundRect(ctx, frameCx - 46 * s, dy + 14 * s, 92 * s, 12 * s, 6 * s);
+  ctx.fill();
+
+  ctx.textAlign = "right";
+  setFont(ctx, 22 * s, 700);
   ctx.fillStyle = p.accent;
-  ctx.fillText("سؤال تفاعلي", dx + deviceW - pad, dy + 44 * s);
+  ctx.fillText("سؤال تفاعلي", dx + deviceW - pad, dy + 58 * s);
+  ctx.textAlign = "center";
 
   setFont(ctx, 34 * s, 800);
   ctx.fillStyle = p.ink;
   const qLines = wrapLines(ctx, scene.title || scene.text, deviceW - pad * 2).slice(0, 3);
-  qLines.forEach((line, i) => ctx.fillText(line, dx + deviceW - pad, dy + 100 * s + i * 44 * s));
+  qLines.forEach((line, i) => ctx.fillText(line, frameCx, dy + 112 * s + i * 44 * s));
 
   const opts = (scene.items.length ? scene.items : []).slice(0, 3);
-  const optTop = dy + 100 * s + qLines.length * 44 * s + 26 * s;
+  const optTop = dy + 112 * s + qLines.length * 44 * s + 22 * s;
   const optH = Math.min(88 * s, (deviceH - (optTop - dy) - pad) / Math.max(1, opts.length) - 12 * s);
   const revealAt = 0.35;
   opts.forEach((opt, i) => {
@@ -449,13 +482,18 @@ function drawDevice({ ctx, box, scene, t, p, s }: DrawCtx) {
     ctx.restore();
     setFont(ctx, 30 * s, 700);
     ctx.fillStyle = p.ink;
-    ctx.fillText(label, dx + deviceW - pad * 1.4, y + optH * 0.66, deviceW - pad * 2.8);
+    ctx.fillText(label, frameCx, y + optH * 0.66, deviceW - pad * 3);
   });
 
-  if (scene.text && scene.title) {
+  // مؤشر سفلي
+  ctx.fillStyle = p.panelStroke;
+  roundRect(ctx, frameCx - 40 * s, dy + deviceH - 20 * s, 80 * s, 5 * s, 3 * s);
+  ctx.fill();
+
+  if (scene.text && scene.title && box.h - deviceH > 70 * s) {
     setFont(ctx, 26 * s, 500);
     ctx.fillStyle = p.inkSoft;
-    ctx.fillText(scene.text, box.x + box.w / 2, box.y + box.h - 4 * s, box.w);
+    ctx.fillText(scene.text, box.x + box.w / 2, box.y + box.h - 2 * s, box.w);
   }
 }
 
@@ -522,7 +560,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, o: FrameOptions) {
 
   // الهوية أعلى الشاشة
   setFont(ctx, 24 * s, 800);
-  ctx.fillStyle = o.style === "story" ? "#8c3d12" : "#f2aaf0";
+  ctx.fillStyle = o.style === "story" ? "#8c3d12" : o.style === "blackboard" ? "#ffe9a8" : "#f2aaf0";
   ctx.fillText(o.brand || "ABASS ACADEMY", w / 2, h * 0.085);
   setFont(ctx, 20 * s, 500);
   ctx.fillStyle = p.inkSoft;

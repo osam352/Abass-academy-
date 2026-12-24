@@ -20,6 +20,32 @@ import type { Project, Ratio, Scene, SceneType, Storyboard, VideoStyle } from ".
 
 const STORAGE_KEY = "abass-motion-studio-v2";
 
+const sanitize = (input: unknown): Storyboard | null => {
+  const raw = input as Partial<Storyboard> | null;
+  if (!raw || !Array.isArray(raw.scenes) || !raw.scenes.length) return null;
+  const scenes = raw.scenes
+    .filter((scene) => scene && typeof scene === "object")
+    .map((scene) => ({
+      id: typeof scene.id === "string" && scene.id ? scene.id : newId(),
+      type: (SCENE_TYPES.includes(scene.type) ? scene.type : "capsule") as SceneType,
+      title: String(scene.title ?? ""),
+      text: String(scene.text ?? ""),
+      subtitle: String(scene.subtitle ?? ""),
+      icon: String(scene.icon ?? ""),
+      duration: Number.isFinite(Number(scene.duration)) ? Math.min(30, Math.max(1, Number(scene.duration))) : 5,
+      items: Array.isArray(scene.items) ? scene.items.map(String) : [],
+      headers: Array.isArray(scene.headers) && scene.headers.length === 2 ? scene.headers.map(String) : ["الأصل", "الصيغة"],
+    }));
+  return {
+    title: String(raw.title ?? "فيلم تعليمي"),
+    style: (["cinematic", "blackboard", "story"] as VideoStyle[]).includes(raw.style as VideoStyle) ? (raw.style as VideoStyle) : "cinematic",
+    ratio: raw.ratio === "9:16" ? "9:16" : "16:9",
+    hook: String(raw.hook ?? ""),
+    script: String(raw.script ?? ""),
+    scenes,
+  };
+};
+
 const emptyStoryboard = (): Storyboard => ({
   title: "فيلم تعليمي جديد",
   style: "cinematic",
@@ -153,9 +179,9 @@ export default function MotionStudioPage() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const data = JSON.parse(saved) as Storyboard;
-        if (Array.isArray(data.scenes) && data.scenes.length) {
-          setStoryboard({ ...emptyStoryboard(), ...data });
+        const data = sanitize(JSON.parse(saved));
+        if (data) {
+          setStoryboard(data);
           setActiveId(data.scenes[0].id);
         }
       }
@@ -376,6 +402,7 @@ export default function MotionStudioPage() {
     recorder.start(250);
     const startedAt = performance.now();
     let lastScene = -1;
+    let lastProgress = 0;
     await new Promise<void>((resolve) => {
       const tick = () => {
         const t = (performance.now() - startedAt) / 1000;
@@ -386,7 +413,10 @@ export default function MotionStudioPage() {
         }
         timeRef.current = Math.min(total, t);
         drawAt(timeRef.current);
-        setExportProgress(Math.min(1, t / total));
+        if (t - lastProgress > 0.25) {
+          lastProgress = t;
+          setExportProgress(Math.min(1, t / total));
+        }
         if (t >= total) {
           resolve();
           return;
@@ -809,7 +839,19 @@ export default function MotionStudioPage() {
                   <span className="text-xs text-slate-500">{STYLE_LABEL[project.style]} · {project.ratio} · {project.updated_at?.slice(0, 16).replace("T", " ")}</span>
                 </div>
                 <div className="flex gap-2">
-                  <button className="btn-ghost" onClick={() => applyStoryboard(project.data, `تم فتح المشروع «${project.title}».`)}>فتح</button>
+                  <button
+                    className="btn-ghost"
+                    onClick={() => {
+                      const clean = sanitize(project.data);
+                      if (!clean) {
+                        setNotice("المشروع المحفوظ ده مفيهوش مشاهد صالحة.");
+                        return;
+                      }
+                      applyStoryboard(clean, `تم فتح المشروع «${project.title}».`);
+                    }}
+                  >
+                    فتح
+                  </button>
                   <button className="btn-ghost border-red-200 text-red-700" onClick={() => deleteProject(project.id)}>حذف</button>
                 </div>
               </li>
