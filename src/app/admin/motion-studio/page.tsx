@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
 
 type Scene = { id: number; title: string; text: string; subtitle: string; type: string; duration: number; icon: string };
 const initialScenes: Scene[] = [
@@ -12,7 +13,8 @@ const sceneTypes = ["capsule", "kinetic", "cards", "compare", "device"];
 const typeLabels: Record<string, string> = { capsule: "بطاقة زجاجية", kinetic: "عنوان حركي", cards: "أمثلة", compare: "مقارنة", device: "واجهة تفاعلية" };
 
 function makeScenes(script: string): Scene[] {
-  const sentences = script.split(/[.!؟?؛؛\n]+/).map(s => s.trim()).filter(Boolean);
+  const sentences = script.split(/[.!؟?؛؛
+]+/).map(s => s.trim()).filter(Boolean);
   return sentences.map((text, i) => {
     const words = text.split(/\s+/).filter(Boolean).length;
     const duration = Math.min(7, Math.max(2.5, words / 2.3 + 0.8));
@@ -24,14 +26,23 @@ function makeScenes(script: string): Scene[] {
 export default function MotionStudioPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const exportBlobRef = useRef<Blob | null>(null);
+  const [courses, setCourses] = useState<Array<{ id: string; title: string; grade: string | null }>>([]);
+  const [lessons, setLessons] = useState<Array<{ id: string; title: string; course_id: string; video_path: string | null; video_url: string | null }>>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [selectedLessonId, setSelectedLessonId] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [scenes, setScenes] = useState<Scene[]>(initialScenes);
   const [activeId, setActiveId] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [script, setScript] = useState("اسم المفعول اسم مشتق يدل على من وقع عليه الفعل. يصاغ من الفعل الثلاثي على وزن مفعول. كتب: مكتوب، وحفظ: محفوظ. استخرج اسم المفعول من الجملة: الدرس مفهوم.");
-  const [recording, setRecording] = useState(false);\n  const [speaking, setSpeaking] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const [exportUrl, setExportUrl] = useState("");
   const [notice, setNotice] = useState("المعاينة محلية على جهازك؛ لم يتم نشر أي فيديو.");
   const activeScene = scenes.find(s => s.id === activeId) ?? scenes[0];
+  const courseLessons = lessons.filter(lesson => lesson.course_id === selectedCourseId);
+  const selectedLesson = lessons.find(lesson => lesson.id === selectedLessonId);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -105,7 +116,55 @@ export default function MotionStudioPage() {
     try { localStorage.setItem("abass-motion-studio-v1", JSON.stringify({ scenes, script, savedAt: new Date().toISOString() })); setNotice("تم حفظ المشروع على هذا الجهاز والمتصفح."); }
     catch { setNotice("تعذر الحفظ المحلي؛ تحقق من مساحة المتصفح."); }
   }
-  function speakArabic() {\n    if (!("speechSynthesis" in window)) { setNotice("المتصفح لا يدعم القراءة الصوتية."); return; }\n    window.speechSynthesis.cancel();\n    const utterance = new SpeechSynthesisUtterance(scenes.map(s => s.title + ". " + s.text).join(". "));\n    utterance.lang = "ar-EG"; utterance.rate = 0.88; utterance.pitch = 1;\n    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false);\n    window.speechSynthesis.speak(utterance);\n  }\n  function stopSpeaking() { window.speechSynthesis?.cancel(); setSpeaking(false); }\n\n  function exportVideo() {
+  function speakArabic() {
+    if (!("speechSynthesis" in window)) { setNotice("المتصفح لا يدعم القراءة الصوتية."); return; }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(scenes.map(s => s.title + ". " + s.text).join(". "));
+    utterance.lang = "ar-EG"; utterance.rate = 0.88; utterance.pitch = 1;
+    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  }
+  function stopSpeaking() { window.speechSynthesis?.cancel(); setSpeaking(false); }
+
+  async function uploadVideoToLesson() {
+    const blob = exportBlobRef.current;
+    if (!blob) { setNotice("صدّر الفيديو أولاً قبل ربطه بالدرس."); return; }
+    if (!selectedLessonId) { setNotice("اختر الدرس الذي تريد ربط الفيديو به."); return; }
+    setUploading(true);
+    setNotice("جارٍ تجهيز رفع الفيديو إلى مكتبة الدروس...");
+    try {
+      const fileName = "abass-motion-" + Date.now() + ".webm";
+      const signResponse = await fetch("/api/admin/lesson-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sign", lessonId: selectedLessonId, fileName, contentType: "video/webm", size: blob.size }),
+      });
+      const signed = await signResponse.json();
+      if (!signResponse.ok) throw new Error(signed.error || "تعذّر تجهيز الرفع.");
+      const supabase = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+      );
+      const { error: uploadError } = await supabase.storage.from("lesson-media")
+        .uploadToSignedUrl(signed.path, signed.token, blob, { contentType: "video/webm", upsert: false });
+      if (uploadError) throw uploadError;
+      const finishResponse = await fetch("/api/admin/lesson-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "finish", lessonId: selectedLessonId, path: signed.path }),
+      });
+      const finished = await finishResponse.json();
+      if (!finishResponse.ok) throw new Error(finished.error || "تم الرفع لكن تعذّر ربط الفيديو بالدرس.");
+      setLessons(current => current.map(lesson => lesson.id === selectedLessonId ? { ...lesson, video_path: signed.path, video_url: null } : lesson));
+      setNotice("تم رفع فيديو الاستوديو وربطه بدرس: " + (selectedLesson?.title || "") + " بنجاح.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "فشل رفع الفيديو أو ربطه.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function exportVideo() {
     const canvas = canvasRef.current;
     if (!canvas || !("MediaRecorder" in window) || !canvas.captureStream) { setNotice("المتصفح الحالي لا يدعم تسجيل المعاينة."); return; }
     const stream = canvas.captureStream(30);
@@ -141,8 +200,29 @@ export default function MotionStudioPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-gold" onClick={() => setPlaying(v => !v)}>{playing ? "إيقاف الحركة" : "تشغيل الحركة"}</button>
-          <button className="btn-ghost" onClick={exportVideo} disabled={recording}>{recording ? "جارٍ التصدير…" : "تصدير الفيديو WebM"}</button>\n          <button className="btn-ghost" onClick={speaking ? stopSpeaking : speakArabic}>{speaking ? "إيقاف التعليق الصوتي" : "استمع للتعليق العربي"}</button>
+          <button className="btn-ghost" onClick={exportVideo} disabled={recording}>{recording ? "جارٍ التصدير…" : "تصدير الفيديو WebM"}</button>
+          <button className="btn-ghost" onClick={speaking ? stopSpeaking : speakArabic}>{speaking ? "إيقاف التعليق الصوتي" : "استمع للتعليق العربي"}</button>
           {exportUrl && <a className="btn-gold" href={exportUrl} download="abass-motion-preview.webm">تنزيل الفيديو</a>}
+        </div>
+        <div className="grid gap-3 rounded-xl border border-purple-100 bg-purple-50/60 p-4 sm:grid-cols-2">
+          <label className="block sm:col-span-2">
+            <span className="label">اختر الكورس</span>
+            <select className="input w-full" value={selectedCourseId} onChange={event => setSelectedCourseId(event.target.value)}>
+              <option value="">اختر كورساً</option>
+              {courses.map(course => <option key={course.id} value={course.id}>{course.title}{course.grade ? " · " + course.grade : ""}</option>)}
+            </select>
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="label">اختر الدرس</span>
+            <select className="input w-full" value={selectedLessonId} onChange={event => setSelectedLessonId(event.target.value)} disabled={!courseLessons.length}>
+              <option value="">اختر درساً</option>
+              {courseLessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}{lesson.video_path || lesson.video_url ? " · له فيديو حالي" : ""}</option>)}
+            </select>
+          </label>
+          <button className="btn-gold sm:col-span-2" onClick={uploadVideoToLesson} disabled={uploading || !exportUrl || !selectedLessonId}>
+            {uploading ? "جارٍ الرفع والربط..." : "رفع الفيديو وربطه بالدرس المختار"}
+          </button>
+          <p className="text-xs leading-6 text-slate-600 sm:col-span-2">سيحل الفيديو الجديد محل الفيديو المرتبط حالياً بهذا الدرس. لا يتم تغيير محتوى الدرس أو حذفه.</p>
         </div>
         <p className="text-xs leading-6 text-slate-500">{notice}</p>
       </section>
@@ -172,6 +252,6 @@ export default function MotionStudioPage() {
         <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="btn-ghost" onClick={() => { const id = Date.now(); const copy = { ...activeScene, id, title: activeScene.title + " – نسخة" }; setScenes(list => [...list, copy]); setActiveId(id); }}>نسخ المشهد</button><button className="btn-ghost border-red-200 text-red-700" disabled={scenes.length < 2} onClick={() => { const next = scenes.filter(s => s.id !== activeId); setScenes(next); setActiveId(next[0].id); }}>حذف المشهد</button></div>
       </div>}
     </section>
-    <p className="text-xs leading-6 text-slate-500">ملاحظة تقنية: هذه المرحلة تصدّر معاينة فيديو WebM من المتصفح فقط. لا تحفظ الفيديو في قاعدة بيانات الأكاديمية ولا تربطه بالدرس بعد، ولا تنتج MP4 أو تدمج التعليق الصوتي. سنضيف ربط الدروس والتخزين والصوت بعد اعتماد المعاينة واختبارها.</p>
+    <p className="text-xs leading-6 text-slate-500">يُرفع ملف WebM إلى مخزن lesson-media الحالي ويُربط بالدرس المختار عبر مسار الرفع المعتمد في الأكاديمية. التعليق الصوتي التجريبي يعمل في المتصفح ولا يُدمج داخل ملف الفيديو حالياً.</p>
   </div>;
 }
