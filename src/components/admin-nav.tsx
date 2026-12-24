@@ -8,6 +8,7 @@ const groups = [
     { href: '/admin/courses', label: 'الصفوف والكورسات', hint: 'تنظيم المواد والمراحل' },
     { href: '/admin/questions', label: 'بنك الأسئلة', hint: 'إعداد ومراجعة الأسئلة' },
     { href: '/admin/library', label: 'المكتبة التعليمية', hint: 'الملفات والمصادر' },
+    { href: '/admin/motion-studio', label: 'استوديو موشن جرافيك', hint: 'تحويل الدروس إلى فيديوهات' },
   ]},
   { title: 'التواصل والمتابعة', items: [
     { href: '/admin/announcements', label: 'الإعلانات', hint: 'تنبيهات الطلاب' },

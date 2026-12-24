@@ -1,145 +1,450 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import {
+  SCENE_TYPES,
+  SIZES,
+  STYLE_HINT,
+  STYLE_LABEL,
+  TEMPLATES,
+  TYPE_LABEL,
+  drawFrame,
+  locate,
+  masdarPreset,
+  newId,
+  scenesFromText,
+  totalDuration,
+} from "./engine";
+import type { Project, Ratio, Scene, SceneType, Storyboard, VideoStyle } from "./types";
 
-type Scene = { id: number; title: string; text: string; subtitle: string; type: string; duration: number; icon: string };
-const initialScenes: Scene[] = [
-  { id: 1, title: "اسم المفعول", text: "اسم مشتق يدل على من وقع عليه الفعل.", subtitle: "قاعدة نحوية بطريقة بصرية", type: "capsule", duration: 4, icon: "✦" },
-  { id: 2, title: "من الفعل الثلاثي", text: "نصوغ اسم المفعول من الفعل الثلاثي على وزن مفعول.", subtitle: "لاحظ وزن الكلمة", type: "kinetic", duration: 5, icon: "📘" },
-  { id: 3, title: "مثال تطبيقي", text: "كتب ← مكتوب   |   حفظ ← محفوظ", subtitle: "تأمل التحول في المثالين", type: "cards", duration: 4, icon: "✍️" },
-];
-const sceneTypes = ["capsule", "kinetic", "cards", "compare", "device"];
-const typeLabels: Record<string, string> = { capsule: "بطاقة زجاجية", kinetic: "عنوان حركي", cards: "أمثلة", compare: "مقارنة", device: "واجهة تفاعلية" };
+const STORAGE_KEY = "abass-motion-studio-v2";
 
-function makeScenes(script: string): Scene[] {
-  const sentences = script.split(/[.!؟?؛؛\n]+/).map(s => s.trim()).filter(Boolean);
-  return sentences.map((text, i) => {
-    const words = text.split(/\s+/).filter(Boolean).length;
-    const duration = Math.min(7, Math.max(2.5, words / 2.3 + 0.8));
-    const title = text.split(/\s+/).slice(0, 4).join(" ");
-    return { id: Date.now() + i, title: title.length > 34 ? title.slice(0, 34) + "…" : title, text, subtitle: "ABASS ACADEMY · اللغة العربية", type: sceneTypes[i % sceneTypes.length], duration: Number(duration.toFixed(1)), icon: ["✦", "📘", "✍️", "✓", "◈"][i % 5] };
-  });
-}
+const emptyStoryboard = (): Storyboard => ({
+  title: "فيلم تعليمي جديد",
+  style: "cinematic",
+  ratio: "16:9",
+  hook: "",
+  script: "",
+  scenes: [
+    {
+      id: newId(),
+      type: "capsule",
+      title: "عنوان المشهد الأول",
+      text: "اكتب هنا النص الذي سيظهر على الشاشة.",
+      subtitle: "ABASS ACADEMY · اللغة العربية",
+      icon: "✦",
+      duration: 5,
+      items: [],
+      headers: ["الأصل", "الصيغة"],
+    },
+  ],
+});
+
+type CourseRow = { id: string; title: string; grade: string | null };
+type LessonRow = { id: string; title: string; course_id: string; video_path: string | null; video_url: string | null };
 
 export default function MotionStudioPage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const exportBlobRef = useRef<Blob | null>(null);
-  const [courses, setCourses] = useState<Array<{ id: string; title: string; grade: string | null }>>([]);
-  const [lessons, setLessons] = useState<Array<{ id: string; title: string; course_id: string; video_path: string | null; video_url: string | null }>>([]);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const timeRef = useRef(0);
+  const sbRef = useRef<Storyboard>(emptyStoryboard());
+
+  const [storyboard, setStoryboard] = useState<Storyboard>(emptyStoryboard);
+  const [activeId, setActiveId] = useState<string>("");
+  const [playing, setPlaying] = useState(false);
+  const [timeLabel, setTimeLabel] = useState(0);
+  const [notice, setNotice] = useState("المعاينة محلية على جهازك؛ لا يتم نشر أي فيديو.");
+  const [narration, setNarration] = useState(true);
+
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportUrl, setExportUrl] = useState("");
+  const [exportExt, setExportExt] = useState("webm");
+  const [exportSize, setExportSize] = useState(0);
+  const [audioWarning, setAudioWarning] = useState("");
+
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsAvailable, setProjectsAvailable] = useState<boolean | null>(null);
+  const [savingProject, setSavingProject] = useState(false);
+
+  const [courses, setCourses] = useState<CourseRow[]>([]);
+  const [lessons, setLessons] = useState<LessonRow[]>([]);
+  const [lessonError, setLessonError] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [selectedLessonId, setSelectedLessonId] = useState("");
+  const [confirmReplace, setConfirmReplace] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [scenes, setScenes] = useState<Scene[]>(initialScenes);
-  const [activeId, setActiveId] = useState(1);
-  const [playing, setPlaying] = useState(true);
-  const [script, setScript] = useState("اسم المفعول اسم مشتق يدل على من وقع عليه الفعل. يصاغ من الفعل الثلاثي على وزن مفعول. كتب: مكتوب، وحفظ: محفوظ. استخرج اسم المفعول من الجملة: الدرس مفهوم.");
-  const [videoStyle, setVideoStyle] = useState<"cinematic" | "blackboard" | "story">("cinematic");
-  const [hook, setHook] = useState("مين اللي اتكتب؟ اكتشف الفرق بين كَتَبَ ومَكْتُوب!");
-  const [recording, setRecording] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const [exportUrl, setExportUrl] = useState("");
-  const [notice, setNotice] = useState("المعاينة محلية على جهازك؛ لم يتم نشر أي فيديو.");
-  const activeScene = scenes.find(s => s.id === activeId) ?? scenes[0];
-  const courseLessons = lessons.filter(lesson => lesson.course_id === selectedCourseId);
-  const selectedLesson = lessons.find(lesson => lesson.id === selectedLessonId);
 
-  useEffect(() => {
+  sbRef.current = storyboard;
+  const narrationRef = useRef(narration);
+  narrationRef.current = narration;
+
+  const filmDuration = useMemo(() => Math.max(0.1, totalDuration(storyboard.scenes)), [storyboard.scenes]);
+  const activeScene = storyboard.scenes.find((s) => s.id === activeId) ?? storyboard.scenes[0] ?? null;
+  const courseLessons = lessons.filter((l) => l.course_id === selectedCourseId);
+  const selectedLesson = lessons.find((l) => l.id === selectedLessonId) ?? null;
+  const lessonHasVideo = Boolean(selectedLesson && (selectedLesson.video_path || selectedLesson.video_url));
+
+  /* ------------------------------- الرسم ------------------------------- */
+  const drawAt = useCallback((time: number) => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    let frame = 0;
-    let raf = 0;
-    const draw = () => {
-      const t = frame / 30;
-      const w = canvas.width, h = canvas.height;
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, "#1a0130"); bg.addColorStop(.55, "#321052"); bg.addColorStop(1, "#160027");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-      const halo = ctx.createRadialGradient(w * .5, h * .38, 5, w * .5, h * .38, h * .72);
-      halo.addColorStop(0, "rgba(165,80,220,.35)"); halo.addColorStop(1, "rgba(165,80,220,0)");
-      ctx.fillStyle = halo; ctx.fillRect(0, 0, w, h);
-      [0, 1].forEach((n) => {
-        ctx.beginPath(); ctx.arc(w * .5, h * .52, h * (.28 + n * .055) + Math.sin(t * 1.5 + n) * 7, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(220,175,255," + (.12 - n * .035) + ")"; ctx.lineWidth = 2; ctx.stroke();
-      });
-      ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillStyle = "#f2aaf0"; ctx.font = "bold 22px Arial"; ctx.fillText("ABASS ACADEMY", w / 2, 92);
-      ctx.fillStyle = "#e9d7ff"; ctx.font = "20px Arial"; ctx.fillText("الأستاذ أسامة عباس · معلم لغة عربية", w / 2, 130);
-      const pulse = 1 + Math.sin(t * 2.1) * .012;
-      const boxW = w * .72 * pulse, boxH = 238;
-      const x = (w - boxW) / 2, y = h * .34;
-      ctx.save();
-      ctx.shadowColor = "rgba(210,150,255,.3)"; ctx.shadowBlur = 38;
-      const glass = ctx.createLinearGradient(x, y, x + boxW, y + boxH);
-      glass.addColorStop(0, "rgba(242,170,240,.26)"); glass.addColorStop(.5, "rgba(154,63,208,.24)"); glass.addColorStop(1, "rgba(34,6,63,.72)");
-      ctx.fillStyle = glass; ctx.strokeStyle = "rgba(238,214,255,.65)"; ctx.lineWidth = 2;
-      const r = 34; ctx.beginPath(); ctx.roundRect(x, y, boxW, boxH, r); ctx.fill(); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = "#c995ff"; ctx.font = "32px Arial"; ctx.fillText(activeScene?.icon ?? "✦", w / 2, y + 54);
-      ctx.fillStyle = "#ffffff"; ctx.font = "bold 54px Arial"; ctx.fillText(activeScene?.title ?? "اسم المفعول", w / 2, y + 122, boxW - 60);
-      ctx.fillStyle = "#f1e7fb"; ctx.font = "28px Arial";
-      const words = (activeScene?.text ?? "").split(" "); let line = "", lines: string[] = [];
-      words.forEach(word => { const test = line ? line + " " + word : word; if (ctx.measureText(test).width > boxW - 90 && line) { lines.push(line); line = word; } else line = test; });
-      if (line) lines.push(line);
-      lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, w / 2, y + 174 + i * 38, boxW - 80));
-      ctx.fillStyle = "#d9b8f4"; ctx.font = "22px Arial"; ctx.fillText(activeScene?.subtitle ?? "", w / 2, h * .79);
-      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = "17px Arial"; ctx.fillText("مشهد " + (Math.max(0, scenes.findIndex(s => s.id === activeId)) + 1) + " من " + scenes.length, w / 2, h - 38);
-      frame++;
-      if (playing || recording) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(raf);
-  }, [activeScene, activeId, scenes, playing, recording]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("abass-motion-studio-v1");
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (Array.isArray(data.scenes) && data.scenes.length) { setScenes(data.scenes); setActiveId(data.scenes[0].id); }
-        if (typeof data.script === "string") setScript(data.script);
-      }
-    } catch { /* تجاهل بيانات محلية غير صالحة */ }
+    if (!canvas) return;
+    const sb = sbRef.current;
+    const { w, h } = SIZES[sb.ratio];
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (!sb.scenes.length) {
+      ctx.clearRect(0, 0, w, h);
+      return;
+    }
+    const pos = locate(sb.scenes, time);
+    drawFrame(ctx, {
+      scene: sb.scenes[pos.index],
+      style: sb.style,
+      ratio: sb.ratio,
+      local: pos.local,
+      duration: pos.duration,
+      index: pos.index,
+      total: sb.scenes.length,
+      filmTitle: sb.title,
+      elapsed: time,
+      filmDuration: Math.max(0.1, totalDuration(sb.scenes)),
+    });
   }, []);
 
-  const totalDuration = useMemo(() => scenes.reduce((sum, scene) => sum + scene.duration, 0), [scenes]);
+  useEffect(() => {
+    if (!activeId && storyboard.scenes.length) setActiveId(storyboard.scenes[0].id);
+  }, [activeId, storyboard.scenes]);
 
-  function updateScene(key: keyof Scene, value: string | number) {
-    setScenes(current => current.map(scene => scene.id === activeId ? { ...scene, [key]: value } : scene));
-  }
-  function generate() {
-    const styleIntro = videoStyle === "cinematic" ? "🎬 " : videoStyle === "blackboard" ? "✏️ " : "📖 ";
-    const next = makeScenes((hook.trim() ? hook.trim() + ". " : "") + script).map((scene, i) => ({ ...scene, subtitle: videoStyle === "cinematic" ? "اكتشف القاعدة بنفسك · ABASS ACADEMY" : videoStyle === "blackboard" ? "خطوة بخطوة على السبورة · ABASS ACADEMY" : "حكاية نحوية قصيرة · ABASS ACADEMY", icon: i === 0 ? styleIntro : scene.icon }));
-    if (!next.length) { setNotice("اكتب نصاً يحتوي على جمل واضحة أولاً."); return; }
-    setScenes(next); setActiveId(next[0].id); setNotice("تم تقسيم النص إلى " + next.length + " مشاهد. راجعها قبل التصدير.");
-  }
-  function saveProject() {
-    try { localStorage.setItem("abass-motion-studio-v1", JSON.stringify({ scenes, script, savedAt: new Date().toISOString() })); setNotice("تم حفظ المشروع على هذا الجهاز والمتصفح."); }
-    catch { setNotice("تعذر الحفظ المحلي؛ تحقق من مساحة المتصفح."); }
-  }
-  function speakArabic() {
-    if (!("speechSynthesis" in window)) { setNotice("المتصفح لا يدعم القراءة الصوتية."); return; }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(scenes.map(s => s.title + ". " + s.text).join(". "));
-    utterance.lang = "ar-EG"; utterance.rate = 0.88; utterance.pitch = 1;
-    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(utterance);
-  }
-  function stopSpeaking() { window.speechSynthesis?.cancel(); setSpeaking(false); }
+  useEffect(() => {
+    if (!playing) drawAt(timeRef.current);
+  }, [storyboard, playing, drawAt]);
 
-  async function uploadVideoToLesson() {
-    const blob = exportBlobRef.current;
-    if (!blob) { setNotice("صدّر الفيديو أولاً قبل ربطه بالدرس."); return; }
-    if (!selectedLessonId) { setNotice("اختر الدرس الذي تريد ربط الفيديو به."); return; }
-    setUploading(true);
-    setNotice("جارٍ تجهيز رفع الفيديو إلى مكتبة الدروس...");
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    let labelAt = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.25, (now - last) / 1000);
+      last = now;
+      const total = Math.max(0.1, totalDuration(sbRef.current.scenes));
+      timeRef.current = Math.min(total, timeRef.current + dt);
+      drawAt(timeRef.current);
+      if (now - labelAt > 120) {
+        labelAt = now;
+        setTimeLabel(timeRef.current);
+      }
+      if (timeRef.current >= total - 0.001) {
+        setPlaying(false);
+        setTimeLabel(total);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, drawAt]);
+
+  /* ------------------------------ التخزين ------------------------------ */
+  useEffect(() => {
     try {
-      const fileName = "abass-motion-" + Date.now() + ".webm";
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved) as Storyboard;
+        if (Array.isArray(data.scenes) && data.scenes.length) {
+          setStoryboard({ ...emptyStoryboard(), ...data });
+          setActiveId(data.scenes[0].id);
+        }
+      }
+    } catch {
+      /* تجاهل بيانات محلية غير صالحة */
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(storyboard));
+    } catch {
+      /* مساحة المتصفح ممتلئة */
+    }
+  }, [storyboard]);
+
+  useEffect(() => {
+    fetch("/api/admin/motion-projects")
+      .then((r) => r.json())
+      .then((d) => {
+        setProjectsAvailable(Boolean(d.available));
+        setProjects(Array.isArray(d.projects) ? d.projects : []);
+      })
+      .catch(() => setProjectsAvailable(false));
+    fetch("/api/admin/lesson-video")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.error) {
+          setLessonError(String(d.error));
+          return;
+        }
+        setCourses(Array.isArray(d.courses) ? d.courses : []);
+        setLessons(Array.isArray(d.lessons) ? d.lessons : []);
+        setLessonError("");
+      })
+      .catch(() => setLessonError("تعذّر تحميل قائمة الكورسات والدروس."));
+  }, []);
+
+  /* --------------------------- تحرير الستوري بورد --------------------------- */
+  const patchStoryboard = (patch: Partial<Storyboard>) => setStoryboard((sb) => ({ ...sb, ...patch }));
+
+  const updateScene = (patch: Partial<Scene>) =>
+    setStoryboard((sb) => ({ ...sb, scenes: sb.scenes.map((s) => (s.id === activeId ? { ...s, ...patch } : s)) }));
+
+  const moveScene = (dir: -1 | 1) =>
+    setStoryboard((sb) => {
+      const i = sb.scenes.findIndex((s) => s.id === activeId);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= sb.scenes.length) return sb;
+      const next = [...sb.scenes];
+      [next[i], next[j]] = [next[j], next[i]];
+      return { ...sb, scenes: next };
+    });
+
+  const duplicateScene = () =>
+    setStoryboard((sb) => {
+      const i = sb.scenes.findIndex((s) => s.id === activeId);
+      if (i < 0) return sb;
+      const copy = { ...sb.scenes[i], id: newId() };
+      const next = [...sb.scenes];
+      next.splice(i + 1, 0, copy);
+      setActiveId(copy.id);
+      return { ...sb, scenes: next };
+    });
+
+  const removeScene = () =>
+    setStoryboard((sb) => {
+      if (sb.scenes.length < 2) return sb;
+      const next = sb.scenes.filter((s) => s.id !== activeId);
+      setActiveId(next[0].id);
+      return { ...sb, scenes: next };
+    });
+
+  const addScene = () =>
+    setStoryboard((sb) => {
+      const item: Scene = {
+        id: newId(),
+        type: "capsule",
+        title: "مشهد جديد",
+        text: "",
+        subtitle: "ABASS ACADEMY · اللغة العربية",
+        icon: "✦",
+        duration: 5,
+        items: [],
+        headers: ["الأصل", "الصيغة"],
+      };
+      setActiveId(item.id);
+      return { ...sb, scenes: [...sb.scenes, item] };
+    });
+
+  const generateScenes = () => {
+    const next = scenesFromText(storyboard.script, storyboard.style, storyboard.hook);
+    if (!next.length) {
+      setNotice("اكتب نصاً فيه جمل واضحة الأول.");
+      return;
+    }
+    setStoryboard((sb) => ({ ...sb, scenes: next }));
+    setActiveId(next[0].id);
+    timeRef.current = 0;
+    setNotice(`تم تقسيم النص إلى ${next.length} مشاهد (${totalDuration(next).toFixed(1)} ثانية). راجعها قبل التصدير.`);
+  };
+
+  const applyStoryboard = (sb: Storyboard, message: string) => {
+    setStoryboard(sb);
+    setActiveId(sb.scenes[0]?.id ?? "");
+    timeRef.current = 0;
+    setPlaying(false);
+    setTimeLabel(0);
+    setExportUrl("");
+    setNotice(message);
+  };
+
+  /* ------------------------------ المشاريع ------------------------------ */
+  const saveProjectToServer = async () => {
+    setSavingProject(true);
+    try {
+      const response = await fetch("/api/admin/motion-projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: storyboard.title, style: storyboard.style, ratio: storyboard.ratio, data: storyboard }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.available) {
+        setProjectsAvailable(false);
+        setNotice(result.error || "الجدول غير موجود على السيرفر؛ المشروع محفوظ على جهازك فقط.");
+        return;
+      }
+      setProjects((list) => [result.project as Project, ...list.filter((p) => p.id !== result.project.id)]);
+      setNotice("تم حفظ المشروع على السيرفر.");
+    } catch {
+      setNotice("تعذّر الحفظ على السيرفر؛ المشروع محفوظ على جهازك.");
+    } finally {
+      setSavingProject(false);
+    }
+  };
+
+  const deleteProject = async (id: string) => {
+    try {
+      const response = await fetch(`/api/admin/motion-projects?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (response.ok) setProjects((list) => list.filter((p) => p.id !== id));
+    } catch {
+      setNotice("تعذّر حذف المشروع.");
+    }
+  };
+
+  /* ------------------------------- التصدير ------------------------------- */
+  const speakScene = (scene: Scene) => {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(`${scene.title}. ${scene.text}`.trim());
+    utterance.lang = "ar-EG";
+    utterance.rate = 0.95;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const exportFilm = async (withAudio: boolean) => {
+    const canvas = canvasRef.current;
+    const sb = sbRef.current;
+    if (!canvas || !sb.scenes.length) {
+      setNotice("أضف مشهداً واحداً على الأقل قبل التصدير.");
+      return;
+    }
+    if (!("MediaRecorder" in window) || !canvas.captureStream) {
+      setNotice("المتصفح الحالي لا يدعم تسجيل الفيديو من الكانفس.");
+      return;
+    }
+    setPlaying(false);
+    setExporting(true);
+    setExportUrl("");
+    setExportSize(0);
+    setAudioWarning("");
+    setExportProgress(0);
+    timeRef.current = 0;
+    drawAt(0);
+
+    const videoStream = canvas.captureStream(30);
+    let display: MediaStream | null = null;
+    let audioTracks: MediaStreamTrack[] = [];
+    if (withAudio) {
+      try {
+        const md = navigator.mediaDevices as MediaDevices & { getDisplayMedia?: (c?: unknown) => Promise<MediaStream> };
+        if (!md?.getDisplayMedia) throw new Error("unsupported");
+        display = await md.getDisplayMedia({
+          video: true,
+          audio: true,
+          preferCurrentTab: true,
+          selfBrowserSurface: "include",
+          systemAudio: "include",
+        } as unknown as DisplayMediaStreamOptions);
+        audioTracks = display.getAudioTracks();
+        if (!audioTracks.length) setAudioWarning("المتصفح لم يشارك صوت التاب، فالفيديو هيتسجل من غير صوت.");
+      } catch {
+        display = null;
+        audioTracks = [];
+        setAudioWarning("تعذّر التقاط صوت التاب على المتصفح ده، فالفيديو هيتسجل من غير صوت.");
+      }
+    }
+
+    const combined = new MediaStream([...videoStream.getVideoTracks(), ...audioTracks]);
+    const candidates = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+    const mime = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
+    const ext = mime.includes("mp4") ? "mp4" : "webm";
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 128_000 });
+    } catch {
+      recorder = new MediaRecorder(combined);
+    }
+    const chunks: BlobPart[] = [];
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) chunks.push(event.data);
+    };
+    const stopped = new Promise<Blob>((resolve) => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+    });
+
+    const total = Math.max(0.1, totalDuration(sb.scenes));
+    recorder.start(250);
+    const startedAt = performance.now();
+    let lastScene = -1;
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const t = (performance.now() - startedAt) / 1000;
+        const pos = locate(sb.scenes, t);
+        if (pos.index !== lastScene) {
+          lastScene = pos.index;
+          if (withAudio && narrationRef.current) speakScene(sb.scenes[pos.index]);
+        }
+        timeRef.current = Math.min(total, t);
+        drawAt(timeRef.current);
+        setExportProgress(Math.min(1, t / total));
+        if (t >= total) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    if (recorder.state !== "inactive") recorder.stop();
+    const blob = await stopped;
+    videoStream.getTracks().forEach((track) => track.stop());
+    display?.getTracks().forEach((track) => track.stop());
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+    setExportUrl(URL.createObjectURL(blob));
+    setExportExt(ext);
+    setExportSize(blob.size);
+    setExporting(false);
+    setExportProgress(1);
+    setTimeLabel(0);
+    timeRef.current = 0;
+    drawAt(0);
+    const audioOk = withAudio && audioTracks.length > 0;
+    setNotice(
+      `تم تصدير الفيلم كامل: ${total.toFixed(1)} ثانية · ${ext.toUpperCase()} · ${(blob.size / 1024 / 1024).toFixed(1)} ميجا · ${audioOk ? "بالصوت" : "من غير صوت"}.`,
+    );
+  };
+
+  const fileName = () => {
+    const base = (storyboard.title || "abass-motion").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+    return `${base || "abass-motion"}-${storyboard.ratio.replace(":", "x")}.${exportExt}`;
+  };
+
+  /* --------------------------- الرفع للدرس --------------------------- */
+  const uploadToLesson = async () => {
+    if (!exportUrl) {
+      setNotice("صدّر الفيلم الأول قبل الربط بالدرس.");
+      return;
+    }
+    if (!selectedLessonId) {
+      setNotice("اختر الدرس اللي عايز تربط الفيلم بيه.");
+      return;
+    }
+    if (lessonHasVideo && !confirmReplace) {
+      setNotice("الدرس ده عليه فيديو بالفعل — لازم تأكد الاستبدال الأول.");
+      return;
+    }
+    setUploading(true);
+    setNotice("جارٍ تجهيز الرفع إلى مكتبة الدروس...");
+    try {
+      const blob = await fetch(exportUrl).then((r) => r.blob());
+      const extension = exportExt === "mp4" ? "mp4" : "webm";
+      const contentType = extension === "mp4" ? "video/mp4" : "video/webm";
+      const name = `abass-motion-${Date.now()}.${extension}`;
       const signResponse = await fetch("/api/admin/lesson-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "sign", lessonId: selectedLessonId, fileName, contentType: "video/webm", size: blob.size }),
+        body: JSON.stringify({ action: "sign", lessonId: selectedLessonId, fileName: name, contentType, size: blob.size }),
       });
       const signed = await signResponse.json();
       if (!signResponse.ok) throw new Error(signed.error || "تعذّر تجهيز الرفع.");
@@ -147,8 +452,9 @@ export default function MotionStudioPage() {
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
       );
-      const { error: uploadError } = await supabase.storage.from("lesson-media")
-        .uploadToSignedUrl(signed.path, signed.token, blob, { contentType: "video/webm", upsert: false });
+      const { error: uploadError } = await supabase.storage
+        .from("lesson-media")
+        .uploadToSignedUrl(signed.path, signed.token, blob, { contentType, upsert: false });
       if (uploadError) throw uploadError;
       const finishResponse = await fetch("/api/admin/lesson-video", {
         method: "POST",
@@ -156,106 +462,361 @@ export default function MotionStudioPage() {
         body: JSON.stringify({ action: "finish", lessonId: selectedLessonId, path: signed.path }),
       });
       const finished = await finishResponse.json();
-      if (!finishResponse.ok) throw new Error(finished.error || "تم الرفع لكن تعذّر ربط الفيديو بالدرس.");
-      setLessons(current => current.map(lesson => lesson.id === selectedLessonId ? { ...lesson, video_path: signed.path, video_url: null } : lesson));
-      setNotice("تم رفع فيديو الاستوديو وربطه بدرس: " + (selectedLesson?.title || "") + " بنجاح.");
+      if (!finishResponse.ok) throw new Error(finished.error || "تم الرفع لكن تعذّر ربط الفيلم بالدرس.");
+      setLessons((list) => list.map((l) => (l.id === selectedLessonId ? { ...l, video_path: signed.path, video_url: null } : l)));
+      const previous = finished.previousPath || finished.previousUrl;
+      setNotice(
+        `تم رفع الفيلم وربطه بدرس «${selectedLesson?.title ?? ""}».${previous ? ` الفيديو السابق محفوظ في المخزن بمساره: ${previous}` : ""}`,
+      );
+      setConfirmReplace(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "فشل رفع الفيديو أو ربطه.");
+      setNotice(error instanceof Error ? error.message : "فشل رفع الفيلم أو ربطه.");
     } finally {
       setUploading(false);
     }
-  }
+  };
 
-  function exportVideo() {
-    const canvas = canvasRef.current;
-    if (!canvas || !("MediaRecorder" in window) || !canvas.captureStream) { setNotice("المتصفح الحالي لا يدعم تسجيل المعاينة."); return; }
-    const stream = canvas.captureStream(30);
-    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
-    const recorder = new MediaRecorder(stream, { mimeType: mime });
-    const chunks: BlobPart[] = [];
-    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: "video/webm" });
-      const url = URL.createObjectURL(blob);
-      setExportUrl(url); setRecording(false); setNotice("اكتمل التصدير بصيغة WebM. يمكنك تنزيل الملف ومراجعته.");
-      stream.getTracks().forEach(track => track.stop());
-    };
-    recorderRef.current = recorder;
-    setExportUrl(""); setRecording(true); setPlaying(true); setNotice("جارٍ تسجيل المشهد الحالي لمدة 8 ثوانٍ…");
-    recorder.start();
-    window.setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, 8000);
-  }
-
-  return <div className="space-y-6" dir="rtl">
-    <section className="overflow-hidden rounded-3xl bg-[#1a0130] p-5 text-white shadow-xl sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-xs font-bold tracking-[.2em] text-[#f2aaf0]">ABASS ACADEMY</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">استوديو موشن جرافيك</h2><p className="mt-2 max-w-2xl text-sm text-white/70">حوّل نصوص دروس اللغة العربية إلى مشاهد تعليمية زجاجية متحركة.</p></div>
-        <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs">نسخة تجريبية · مجانية</span>
-      </div>
-    </section>
-
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,.8fr)]">
-      <section className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-extrabold text-navy">معاينة الفيديو</h3><span className="text-xs text-slate-500">16:9 · 1280 × 720</span></div>
-        <div className="overflow-hidden rounded-2xl border border-purple-950/20 bg-[#1a0130]">
-          <canvas ref={canvasRef} width={1280} height={720} className="block aspect-video w-full" aria-label="معاينة مشهد موشن جرافيك تعليمي" />
+  /* --------------------------------- الواجهة --------------------------------- */
+  return (
+    <div className="space-y-6" dir="rtl">
+      <section className="overflow-hidden rounded-3xl bg-[#1a0130] p-5 text-white shadow-xl sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold tracking-[.2em] text-[#f2aaf0]">ABASS ACADEMY</p>
+            <h2 className="mt-2 text-2xl font-black sm:text-3xl">استوديو موشن جرافيك</h2>
+            <p className="mt-2 max-w-2xl text-sm text-white/70">حوّل نصوص دروس اللغة العربية إلى فيلم تعليمي كامل بمشاهد متحركة وصوت.</p>
+          </div>
+          <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs">نسخة تطوير · تجريبية</span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-gold" onClick={() => setPlaying(v => !v)}>{playing ? "إيقاف الحركة" : "تشغيل الحركة"}</button>
-          <button className="btn-ghost" onClick={exportVideo} disabled={recording}>{recording ? "جارٍ التصدير…" : "تصدير الفيديو WebM"}</button>
-          <button className="btn-ghost" onClick={speaking ? stopSpeaking : speakArabic}>{speaking ? "إيقاف التعليق الصوتي" : "استمع للتعليق العربي"}</button>
-          {exportUrl && <a className="btn-gold" href={exportUrl} download="abass-motion-preview.webm">تنزيل الفيديو</a>}
-        </div>
-        <div className="grid gap-3 rounded-xl border border-purple-100 bg-purple-50/60 p-4 sm:grid-cols-2">
-          <label className="block sm:col-span-2">
-            <span className="label">اختر الكورس</span>
-            <select className="input w-full" value={selectedCourseId} onChange={event => setSelectedCourseId(event.target.value)}>
-              <option value="">اختر كورساً</option>
-              {courses.map(course => <option key={course.id} value={course.id}>{course.title}{course.grade ? " · " + course.grade : ""}</option>)}
-            </select>
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(330px,.85fr)]">
+        <section className="card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-extrabold text-navy">معاينة الفيلم</h3>
+            <span className="text-xs text-slate-500">
+              {storyboard.ratio === "16:9" ? "16:9 · 1920×1080" : "9:16 · 1080×1920"}
+            </span>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-purple-950/20 bg-[#12001f]">
+            <canvas ref={canvasRef} width={1920} height={1080} className="block w-full" aria-label="معاينة الفيلم التعليمي" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-gold" onClick={() => setPlaying((v) => !v)}>{playing ? "إيقاف المعاينة" : "تشغيل المعاينة"}</button>
+            <button
+              className="btn-ghost"
+              onClick={() => {
+                setPlaying(false);
+                timeRef.current = 0;
+                setTimeLabel(0);
+                drawAt(0);
+              }}
+            >
+              من البداية
+            </button>
+            <span className="text-xs text-slate-600">
+              {timeLabel.toFixed(1)} / {filmDuration.toFixed(1)} ثانية
+            </span>
+          </div>
+
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0.1, filmDuration)}
+            step={0.05}
+            value={Math.min(timeLabel, filmDuration)}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              setPlaying(false);
+              timeRef.current = next;
+              setTimeLabel(next);
+              drawAt(next);
+            }}
+            className="w-full accent-purple-600"
+            aria-label="شريط زمن الفيلم"
+          />
+
+          <div className="grid gap-2 rounded-xl border border-purple-100 bg-purple-50/60 p-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="label">مقاس الفيلم</span>
+              <select className="input w-full" value={storyboard.ratio} onChange={(e) => patchStoryboard({ ratio: e.target.value as Ratio })}>
+                <option value="16:9">أفقي 16:9 · يوتيوب</option>
+                <option value="9:16">رأسي 9:16 · هاتف وشورتس</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">التعليق الصوتي</span>
+              <select className="input w-full" value={narration ? "on" : "off"} onChange={(e) => setNarration(e.target.value === "on")}>
+                <option value="on">تشغيل التعليق مع المعاينة والتصدير</option>
+                <option value="off">بدون تعليق</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section className="card space-y-4">
+          <div>
+            <h3 className="text-lg font-extrabold text-navy">إعدادات الفيلم</h3>
+            <p className="mt-1 text-xs text-slate-500">النمط والقالب والنص، ثم توليد الستوري بورد.</p>
+          </div>
+          <label className="block">
+            <span className="label">عنوان الفيلم</span>
+            <input className="input w-full" value={storyboard.title} onChange={(e) => patchStoryboard({ title: e.target.value })} />
           </label>
-          <label className="block sm:col-span-2">
-            <span className="label">اختر الدرس</span>
-            <select className="input w-full" value={selectedLessonId} onChange={event => setSelectedLessonId(event.target.value)} disabled={!courseLessons.length}>
-              <option value="">اختر درساً</option>
-              {courseLessons.map(lesson => <option key={lesson.id} value={lesson.id}>{lesson.title}{lesson.video_path || lesson.video_url ? " · له فيديو حالي" : ""}</option>)}
-            </select>
-          </label>
-          <button className="btn-gold sm:col-span-2" onClick={uploadVideoToLesson} disabled={uploading || !exportUrl || !selectedLessonId}>
-            {uploading ? "جارٍ الرفع والربط..." : "رفع الفيديو وربطه بالدرس المختار"}
+          <div className="space-y-2">
+            <span className="label">نمط الفيلم</span>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(STYLE_LABEL) as VideoStyle[]).map((id) => (
+                <button
+                  type="button"
+                  key={id}
+                  onClick={() => patchStoryboard({ style: id })}
+                  className={`rounded-xl border p-3 text-center ${storyboard.style === id ? "border-purple-500 bg-purple-50 ring-2 ring-purple-100" : "border-slate-200 bg-white"}`}
+                >
+                  <b className="block text-sm text-navy">{STYLE_LABEL[id]}</b>
+                  <span className="mt-1 block text-[10px] text-slate-500">{STYLE_HINT[id]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <span className="label">قالب تعليمي</span>
+            <div className="grid grid-cols-2 gap-2">
+              {TEMPLATES.map((template) => (
+                <button
+                  type="button"
+                  key={template.id}
+                  onClick={() => applyStoryboard(template.build(), `تم تحميل قالب «${template.label}». املأ النصوص بين الأقواس.`)}
+                  className="rounded-xl border border-slate-200 bg-white p-2 text-right hover:border-purple-300"
+                >
+                  <b className="block text-sm text-navy">{template.label}</b>
+                  <span className="mt-1 block text-[10px] text-slate-500">{template.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-ghost w-full"
+            onClick={() => applyStoryboard(masdarPreset(), "تم تحميل ستوري بورد «اسم المفعول» (٣٠ ثانية). راجعه قبل التصدير.")}
+          >
+            تحميل ستوري بورد «اسم المفعول» التجريبي
           </button>
-          <p className="text-xs leading-6 text-slate-600 sm:col-span-2">سيحل الفيديو الجديد محل الفيديو المرتبط حالياً بهذا الدرس. لا يتم تغيير محتوى الدرس أو حذفه.</p>
-        </div>
-        <p className="text-xs leading-6 text-slate-500">{notice}</p>
-      </section>
+          <label className="block">
+            <span className="label">الهوك الافتتاحي</span>
+            <input className="input w-full" value={storyboard.hook} onChange={(e) => patchStoryboard({ hook: e.target.value })} placeholder="سؤال أو لغز يجذب الطالب..." />
+          </label>
+          <label className="block">
+            <span className="label">نص الدرس</span>
+            <textarea className="input min-h-32 w-full" value={storyboard.script} onChange={(e) => patchStoryboard({ script: e.target.value })} placeholder="اكتب نص الدرس هنا…" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-gold" onClick={generateScenes}>تحويل النص إلى مشاهد</button>
+            <button className="btn-ghost" onClick={saveProjectToServer} disabled={savingProject || projectsAvailable === false}>
+              {savingProject ? "جارٍ الحفظ..." : "حفظ المشروع على السيرفر"}
+            </button>
+          </div>
+          {projectsAvailable === false && (
+            <p className="text-xs leading-6 text-amber-700">حفظ المشاريع على السيرفر غير متاح دلوقتي (الجدول لسه مش متطبق)، والمشروع بيتحفظ على جهازك تلقائيًا.</p>
+          )}
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm">
+            <div>
+              <span className="text-slate-500">عدد المشاهد</span>
+              <b className="block text-xl text-navy">{storyboard.scenes.length}</b>
+            </div>
+            <div>
+              <span className="text-slate-500">المدة الكلية</span>
+              <b className="block text-xl text-navy">{filmDuration.toFixed(1)} ث</b>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <section className="card space-y-4">
-        <div><h3 className="text-lg font-extrabold text-navy">مصنع المشاهد</h3><p className="mt-1 text-xs text-slate-500">اختر أسلوب العرض، اكتب الهوك ونص الدرس، ثم أنشئ Storyboard.</p></div>
-        <div className="space-y-2"><span className="label">نمط الفيديو</span><div className="grid grid-cols-3 gap-2">{([{id:"cinematic",label:"سينمائي",desc:"هوك ومؤثرات بصرية"},{id:"blackboard",label:"سبورة ذكية",desc:"قواعد وإعراب"},{id:"story",label:"قصة تعليمية",desc:"سرد ومواقف"}] as const).map(item => <button type="button" key={item.id} onClick={() => setVideoStyle(item.id)} className={"rounded-xl border p-3 text-center " + (videoStyle === item.id ? "border-purple-500 bg-purple-50 ring-2 ring-purple-100" : "border-slate-200 bg-white")}><b className="block text-sm text-navy">{item.label}</b><span className="mt-1 block text-[10px] text-slate-500">{item.desc}</span></button>)}</div></div>
-        <label className="block"><span className="label">الهوك الافتتاحي (أول 3 ثوانٍ)</span><input className="input w-full" value={hook} onChange={e => setHook(e.target.value)} placeholder="سؤال أو لغز يجذب الطالب..." /></label>
-        <label className="block"><span className="label">نص الدرس أو التعليق الصوتي</span><textarea className="input min-h-36 w-full" value={script} onChange={e => setScript(e.target.value)} placeholder="اكتب نص الدرس هنا…" /></label>
-        <div className="flex flex-wrap gap-2"><button className="btn-gold" onClick={generate}>تحويل النص إلى مشاهد</button><button className="btn-ghost" onClick={saveProject}>حفظ المشروع على جهازي</button></div>
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm"><div><span className="text-slate-500">عدد المشاهد</span><b className="block text-xl text-navy">{scenes.length}</b></div><div><span className="text-slate-500">المدة التقديرية</span><b className="block text-xl text-navy">{totalDuration.toFixed(1)} ثانية</b></div></div>
-      </section>
-    </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-extrabold text-navy">لوحة الستوري بورد</h3>
+          <button className="btn-ghost" onClick={addScene}>إضافة مشهد</button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {storyboard.scenes.map((scene, index) => (
+            <button
+              key={scene.id}
+              onClick={() => setActiveId(scene.id)}
+              className={`rounded-2xl border p-4 text-right transition ${scene.id === activeId ? "border-purple-500 bg-purple-50 ring-2 ring-purple-100" : "border-slate-200 bg-white hover:border-purple-300"}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-purple-700">المشهد {index + 1}</span>
+                <span className="text-xs text-slate-500">{scene.duration} ث</span>
+              </div>
+              <b className="mt-2 block text-navy">{scene.title || "بدون عنوان"}</b>
+              <span className="mt-1 block line-clamp-2 text-xs leading-6 text-slate-600">{scene.text}</span>
+              <span className="mt-2 inline-block rounded-full bg-slate-100 px-2 py-1 text-[11px] text-slate-600">{TYPE_LABEL[scene.type]}</span>
+            </button>
+          ))}
+        </div>
 
-    <section className="card space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-extrabold text-navy">لوحة Storyboard</h3><span className="text-xs text-slate-500">اختر مشهداً لتعديله ومعاينته</span></div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {scenes.map((scene, index) => <button key={scene.id} onClick={() => setActiveId(scene.id)} className={"rounded-2xl border p-4 text-right transition " + (scene.id === activeId ? "border-purple-500 bg-purple-50 ring-2 ring-purple-100" : "border-slate-200 bg-white hover:border-purple-300")}>
-          <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-purple-700">المشهد {index + 1}</span><span className="text-xs text-slate-500">{scene.duration} ث</span></div>
-          <b className="mt-2 block text-navy">{scene.title}</b><span className="mt-1 block line-clamp-2 text-xs leading-6 text-slate-600">{scene.text}</span><span className="mt-2 inline-block rounded-full bg-slate-100 px-2 py-1 text-[11px] text-slate-600">{typeLabels[scene.type] ?? scene.type}</span>
-        </button>)}
+        {activeScene && (
+          <div className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
+            <label>
+              <span className="label">عنوان المشهد</span>
+              <input className="input w-full" value={activeScene.title} onChange={(e) => updateScene({ title: e.target.value })} />
+            </label>
+            <label>
+              <span className="label">نوع المشهد</span>
+              <select className="input w-full" value={activeScene.type} onChange={(e) => updateScene({ type: e.target.value as SceneType })}>
+                {SCENE_TYPES.map((type) => (
+                  <option key={type} value={type}>{TYPE_LABEL[type]}</option>
+                ))}
+              </select>
+            </label>
+            <label className="sm:col-span-2">
+              <span className="label">النص الظاهر على الشاشة</span>
+              <textarea className="input min-h-20 w-full" value={activeScene.text} onChange={(e) => updateScene({ text: e.target.value })} />
+            </label>
+            <label>
+              <span className="label">العنوان الفرعي</span>
+              <input className="input w-full" value={activeScene.subtitle} onChange={(e) => updateScene({ subtitle: e.target.value })} />
+            </label>
+            <label>
+              <span className="label">المدة بالثواني</span>
+              <input
+                className="input w-full"
+                type="number"
+                min={1}
+                max={30}
+                step={0.5}
+                value={activeScene.duration}
+                onChange={(e) => updateScene({ duration: Number(e.target.value) })}
+              />
+            </label>
+            {(activeScene.type === "cards" || activeScene.type === "compare" || activeScene.type === "device") && (
+              <label className="sm:col-span-2">
+                <span className="label">
+                  {activeScene.type === "device" ? "الاختيارات (حط ✓ جنب الإجابة الصحيحة)" : "البنود (كل بند في سطر، والزوج «أ ← ب» أو «أ | ب»)"}
+                </span>
+                <textarea
+                  className="input min-h-24 w-full"
+                  value={activeScene.items.join("\n")}
+                  onChange={(e) => updateScene({ items: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })}
+                />
+              </label>
+            )}
+            {activeScene.type === "compare" && (
+              <label className="sm:col-span-2">
+                <span className="label">عنوانا العمودين (بفاصلة)</span>
+                <input
+                  className="input w-full"
+                  value={activeScene.headers.join(" | ")}
+                  onChange={(e) => updateScene({ headers: e.target.value.split("|").map((x) => x.trim()) })}
+                />
+              </label>
+            )}
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <button className="btn-ghost" onClick={() => moveScene(-1)}>تقديم</button>
+              <button className="btn-ghost" onClick={() => moveScene(1)}>تأخير</button>
+              <button className="btn-ghost" onClick={duplicateScene}>نسخ المشهد</button>
+              <button className="btn-ghost border-red-200 text-red-700" disabled={storyboard.scenes.length < 2} onClick={removeScene}>حذف المشهد</button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="card space-y-3">
+          <h3 className="text-lg font-extrabold text-navy">تصدير الفيلم</h3>
+          <p className="text-xs leading-6 text-slate-600">
+            التصدير بيسجل الفيلم كامل بمشاهده كلها بالمدة الكلية {filmDuration.toFixed(1)} ثانية. الصوت بيتم التقاطه من صوت التاب لو المتصفح سمح؛
+            لو مش متاح، الفيلم بيتسجل من غير صوت وهنقولك صريح.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-gold" onClick={() => exportFilm(true)} disabled={exporting}>
+              {exporting ? `جارٍ التصدير… ${Math.round(exportProgress * 100)}%` : "تصدير الفيلم بالصوت"}
+            </button>
+            <button className="btn-ghost" onClick={() => exportFilm(false)} disabled={exporting}>تصدير بدون صوت</button>
+            {exportUrl && (
+              <a className="btn-gold" href={exportUrl} download={fileName()}>
+                تنزيل الفيلم ({exportExt.toUpperCase()} · {(exportSize / 1024 / 1024).toFixed(1)} ميجا)
+              </a>
+            )}
+          </div>
+          {exporting && (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full bg-purple-600 transition-all" style={{ width: `${Math.round(exportProgress * 100)}%` }} />
+            </div>
+          )}
+          {audioWarning && <p className="text-xs font-bold text-amber-700">{audioWarning}</p>}
+          <p className="text-xs leading-6 text-slate-500">{notice}</p>
+        </section>
+
+        <section className="card space-y-3">
+          <h3 className="text-lg font-extrabold text-navy">ربط الفيلم بدرس</h3>
+          <label className="block">
+            <span className="label">اختر الكورس</span>
+            <select className="input w-full" value={selectedCourseId} onChange={(e) => { setSelectedCourseId(e.target.value); setSelectedLessonId(""); setConfirmReplace(false); }}>
+              <option value="">اختر كورساً</option>
+              {courses.map((course) => (
+                <option key={course.id} value={course.id}>{course.title}{course.grade ? " · " + course.grade : ""}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">اختر الدرس</span>
+            <select
+              className="input w-full"
+              value={selectedLessonId}
+              onChange={(e) => { setSelectedLessonId(e.target.value); setConfirmReplace(false); }}
+              disabled={!courseLessons.length}
+            >
+              <option value="">{courseLessons.length ? "اختر درساً" : "اختر كورساً أولاً"}</option>
+              {courseLessons.map((lesson) => (
+                <option key={lesson.id} value={lesson.id}>
+                  {lesson.title}{lesson.video_path || lesson.video_url ? " · له فيديو حالي" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          {lessonError && <p className="text-xs font-bold text-red-700">{lessonError}</p>}
+          {lessonHasVideo && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-6 text-amber-900">
+              <b className="block">الدرس ده عليه فيديو بالفعل.</b>
+              الفيديو الحالي: {selectedLesson?.video_path || selectedLesson?.video_url}
+              <label className="mt-2 flex items-center gap-2">
+                <input type="checkbox" checked={confirmReplace} onChange={(e) => setConfirmReplace(e.target.checked)} />
+                أوافق على استبدال الفيديو الحالي (الملف القديم هيفضل محفوظ في المخزن)
+              </label>
+            </div>
+          )}
+          <button
+            className="btn-gold w-full"
+            onClick={uploadToLesson}
+            disabled={uploading || !exportUrl || !selectedLessonId || (lessonHasVideo && !confirmReplace)}
+          >
+            {uploading ? "جارٍ الرفع والربط..." : "رفع الفيلم وربطه بالدرس المختار"}
+          </button>
+          <p className="text-xs leading-6 text-slate-500">محتوى الدرس نفسه مش بيتغير، ومفيش أي حذف لأي فيديو قديم.</p>
+        </section>
       </div>
-      {activeScene && <div className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
-        <label><span className="label">عنوان المشهد</span><input className="input w-full" value={activeScene.title} onChange={e => updateScene("title", e.target.value)} /></label>
-        <label><span className="label">العنوان الفرعي</span><input className="input w-full" value={activeScene.subtitle} onChange={e => updateScene("subtitle", e.target.value)} /></label>
-        <label className="sm:col-span-2"><span className="label">النص الظاهر على الشاشة</span><textarea className="input min-h-20 w-full" value={activeScene.text} onChange={e => updateScene("text", e.target.value)} /></label>
-        <label><span className="label">نوع المشهد</span><select className="input w-full" value={activeScene.type} onChange={e => updateScene("type", e.target.value)}>{Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label><span className="label">المدة بالثواني</span><input className="input w-full" type="number" min="2.5" max="7" step=".5" value={activeScene.duration} onChange={e => updateScene("duration", Number(e.target.value))} /></label>
-        <div className="flex flex-wrap gap-2 sm:col-span-2"><button className="btn-ghost" onClick={() => { const id = Date.now(); const copy = { ...activeScene, id, title: activeScene.title + " – نسخة" }; setScenes(list => [...list, copy]); setActiveId(id); }}>نسخ المشهد</button><button className="btn-ghost border-red-200 text-red-700" disabled={scenes.length < 2} onClick={() => { const next = scenes.filter(s => s.id !== activeId); setScenes(next); setActiveId(next[0].id); }}>حذف المشهد</button></div>
-      </div>}
-    </section>
-    <p className="text-xs leading-6 text-slate-500">يُرفع ملف WebM إلى مخزن lesson-media الحالي ويُربط بالدرس المختار عبر مسار الرفع المعتمد في الأكاديمية. التعليق الصوتي التجريبي يعمل في المتصفح ولا يُدمج داخل ملف الفيديو حالياً.</p>
-  </div>;
+
+      {projects.length > 0 && (
+        <section className="card space-y-3">
+          <h3 className="text-lg font-extrabold text-navy">مشاريعي المحفوظة على السيرفر</h3>
+          <ul className="space-y-2">
+            {projects.map((project) => (
+              <li key={project.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3">
+                <div>
+                  <b className="block text-navy">{project.title}</b>
+                  <span className="text-xs text-slate-500">{STYLE_LABEL[project.style]} · {project.ratio} · {project.updated_at?.slice(0, 16).replace("T", " ")}</span>
+                </div>
+                <div className="flex gap-2">
+                  <button className="btn-ghost" onClick={() => applyStoryboard(project.data, `تم فتح المشروع «${project.title}».`)}>فتح</button>
+                  <button className="btn-ghost border-red-200 text-red-700" onClick={() => deleteProject(project.id)}>حذف</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
 }

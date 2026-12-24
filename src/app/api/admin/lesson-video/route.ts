@@ -72,9 +72,11 @@ export async function POST(request: Request) {
       }
       const { data: uploadedFiles, error: storageReadError } = await s.storage.from('lesson-media').list(lessonId, { search: fileName });
       if (storageReadError || !uploadedFiles?.some((file: any) => file.name === fileName)) return NextResponse.json({ error: 'لم نعثر على ملف الفيديو المرفوع. أعد الرفع ثم حاول الربط.' }, { status: 400 });
+      // نحتفظ بمسار الفيديو السابق ونرجّعه للواجهة قبل الاستبدال (الملف القديم لا يُحذف من المخزن)
+      const { data: before } = await s.from('lessons').select('video_path,video_url').eq('id', lessonId).maybeSingle();
       const { error } = await s.from('lessons').update({ video_path: path, video_url: null }).eq('id', lessonId);
       if (error) return NextResponse.json({ error: 'تم رفع الملف لكن تعذّر ربطه بالدرس: ' + error.message }, { status: 500 });
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, previousPath: before?.video_path ?? null, previousUrl: before?.video_url ?? null });
     }
 
     return NextResponse.json({ error: 'طلب غير معروف.' }, { status: 400 });
