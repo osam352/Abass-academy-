@@ -337,53 +337,11 @@ export default function MotionStudioPage() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const exportFilm = async (withAudio: boolean) => {
-    const canvas = canvasRef.current;
+  const recordFilm = async (mime: string, withAudio: boolean, audioTracks: MediaStreamTrack[]) => {
+    const canvas = canvasRef.current!;
     const sb = sbRef.current;
-    if (!canvas || !sb.scenes.length) {
-      setNotice("أضف مشهداً واحداً على الأقل قبل التصدير.");
-      return;
-    }
-    if (!("MediaRecorder" in window) || !canvas.captureStream) {
-      setNotice("المتصفح الحالي لا يدعم تسجيل الفيديو من الكانفس.");
-      return;
-    }
-    setPlaying(false);
-    setExporting(true);
-    setExportUrl("");
-    setExportSize(0);
-    setAudioWarning("");
-    setExportProgress(0);
-    timeRef.current = 0;
-    drawAt(0);
-
     const videoStream = canvas.captureStream(30);
-    let display: MediaStream | null = null;
-    let audioTracks: MediaStreamTrack[] = [];
-    if (withAudio) {
-      try {
-        const md = navigator.mediaDevices as MediaDevices & { getDisplayMedia?: (c?: unknown) => Promise<MediaStream> };
-        if (!md?.getDisplayMedia) throw new Error("unsupported");
-        display = await md.getDisplayMedia({
-          video: true,
-          audio: true,
-          preferCurrentTab: true,
-          selfBrowserSurface: "include",
-          systemAudio: "include",
-        } as unknown as DisplayMediaStreamOptions);
-        audioTracks = display.getAudioTracks();
-        if (!audioTracks.length) setAudioWarning("المتصفح لم يشارك صوت التاب، فالفيديو هيتسجل من غير صوت.");
-      } catch {
-        display = null;
-        audioTracks = [];
-        setAudioWarning("تعذّر التقاط صوت التاب على المتصفح ده، فالفيديو هيتسجل من غير صوت.");
-      }
-    }
-
     const combined = new MediaStream([...videoStream.getVideoTracks(), ...audioTracks]);
-    const candidates = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-    const mime = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
-    const ext = mime.includes("mp4") ? "mp4" : "webm";
     let recorder: MediaRecorder;
     try {
       recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 128_000 });
@@ -395,7 +353,7 @@ export default function MotionStudioPage() {
       if (event.data.size) chunks.push(event.data);
     };
     const stopped = new Promise<Blob>((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || mime }));
     });
 
     const total = Math.max(0.1, totalDuration(sb.scenes));
@@ -428,21 +386,80 @@ export default function MotionStudioPage() {
     if (recorder.state !== "inactive") recorder.stop();
     const blob = await stopped;
     videoStream.getTracks().forEach((track) => track.stop());
-    display?.getTracks().forEach((track) => track.stop());
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    return { blob, mime: recorder.mimeType || mime, total };
+  };
 
-    setExportUrl(URL.createObjectURL(blob));
-    setExportExt(ext);
-    setExportSize(blob.size);
-    setExporting(false);
-    setExportProgress(1);
-    setTimeLabel(0);
+  const exportFilm = async (withAudio: boolean) => {
+    const canvas = canvasRef.current;
+    const sb = sbRef.current;
+    if (!canvas || !sb.scenes.length) {
+      setNotice("أضف مشهداً واحداً على الأقل قبل التصدير.");
+      return;
+    }
+    if (!("MediaRecorder" in window) || !canvas.captureStream) {
+      setNotice("المتصفح الحالي لا يدعم تسجيل الفيديو من الكانفس.");
+      return;
+    }
+    setPlaying(false);
+    setExporting(true);
+    setExportUrl("");
+    setExportSize(0);
+    setAudioWarning("");
+    setExportProgress(0);
     timeRef.current = 0;
     drawAt(0);
-    const audioOk = withAudio && audioTracks.length > 0;
-    setNotice(
-      `تم تصدير الفيلم كامل: ${total.toFixed(1)} ثانية · ${ext.toUpperCase()} · ${(blob.size / 1024 / 1024).toFixed(1)} ميجا · ${audioOk ? "بالصوت" : "من غير صوت"}.`,
-    );
+
+    let display: MediaStream | null = null;
+    let audioTracks: MediaStreamTrack[] = [];
+    if (withAudio) {
+      try {
+        const md = navigator.mediaDevices as MediaDevices & { getDisplayMedia?: (c?: unknown) => Promise<MediaStream> };
+        if (!md?.getDisplayMedia) throw new Error("unsupported");
+        display = await md.getDisplayMedia({
+          video: true,
+          audio: true,
+          preferCurrentTab: true,
+          selfBrowserSurface: "include",
+          systemAudio: "include",
+        } as unknown as DisplayMediaStreamOptions);
+        audioTracks = display.getAudioTracks();
+        if (!audioTracks.length) setAudioWarning("المتصفح لم يشارك صوت التاب، فالفيديو هيتسجل من غير صوت.");
+      } catch {
+        display = null;
+        audioTracks = [];
+        setAudioWarning("تعذّر التقاط صوت التاب على المتصفح ده، فالفيديو هيتسجل من غير صوت.");
+      }
+    }
+
+    try {
+      const preferred = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"]
+        .find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
+      let result = await recordFilm(preferred, withAudio, audioTracks);
+      let ext = result.mime.includes("mp4") ? "mp4" : "webm";
+      // لو المتصفح قال إنه بيدعم MP4 وفشل فعليًا (ملف فاضي)، نعيد التسجيل بـWebM بدل ما نسلم ملف تالف
+      if (result.blob.size < 5000 && ext === "mp4") {
+        setAudioWarning("المتصفح ادّعى دعم MP4 لكن الملف طلع فاضي، أعدنا التسجيل بصيغة WebM.");
+        result = await recordFilm("video/webm;codecs=vp9", withAudio, audioTracks);
+        ext = "webm";
+      }
+
+      setExportUrl(URL.createObjectURL(result.blob));
+      setExportExt(ext);
+      setExportSize(result.blob.size);
+      setNotice(
+        `تم تصدير الفيلم كامل: ${result.total.toFixed(1)} ثانية · ${ext.toUpperCase()} · ${(result.blob.size / 1024 / 1024).toFixed(1)} ميجا · ${withAudio && audioTracks.length ? "بالصوت" : "من غير صوت"}.`,
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? `تعذّر التصدير: ${error.message}` : "تعذّر التصدير.");
+    } finally {
+      display?.getTracks().forEach((track) => track.stop());
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      setExporting(false);
+      setExportProgress(1);
+      setTimeLabel(0);
+      timeRef.current = 0;
+      drawAt(0);
+    }
   };
 
   const fileName = () => {
@@ -756,8 +773,9 @@ export default function MotionStudioPage() {
         <section className="card space-y-3">
           <h3 className="text-lg font-extrabold text-navy">تصدير الفيلم</h3>
           <p className="text-xs leading-6 text-slate-600">
-            التصدير بيسجل الفيلم كامل بمشاهده كلها بالمدة الكلية {filmDuration.toFixed(1)} ثانية. الصوت بيتم التقاطه من صوت التاب لو المتصفح سمح؛
-            لو مش متاح، الفيلم بيتسجل من غير صوت وهنقولك صريح.
+            التصدير بيسجل الفيلم كامل بمشاهده كلها بالمدة الكلية {filmDuration.toFixed(1)} ثانية، فخلي التاب مفتوح قدامك لحد ما يخلص.
+            الصوت بيتم التقاطه من صوت التاب لو المتصفح سمح (لازم تختار «مشاركة صوت التاب»)؛ ولو مش متاح، الفيلم بيتسجل من غير صوت وهنقولك صريح.
+            وللأمانة: صوت القراءة الآلية في المتصفح مش مضمون إنه يتلقط في كل الأجهزة.
           </p>
           <div className="flex flex-wrap gap-2">
             <button className="btn-gold" onClick={() => exportFilm(true)} disabled={exporting}>
