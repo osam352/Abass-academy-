@@ -17,6 +17,7 @@ import {
   totalDuration,
 } from "./engine";
 import type { Project, Ratio, Scene, SceneType, Storyboard, VideoStyle } from "./types";
+import { synthesizeArabic, PIPER_ARABIC_MODEL_SIZE, PIPER_ARABIC_VOICE_LABEL } from "./piper-narration";
 
 const STORAGE_KEY = "abass-motion-studio-v2";
 
@@ -83,6 +84,14 @@ export default function MotionStudioPage() {
   const [narration, setNarration] = useState(true);
   const [arabicVoices, setArabicVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
+  const [narrationEngine, setNarrationEngine] = useState<"device" | "piper">("device");
+  const [piperBusy, setPiperBusy] = useState(false);
+  const [piperStatus, setPiperStatus] = useState("لم يتم تحميل المحرك بعد.");
+  const [piperAudioUrl, setPiperAudioUrl] = useState("");
+  const piperAudioRef = useRef<HTMLAudioElement | null>(null);
+  const piperNarrationRef = useRef<Map<string, string>>(new Map());
+  const narrationEngineRef = useRef(narrationEngine);
+  narrationEngineRef.current = narrationEngine;
 
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
@@ -417,7 +426,16 @@ export default function MotionStudioPage() {
         const pos = locate(sb.scenes, t);
         if (pos.index !== lastScene) {
           lastScene = pos.index;
-          if (withAudio && narrationRef.current) speakScene(sb.scenes[pos.index]);
+          if (withAudio && narrationRef.current) {
+            if (narrationEngineRef.current === "piper") {
+              const audio = piperAudioRef.current;
+              const url = piperNarrationRef.current.get(sb.scenes[pos.index].id);
+              if (audio && url) {
+                audio.pause(); audio.src = url; audio.currentTime = 0;
+                void audio.play().catch(() => setAudioWarning("تعذّر تشغيل ملف التعليق الصوتي داخل تسجيل الفيلم."));
+              }
+            } else speakScene(sb.scenes[pos.index]);
+          }
         }
         timeRef.current = Math.min(total, t);
         drawAt(timeRef.current);
@@ -461,6 +479,26 @@ export default function MotionStudioPage() {
 
     let display: MediaStream | null = null;
     let audioTracks: MediaStreamTrack[] = [];
+    if (withAudio && narrationEngine === "piper") {
+      try {
+        const prepared = new Map<string, string>();
+        for (let index = 0; index < sb.scenes.length; index += 1) {
+          const scene = sb.scenes[index];
+          setNotice(`إنشاء التعليق الصوتي المستقل: المشهد ${index + 1} من ${sb.scenes.length}...`);
+          const blob = await synthesizeArabic([scene.title, scene.text].filter(Boolean).join(". "), (progress) => {
+            if (progress.total && progress.loaded) setPiperStatus(`تحميل مكونات المحرك ${Math.round((progress.loaded / progress.total) * 100)}٪`);
+          });
+          prepared.set(scene.id, URL.createObjectURL(blob));
+        }
+        piperNarrationRef.current.forEach((url) => URL.revokeObjectURL(url));
+        piperNarrationRef.current = prepared;
+        setPiperStatus("تم تجهيز التعليق الصوتي لكل المشاهد.");
+      } catch (error) {
+        setNotice(error instanceof Error ? `فشل إنشاء التعليق الصوتي: ${error.message}` : "فشل إنشاء التعليق الصوتي.");
+        setExporting(false);
+        return;
+      }
+    }
     if (withAudio) {
       try {
         const md = navigator.mediaDevices as MediaDevices & { getDisplayMedia?: (c?: unknown) => Promise<MediaStream> };
@@ -504,6 +542,7 @@ export default function MotionStudioPage() {
     } finally {
       display?.getTracks().forEach((track) => track.stop());
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      piperAudioRef.current?.pause();
       setExporting(false);
       setExportProgress(1);
       setTimeLabel(0);
@@ -602,6 +641,7 @@ export default function MotionStudioPage() {
   /* --------------------------------- الواجهة --------------------------------- */
   return (
     <div className="space-y-6" dir="rtl">
+      <audio ref={piperAudioRef} className="hidden" preload="auto" />
       <section className="overflow-hidden rounded-3xl bg-[#1a0130] p-5 text-white shadow-xl sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -676,7 +716,32 @@ export default function MotionStudioPage() {
               </select>
             </label>
             <label className="block sm:col-span-2">
-              <span className="label">الصوت العربي المتاح على جهازك</span>
+              <span className="label">محرك التعليق الصوتي</span>
+              <select className="input w-full" value={narrationEngine} onChange={(e) => setNarrationEngine(e.target.value as "device" | "piper")}>
+                <option value="device">صوت الجهاز (إن كان مثبتًا)</option>
+                <option value="piper">Piper مستقل · صوت رجالي عربي</option>
+              </select>
+              {narrationEngine === "piper" ? (
+                <div className="mt-3 space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3">
+                  <b className="block text-sm text-sky-950">{PIPER_ARABIC_VOICE_LABEL}</b>
+                  <p className="text-xs leading-6 text-sky-900">يعمل داخل المتصفح دون إرسال نص الدرس إلى خادم توليد صوت. التنزيل الأول للموديل يقارب {PIPER_ARABIC_MODEL_SIZE} ويُخزّن محليًا للمرات التالية. الصوت أردني فصيح وليس مصريًا.</p>
+                  <button type="button" className="btn-ghost" disabled={piperBusy} onClick={async () => {
+                    setPiperBusy(true); setPiperStatus("جارٍ تحميل المحرك والصوت لأول مرة...");
+                    try {
+                      const blob = await synthesizeArabic("مرحبًا بكم في أكاديمية عباس. هذا اختبار للصوت العربي المستقل. نتعلم اللغة العربية بطريقة واضحة وممتعة.", (progress) => {
+                        if (progress.total && progress.loaded) setPiperStatus(`تحميل مكونات الصوت ${Math.round((progress.loaded / progress.total) * 100)}٪`);
+                      });
+                      if (piperAudioUrl) URL.revokeObjectURL(piperAudioUrl);
+                      setPiperAudioUrl(URL.createObjectURL(blob)); setPiperStatus("تم إنشاء عينة صوتية. اضغط تشغيل للاستماع.");
+                    } catch (error) { setPiperStatus(error instanceof Error ? `تعذّر تشغيل المحرك: ${error.message}` : "تعذّر تشغيل محرك الصوت."); }
+                    finally { setPiperBusy(false); }
+                  }}>{piperBusy ? "جارٍ تجهيز الصوت..." : "تحميل المحرك وإنشاء عينة صوتية"}</button>
+                  {piperAudioUrl && <div className="space-y-2"><audio controls className="w-full" src={piperAudioUrl} /><a className="btn-ghost inline-block" href={piperAudioUrl} download="abass-arabic-voice-test.wav">تنزيل عينة الصوت WAV</a></div>}
+                  <p className="text-xs text-sky-900">{piperStatus}</p>
+                </div>
+              ) : (
+                <>
+              <span className="label mt-3 block">الصوت العربي المتاح على جهازك</span>
               <select className="input w-full" value={selectedVoiceURI} onChange={(e) => setSelectedVoiceURI(e.target.value)} disabled={!arabicVoices.length}>
                 {!arabicVoices.length && <option value="">لا يوجد صوت عربي مثبت في المتصفح</option>}
                 {arabicVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}{voice.default ? " · الافتراضي" : ""}</option>)}
@@ -685,6 +750,8 @@ export default function MotionStudioPage() {
                 <button type="button" className="btn-ghost" disabled={!("speechSynthesis" in window)} onClick={() => speakScene({ title: "مرحبًا بكم في أكاديمية عباس", text: "هذا اختبار للصوت العربي. نتعلم اللغة العربية بطريقة ممتعة وواضحة." } as Scene)}>اختبار الصوت العربي</button>
                 <span className="text-xs text-slate-500">الأصوات المعروضة مثبتة على جهازك فقط؛ لا يتم إرسال النص إلى خدمة خارجية.</span>
               </div>
+                </>
+              )}
             </label>
           </div>
         </section>
