@@ -479,26 +479,6 @@ export default function MotionStudioPage() {
 
     let display: MediaStream | null = null;
     let audioTracks: MediaStreamTrack[] = [];
-    if (withAudio && narrationEngine === "piper") {
-      try {
-        const prepared = new Map<string, string>();
-        for (let index = 0; index < sb.scenes.length; index += 1) {
-          const scene = sb.scenes[index];
-          setNotice(`إنشاء التعليق الصوتي المستقل: المشهد ${index + 1} من ${sb.scenes.length}...`);
-          const blob = await synthesizeArabic([scene.title, scene.text].filter(Boolean).join(". "), (progress) => {
-            if (progress.total && progress.loaded) setPiperStatus(`تحميل مكونات المحرك ${Math.round((progress.loaded / progress.total) * 100)}٪`);
-          });
-          prepared.set(scene.id, URL.createObjectURL(blob));
-        }
-        piperNarrationRef.current.forEach((url) => URL.revokeObjectURL(url));
-        piperNarrationRef.current = prepared;
-        setPiperStatus("تم تجهيز التعليق الصوتي لكل المشاهد.");
-      } catch (error) {
-        setNotice(error instanceof Error ? `فشل إنشاء التعليق الصوتي: ${error.message}` : "فشل إنشاء التعليق الصوتي.");
-        setExporting(false);
-        return;
-      }
-    }
     if (withAudio) {
       try {
         const md = navigator.mediaDevices as MediaDevices & { getDisplayMedia?: (c?: unknown) => Promise<MediaStream> };
@@ -519,6 +499,26 @@ export default function MotionStudioPage() {
       }
     }
 
+    if (withAudio && narrationEngine === "piper") {
+      try {
+        const prepared = new Map<string, string>();
+        for (let index = 0; index < sb.scenes.length; index += 1) {
+          const scene = sb.scenes[index];
+          setNotice(`إنشاء التعليق الصوتي المستقل: المشهد ${index + 1} من ${sb.scenes.length}...`);
+          const blob = await synthesizeArabic([scene.title, scene.text].filter(Boolean).join(". "), (progress) => {
+            if (progress.total && progress.loaded) setPiperStatus(`تحميل مكونات المحرك ${Math.round((progress.loaded / progress.total) * 100)}٪`);
+          });
+          prepared.set(scene.id, URL.createObjectURL(blob));
+        }
+        piperNarrationRef.current.forEach((url) => URL.revokeObjectURL(url));
+        piperNarrationRef.current = prepared;
+        setPiperStatus("تم تجهيز التعليق الصوتي لكل المشاهد.");
+      } catch (error) {
+        setNotice(error instanceof Error ? `فشل إنشاء التعليق الصوتي: ${error.message}` : "فشل إنشاء التعليق الصوتي.");
+        setExporting(false);
+        return;
+      }
+    }
     try {
       const preferred = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"]
         .find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
