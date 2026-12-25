@@ -81,6 +81,8 @@ export default function MotionStudioPage() {
   const [timeLabel, setTimeLabel] = useState(0);
   const [notice, setNotice] = useState("المعاينة محلية على جهازك؛ لا يتم نشر أي فيديو.");
   const [narration, setNarration] = useState(true);
+  const [arabicVoices, setArabicVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
 
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
@@ -103,6 +105,7 @@ export default function MotionStudioPage() {
   const [uploading, setUploading] = useState(false);
 
   sbRef.current = storyboard;
+  const selectedVoice = arabicVoices.find((voice) => voice.voiceURI === selectedVoiceURI) ?? arabicVoices[0] ?? null;
   const narrationRef = useRef(narration);
   narrationRef.current = narration;
 
@@ -111,6 +114,20 @@ export default function MotionStudioPage() {
   const courseLessons = lessons.filter((l) => l.course_id === selectedCourseId);
   const selectedLesson = lessons.find((l) => l.id === selectedLessonId) ?? null;
   const lessonHasVideo = Boolean(selectedLesson && (selectedLesson.video_path || selectedLesson.video_url));
+
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const loadVoices = () => {
+      const all = synth.getVoices();
+      const arabic = all.filter((voice) => /^ar([_-]|$)/i.test(voice.lang));
+      setArabicVoices(arabic);
+      setSelectedVoiceURI((current) => current && arabic.some((voice) => voice.voiceURI === current) ? current : (arabic[0]?.voiceURI ?? ""));
+    };
+    loadVoices();
+    synth.addEventListener("voiceschanged", loadVoices);
+    return () => synth.removeEventListener("voiceschanged", loadVoices);
+  }, []);
 
   /* ------------------------------- الرسم ------------------------------- */
   const drawAt = useCallback((time: number) => {
@@ -340,8 +357,10 @@ export default function MotionStudioPage() {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(`${scene.title}. ${scene.text}`.trim());
-    utterance.lang = "ar-EG";
-    utterance.rate = 0.95;
+    utterance.lang = selectedVoice?.lang || "ar-EG";
+    if (selectedVoice) utterance.voice = selectedVoice;
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
     window.speechSynthesis.speak(utterance);
   };
 
@@ -632,6 +651,17 @@ export default function MotionStudioPage() {
                 <option value="on">تشغيل التعليق مع المعاينة والتصدير</option>
                 <option value="off">بدون تعليق</option>
               </select>
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="label">الصوت العربي المتاح على جهازك</span>
+              <select className="input w-full" value={selectedVoiceURI} onChange={(e) => setSelectedVoiceURI(e.target.value)} disabled={!arabicVoices.length}>
+                {!arabicVoices.length && <option value="">لا يوجد صوت عربي مثبت في المتصفح</option>}
+                {arabicVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}{voice.default ? " · الافتراضي" : ""}</option>)}
+              </select>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button type="button" className="btn-ghost" disabled={!selectedVoice} onClick={() => speakScene({ title: "مرحبًا بكم في أكاديمية عباس", text: "هذا اختبار للصوت العربي. نتعلم اللغة العربية بطريقة ممتعة وواضحة." } as Scene)}>اختبار الصوت العربي</button>
+                <span className="text-xs text-slate-500">الأصوات المعروضة مثبتة على جهازك فقط؛ لا يتم إرسال النص إلى خدمة خارجية.</span>
+              </div>
             </label>
           </div>
         </section>
