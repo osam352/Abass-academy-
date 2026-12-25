@@ -354,14 +354,37 @@ export default function MotionStudioPage() {
 
   /* ------------------------------- التصدير ------------------------------- */
   const speakScene = (scene: Scene) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(`${scene.title}. ${scene.text}`.trim());
-    utterance.lang = selectedVoice?.lang || "ar-EG";
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.rate = 0.9;
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      setNotice("المتصفح لا يدعم القراءة الصوتية. جرّب فتح الاستوديو في Chrome.");
+      return;
+    }
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const availableArabic = synth.getVoices().filter((voice) => /^ar([_-]|$)/i.test(voice.lang));
+    const voice = selectedVoice && /^ar([_-]|$)/i.test(selectedVoice.lang)
+      ? selectedVoice
+      : availableArabic[0] ?? null;
+    const textToRead = [scene.title, scene.text].filter(Boolean).join(". ").trim();
+    if (!textToRead) {
+      setNotice("اكتب نصًا أولًا لاختبار القراءة الصوتية.");
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(textToRead);
+    utterance.lang = voice?.lang || "ar-EG";
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.88;
     utterance.pitch = 1;
-    window.speechSynthesis.speak(utterance);
+    utterance.onstart = () => setNotice("بدأ تشغيل الاختبار الصوتي.");
+    utterance.onend = () => setNotice("انتهى اختبار الصوت.");
+    utterance.onerror = (event) => setNotice(`تعذّر تشغيل الصوت: ${event.error || "خطأ من محرك النطق"}.`);
+    synth.resume();
+    window.setTimeout(() => {
+      try {
+        synth.speak(utterance);
+      } catch {
+        setNotice("تعذّر بدء القراءة. أعد تحميل الصفحة وتحقق من خدمة تحويل النص إلى كلام في الهاتف.");
+      }
+    }, 120);
   };
 
   const recordFilm = async (mime: string, withAudio: boolean, audioTracks: MediaStreamTrack[]) => {
@@ -659,7 +682,7 @@ export default function MotionStudioPage() {
                 {arabicVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}{voice.default ? " · الافتراضي" : ""}</option>)}
               </select>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button type="button" className="btn-ghost" disabled={!selectedVoice} onClick={() => speakScene({ title: "مرحبًا بكم في أكاديمية عباس", text: "هذا اختبار للصوت العربي. نتعلم اللغة العربية بطريقة ممتعة وواضحة." } as Scene)}>اختبار الصوت العربي</button>
+                <button type="button" className="btn-ghost" disabled={!("speechSynthesis" in window)} onClick={() => speakScene({ title: "مرحبًا بكم في أكاديمية عباس", text: "هذا اختبار للصوت العربي. نتعلم اللغة العربية بطريقة ممتعة وواضحة." } as Scene)}>اختبار الصوت العربي</button>
                 <span className="text-xs text-slate-500">الأصوات المعروضة مثبتة على جهازك فقط؛ لا يتم إرسال النص إلى خدمة خارجية.</span>
               </div>
             </label>
