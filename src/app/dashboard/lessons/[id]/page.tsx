@@ -9,6 +9,8 @@ import { InteractivePractice } from './interactive-practice';
 import { LessonAudioButton } from './lesson-audio-button';
 import { embedUrl } from '@/lib/video-embed';
 import { resolveAudioUrl } from '@/lib/lesson-audio';
+import { StudyPath } from '@/components/study-path';
+import { getStudyPath } from '@/content/study-paths';
 
 async function complete(fd: FormData) {
   'use server';
@@ -35,6 +37,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   if (!staff && profile.grade !== course.grade) notFound();
 
   const isFirstPrimary = String(course.grade ?? '').includes('الأول الابتدائي');
+  const studyPath = getStudyPath(l.id);
   const staticLesson = STATIC_LESSON_PAGES[String(l.title ?? '').trim()] ?? null;
   const { data: p } = await s.from('lesson_progress').select('completed').eq('lesson_id', l.id).eq('user_id', user.id).maybeSingle();
   let video: string | null = l.video_url;
@@ -56,6 +59,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
       {l.description && <p className="mt-3 leading-8 text-slate-700">{l.description}</p>}
       <div className="lesson-hero-art" aria-hidden="true"><span>✦</span><span>📚</span><span>✦</span></div>
     </header>
+    {studyPath && <StudyPath content={studyPath} />}
     <LessonAudioButton title={l.title ?? ''} text={[l.description, l.body, l.rule_text].filter(Boolean).join('. ')} audioUrl={audio} hasVideo={Boolean(video)} />
     {video ? <section id="lesson-video" className="lesson-video"><h2 className="mb-3 text-lg font-extrabold text-slate-800">🎬 شرح الدرس بالفيديو</h2>{embedUrl(video) ? <div className="relative w-full overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: '16 / 9' }}><iframe src={embedUrl(video) as string} title={l.title ?? 'شرح الدرس'} className="absolute inset-0 h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" /></div> : <video src={video} controls playsInline preload="metadata" poster="/lesson-cover.jpg" className="w-full rounded-2xl bg-black" />}</section> : <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-900">🎥 سيتم إضافة فيديو شرح هذا الدرس قريبًا.</div>}
     {attachments.length > 0 && <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3"><h2 className="text-lg font-extrabold text-sky-950">📎 مرفقات الدرس</h2>{attachments.map((item: any) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div className="min-w-0"><div className="font-bold">{item.title}</div>{item.description && <p className="text-sm text-slate-600">{item.description}</p>}</div>{item.fileUrl ? <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح / تحميل الملف</a> : <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span>}</div>)}</section>}
