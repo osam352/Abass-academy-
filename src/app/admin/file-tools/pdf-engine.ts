@@ -52,6 +52,9 @@ export async function renderPage(doc: any, pageNumber: number, options: RenderOp
 
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
+/** علامات التشكيل والتطويل: ممنوع نضيف مسافة قبلها أو بعدها. */
+const MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+
 /** يبني سطور النص من عناصر pdfjs: يجمع اللي على نفس السطر ويرتّب العربي من اليمين. */
 export function buildLines(items: any[]): string[] {
   type Piece = { x: number; end: number; text: string };
@@ -74,13 +77,19 @@ export function buildLines(items: any[]): string[] {
   return rows
     .map((row) => {
       const arabic = row.pieces.some((piece) => ARABIC.test(piece.text));
-      const pieces = row.pieces.slice().sort((a, b) => (arabic ? b.x - a.x : a.x - b.x));
+      const pieces = row.pieces.slice().sort((a, b) => {
+        if (Math.abs(a.x - b.x) > 0.01) return arabic ? b.x - a.x : a.x - b.x;
+        // حروف بتطلع بعرض صفر (زي الألف في «لا») بتاخد نفس x بتاع الحرف اللي بعدها،
+        // فبنفصل بينهم بنهاية الحرف عشان «لا» تطلع لام بعدين ألف، مش العكس.
+        return arabic ? b.end - a.end : a.end - b.end;
+      });
       let line = '';
       let previous: Piece | null = null;
       for (const piece of pieces) {
         if (previous) {
           const gap = arabic ? previous.x - piece.end : piece.x - previous.end;
-          const needsSpace = gap > 1.2 && !/\s$/.test(line) && !/^\s/.test(piece.text);
+          const touchesMark = MARKS.test(line.slice(-1)) || MARKS.test(piece.text.slice(0, 1));
+          const needsSpace = !touchesMark && gap > 1.2 && !/\s$/.test(line) && !/^\s/.test(piece.text);
           if (needsSpace) line += ' ';
         }
         line += piece.text;
