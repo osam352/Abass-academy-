@@ -96,7 +96,9 @@ export function mountBook(els: BookEls, data: BookData): () => void {
     el.className = 'cover';
     el.innerHTML =
       (isEnd ? '' : '<div class="frame"></div>') +
-      '<img src="' + data.logo + '" alt="عباس أكاديمي">' +
+      '<div class="logo-tile"><img src="' + data.logo + '" alt="عباس أكاديمي"></div>' +
+      '<p class="teacher">الأستاذ أسامة عباس</p>' +
+      '<p class="phone" dir="ltr">01100899055</p>' +
       '<div class="rules"><p class="kick">' + (isEnd ? 'نهاية النماذج' : 'نماذج استرشادية') + '</p>' +
       '<h2>' + (isEnd ? 'شكرًا' : data.title) + '</h2>' +
       '<p class="sub">' + (isEnd ? num(MODELS) + ' نماذج · ' + num(MODELS * PER) + ' صفحة' : data.subtitle) + '</p></div>' +

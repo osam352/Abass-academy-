@@ -7,7 +7,7 @@ import './book-3d.css';
 const BOOK: BookData = {
   title: 'نماذج العربي',
   subtitle: 'الصف الثالث الإعدادي',
-  logo: '/file-tools/book/brand/logo.png',
+  logo: '/file-tools/book/brand/logo.webp',
   models: [1, 2, 3, 4, 5].map((model) => ({
     name: 'النموذج ' + ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'][model - 1],
     pages: [1, 2, 3, 4, 5, 6, 7].map((page) => `/file-tools/book/pages/m${model}-p${page}.webp`),
@@ -66,8 +66,10 @@ export default function Book3d() {
 
       <div ref={rootRef} className="ft-book mt-4" dir="rtl">
         <header className="top">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="top-logo" src="/file-tools/book/brand/logo.png" alt="عباس أكاديمي" />
+          <span className="top-logo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/file-tools/book/brand/logo.webp" alt="عباس أكاديمي" />
+          </span>
           <div className="top-text">
             <h1>نماذج العربي</h1>
             <p>الصف الثالث الإعدادي · 5 نماذج · 35 صفحة</p>

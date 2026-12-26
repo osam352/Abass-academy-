@@ -16,7 +16,8 @@
 
 
 .ft-book .top{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
-.ft-book .top-logo{height:26px;width:auto}
+.ft-book .top-logo{display:inline-flex;align-items:center;justify-content:center;height:36px;width:36px;padding:3px;background:#fff;border:1px solid rgba(201,172,108,.55);border-radius:9px;box-shadow:0 4px 10px -6px rgba(0,0,0,.7);flex:0 0 auto}
+.ft-book .top-logo img{width:100%;height:100%;object-fit:contain;display:block}
 .ft-book .top-text h1{margin:0;font-size:16px;font-weight:700;color:#f2ddb0}
 .ft-book .top-text p{margin:1px 0 0;font-size:11px;color:var(--muted)}
 
@@ -67,7 +68,10 @@
 }
 .ft-book .cover .frame{position:absolute;inset:4.5%;border:1px solid rgba(201,172,108,.5);border-radius:2px;pointer-events:none}
 .ft-book .cover .frame::after{content:'';position:absolute;inset:5px;border:1px solid rgba(201,172,108,.18)}
-.ft-book .cover img{width:62%;max-width:210px;margin-top:4%}
+.ft-book .cover .logo-tile{width:56%;max-width:178px;margin-top:2%;padding:8px;background:#fff;border:1px solid rgba(201,172,108,.6);border-radius:14px;box-shadow:0 12px 26px -14px rgba(0,0,0,.75)}
+.ft-book .cover .logo-tile img{display:block;width:100%;height:auto;margin:0;border-radius:8px}
+.ft-book .cover .teacher{margin:10px 0 0;font-size:13px;font-weight:700;color:#f2ddb0}
+.ft-book .cover .phone{margin:2px 0 0;font-size:11px;color:rgba(233,211,161,.75);letter-spacing:.04em}
 .ft-book .cover h2{margin:0;font-size:clamp(22px,7.5vw,32px);color:#f2ddb0}
 .ft-book .cover .kick{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:var(--muted)}
 .ft-book .cover .sub{margin:8px 0 0;font-size:14px;color:rgba(233,211,161,.9)}
