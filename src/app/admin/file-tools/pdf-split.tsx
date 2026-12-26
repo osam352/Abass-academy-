@@ -158,7 +158,10 @@ export default function SplitPdf() {
             type="number"
             min={1}
             value={chunkSize}
-            onChange={(event) => setChunkSize(event.target.value)}
+            onChange={(event) => {
+              setChunkSize(event.target.value);
+              setError('');
+            }}
             placeholder="مثال: 10"
             className="input"
             dir="ltr"
