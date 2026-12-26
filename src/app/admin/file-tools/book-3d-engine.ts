@@ -33,10 +33,13 @@ type Page =
   | { kind: 'end' }
   | { kind: 'content'; src: string; model: number; pageInModel: number };
 
-const DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-
-function ar(value: number): string {
-  return String(value).replace(/[0-9]/g, (digit) => DIGITS[Number(digit)]);
+/**
+ * كل عدّادات الكتاب بأرقام لاتينية.
+ * الأرقام الهندية في الخط المستخدم كانت بتطلع أشكال ملتبسة (٥ بتشبه ٠، و٣٥ بتتلخبط مع ٢٥)،
+ * فبنستخدم أرقام لاتينية في كل مكان: الشريط العلوي والغلاف وصفحة النهاية والفهرس والعداد.
+ */
+function num(value: number): string {
+  return String(value);
 }
 
 export function mountBook(els: BookEls, data: BookData): () => void {
@@ -85,7 +88,7 @@ export function mountBook(els: BookEls, data: BookData): () => void {
 
   // ---- pages ----------------------------------------------------------------
   function label(page: Extract<Page, { kind: 'content' }>): string {
-    return NAMES[page.model] + ' · صفحة ' + ar(page.pageInModel + 1);
+    return NAMES[page.model] + ' · صفحة ' + num(page.pageInModel + 1);
   }
 
   function coverPage(isEnd: boolean): HTMLElement {
@@ -96,9 +99,9 @@ export function mountBook(els: BookEls, data: BookData): () => void {
       '<img src="' + data.logo + '" alt="عباس أكاديمي">' +
       '<div class="rules"><p class="kick">' + (isEnd ? 'نهاية النماذج' : 'نماذج استرشادية') + '</p>' +
       '<h2>' + (isEnd ? 'شكرًا' : data.title) + '</h2>' +
-      '<p class="sub">' + (isEnd ? ar(MODELS) + ' نماذج · ' + ar(MODELS * PER) + ' صفحة' : data.subtitle) + '</p></div>' +
+      '<p class="sub">' + (isEnd ? num(MODELS) + ' نماذج · ' + num(MODELS * PER) + ' صفحة' : data.subtitle) + '</p></div>' +
       '<div class="foot">' + (isEnd ? '<span>اسحب للخلف لمراجعة أي صفحة</span>'
-        : '<span>' + ar(MODELS) + ' نماذج · ' + ar(MODELS * PER) + ' صفحة</span><span>اسحب لفتح الكتاب</span>') + '</div>';
+        : '<span>' + num(MODELS) + ' نماذج · ' + num(MODELS * PER) + ' صفحة</span><span>اسحب لفتح الكتاب</span>') + '</div>';
     return el;
   }
 
@@ -107,8 +110,8 @@ export function mountBook(els: BookEls, data: BookData): () => void {
     el.className = 'idx';
     let html = '<h2>الفهرس</h2>';
     for (let i = 0; i < NAMES.length; i += 1) {
-      html += '<button type="button" data-model="' + i + '"><span class="n">' + ar(i + 1) + '</span>' +
-        '<span class="nm">' + NAMES[i] + '</span><span class="go">' + ar(PER) + ' صفحات</span></button>';
+      html += '<button type="button" data-model="' + i + '"><span class="n">' + num(i + 1) + '</span>' +
+        '<span class="nm">' + NAMES[i] + '</span><span class="go">' + num(PER) + ' صفحات</span></button>';
     }
     html += '<p class="note">اضغط على أي نموذج للانتقال إليه مباشرة.</p>';
     el.innerHTML = html;
@@ -149,7 +152,7 @@ export function mountBook(els: BookEls, data: BookData): () => void {
   }
 
   function paintCount() {
-    countEl.textContent = 'صفحة ' + ar(index + 1) + ' من ' + ar(TOTAL);
+    countEl.textContent = 'صفحة ' + num(index + 1) + ' من ' + num(TOTAL);
   }
 
   // ---- chips ----------------------------------------------------------------
@@ -388,7 +391,7 @@ export function mountBook(els: BookEls, data: BookData): () => void {
     applyV();
     vimg.src = CONTENT[i].src;
     vimg.alt = label(CONTENT[i]);
-    vcount.textContent = ar(i + 1) + ' من ' + ar(CONTENT.length);
+    vcount.textContent = num(i + 1) + ' من ' + num(CONTENT.length);
     viewer.hidden = false;
   }
 
@@ -409,7 +412,7 @@ export function mountBook(els: BookEls, data: BookData): () => void {
     applyV();
     vimg.src = CONTENT[i].src;
     vimg.alt = label(CONTENT[i]);
-    vcount.textContent = ar(i + 1) + ' من ' + ar(CONTENT.length);
+    vcount.textContent = num(i + 1) + ' من ' + num(CONTENT.length);
   }
 
   function dist() {

@@ -70,7 +70,7 @@ export default function Book3d() {
           <img className="top-logo" src="/file-tools/book/brand/logo.png" alt="عباس أكاديمي" />
           <div className="top-text">
             <h1>نماذج العربي</h1>
-            <p>الصف الثالث الإعدادي · ٥ نماذج · ٣٥ صفحة</p>
+            <p>الصف الثالث الإعدادي · 5 نماذج · 35 صفحة</p>
           </div>
         </header>
 
