@@ -8,6 +8,7 @@ import ExtractText from './pdf-text';
 import PdfToImages from './pdf-images';
 import ImagesToPdf from './images-pdf';
 import TextTools from './text-tools';
+import Book3d from './book-3d';
 
 const TOOLS = [
   { id: 'merge', label: 'دمج PDF' },
@@ -17,6 +18,7 @@ const TOOLS = [
   { id: 'images-pdf', label: 'صور إلى PDF' },
   { id: 'pdf-images', label: 'PDF إلى صور' },
   { id: 'text-tools', label: 'أدوات النصوص' },
+  { id: 'book-3d', label: 'الكتاب التفاعلي 3D' },
 ] as const;
 
 type ToolId = (typeof TOOLS)[number]['id'];
@@ -56,6 +58,7 @@ export default function FileTools() {
       {active === 'images-pdf' && <ImagesToPdf />}
       {active === 'pdf-images' && <PdfToImages />}
       {active === 'text-tools' && <TextTools />}
+      {active === 'book-3d' && <Book3d />}
     </div>
   );
 }
