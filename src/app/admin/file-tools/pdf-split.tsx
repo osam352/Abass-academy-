@@ -5,13 +5,14 @@ import { arabicError, formatBytes, isPdfName, parsePageRanges, safeBaseName, toB
 import { extractPages, pageCountOf, splitEveryPage } from '@/lib/file-tools/pdf';
 import { ErrorNote, Field, OkNote, RunButton, ToolCard, downloadBlob } from './ui';
 
-type Mode = 'each' | 'range';
+type Mode = 'each' | 'range' | 'chunks';
 
 export default function SplitPdf() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [mode, setMode] = useState<Mode>('range');
   const [ranges, setRanges] = useState('1-3');
+  const [chunkSize, setChunkSize] = useState('10');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
@@ -62,6 +63,32 @@ export default function SplitPdf() {
         return;
       }
 
+      if (mode === 'chunks') {
+        const size = Number.parseInt(chunkSize, 10);
+        if (!Number.isFinite(size) || size < 1) throw new Error('اكتب عدد صفحات صحيح في الملف الواحد، 1 أو أكتر.');
+        if (size >= total) throw new Error(`الملف فيه ${total} صفحة، فلو خليت كل ${size} صفحة في ملف مش هيحصل تقسيم. قلّل العدد.`);
+        const chunks: { name: string; bytes: Uint8Array }[] = [];
+        for (let start = 1; start <= total; start += size) {
+          const end = Math.min(start + size - 1, total);
+          const pagesInChunk: number[] = [];
+          for (let page = start; page <= end; page += 1) pagesInChunk.push(page);
+          const part = await extractPages(bytes, pagesInChunk, file.name);
+          chunks.push({ name: `${base}-صفحات-${start}-${end}.pdf`, bytes: part });
+        }
+        if (chunks.length === 1) {
+          downloadBlob(chunks[0].name, new Blob([toBlobPart(chunks[0].bytes)], { type: 'application/pdf' }));
+          setOk(`تم تجهيز ملف واحد فيه ${total} صفحة، ونزل على جهازك.`);
+          return;
+        }
+        const { zipSync } = await import('fflate');
+        const entries: Record<string, Uint8Array> = {};
+        for (const part of chunks) entries[part.name] = part.bytes;
+        const zipped = zipSync(entries, { level: 0 });
+        downloadBlob(`${base}-مقسم-${size}-صفحات.zip`, new Blob([toBlobPart(zipped)], { type: 'application/zip' }));
+        setOk(`تم تقسيم الملف إلى ${chunks.length} ملف، كل واحد فيهم ${size} صفحة (آخر ملف ممكن يكون أقل)، ونزلوا في ملف ZIP واحد على جهازك.`);
+        return;
+      }
+
       const pages = parsePageRanges(ranges, total);
       const extracted = await extractPages(bytes, pages, file.name);
       downloadBlob(`${base}-صفحات-${pages[0]}-${pages[pages.length - 1]}.pdf`, new Blob([toBlobPart(extracted)], { type: 'application/pdf' }));
@@ -74,7 +101,7 @@ export default function SplitPdf() {
   }
 
   return (
-    <ToolCard title="تقسيم PDF" hint="اختار ملف، وبعدها إما تفصل كل صفحة في ملف لوحدها (بتنزل في ZIP)، أو تستخرج نطاق صفحات معيّن في ملف واحد.">
+    <ToolCard title="تقسيم PDF" hint="اختار ملف، وبعدها إما تفصل كل صفحة في ملف لوحدها (بتنزل في ZIP)، أو تستخرج نطاق صفحات معيّن في ملف واحد، أو تقسّمه لملفات متساوية كل واحد فيها عدد صفحات تحدده.">
       <label className="block">
         <span className="mb-1 block text-sm font-bold text-navy">ملف PDF</span>
         <input
@@ -105,6 +132,10 @@ export default function SplitPdf() {
             <input type="radio" name="split-mode" checked={mode === 'each'} onChange={() => setMode('each')} />
             كل صفحة في ملف لوحدها (ZIP)
           </label>
+          <label className="flex items-center gap-2 text-sm font-bold text-navy">
+            <input type="radio" name="split-mode" checked={mode === 'chunks'} onChange={() => setMode('chunks')} />
+            ملفات متساوية (كل عدد صفحات في ملف)
+          </label>
         </div>
       </Field>
 
@@ -115,6 +146,20 @@ export default function SplitPdf() {
             value={ranges}
             onChange={(event) => setRanges(event.target.value)}
             placeholder="مثال: 1-3 أو 5 أو 2,4,6"
+            className="input"
+            dir="ltr"
+          />
+        </Field>
+      )}
+
+      {mode === 'chunks' && (
+        <Field label="عدد الصفحات في الملف الواحد">
+          <input
+            type="number"
+            min={1}
+            value={chunkSize}
+            onChange={(event) => setChunkSize(event.target.value)}
+            placeholder="مثال: 10"
             className="input"
             dir="ltr"
           />
