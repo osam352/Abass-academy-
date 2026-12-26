@@ -140,7 +140,13 @@ export default async function EditLesson({ params, searchParams }: { params: { i
           narration={narrationText(lesson.title ?? '', [lesson.description, lesson.body, lesson.rule_text])}
         />
       </div>
-      <div className="md:col-span-2 rounded-xl border border-sky-200 bg-sky-50 p-3">
+      <div className="md:col-span-2"><Field label="الشرح التفصيلي للدرس"><textarea name="body" rows={18} defaultValue={lesson.body ?? ''} className="input leading-8" placeholder={'🎯 أهداف الدرس\n📖 التمهيد\nأولًا: الشرح المبسط\n💡 أمثلة محلولة\n📝 تدريبات تطبيقية\n⭐ الخلاصة\n🏠 الواجب المنزلي'} /></Field><p className="mt-1 text-xs leading-6 text-slate-500">استخدم عناوين واضحة وأمثلة محلولة وتدريبات؛ ستظهر للطالب في أقسام ملونة ومنظمة.</p></div>
+      <div className="md:col-span-2"><Field label="القاعدة أو أهم معلومة"><textarea name="rule" rows={4} defaultValue={lesson.rule_text ?? ''} className="input leading-8" /></Field></div>
+      <Field label="ترتيب الدرس"><input name="position" type="number" defaultValue={lesson.position ?? 0} className="input" /></Field>
+      <Field label="حالة الدرس"><select name="status" defaultValue={lesson.status ?? 'draft'} className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
+      <div className="flex flex-wrap gap-3 md:col-span-2"><button className="btn">حفظ التعديلات</button><Link href={'/dashboard/lessons/' + lesson.id} className="btn-ghost">معاينة الدرس</Link></div>
+    </form>
+    <div className="card space-y-3 border border-sky-200 bg-sky-50">
         <h2 className="mb-1 font-extrabold">📎 مرفقات الدرس</h2>
         <p className="mb-3 text-xs leading-6 text-slate-600">الملفات المرفقة تظهر للطالب داخل صفحة الدرس تحت الفيديو مباشرة، ويمكنه فتحها أو تحميلها من هناك.</p>
         {(attachments ?? []).length ? <div className="mb-3 space-y-2">{(attachments ?? []).map((a: any) => (
@@ -169,11 +175,5 @@ export default async function EditLesson({ params, searchParams }: { params: { i
           <button className="btn self-end">ربط بالدرس</button>
         </form> : null}
       </div>
-      <div className="md:col-span-2"><Field label="الشرح التفصيلي للدرس"><textarea name="body" rows={18} defaultValue={lesson.body ?? ''} className="input leading-8" placeholder={'🎯 أهداف الدرس\n📖 التمهيد\nأولًا: الشرح المبسط\n💡 أمثلة محلولة\n📝 تدريبات تطبيقية\n⭐ الخلاصة\n🏠 الواجب المنزلي'} /></Field><p className="mt-1 text-xs leading-6 text-slate-500">استخدم عناوين واضحة وأمثلة محلولة وتدريبات؛ ستظهر للطالب في أقسام ملونة ومنظمة.</p></div>
-      <div className="md:col-span-2"><Field label="القاعدة أو أهم معلومة"><textarea name="rule" rows={4} defaultValue={lesson.rule_text ?? ''} className="input leading-8" /></Field></div>
-      <Field label="ترتيب الدرس"><input name="position" type="number" defaultValue={lesson.position ?? 0} className="input" /></Field>
-      <Field label="حالة الدرس"><select name="status" defaultValue={lesson.status ?? 'draft'} className="input"><option value="published">منشور</option><option value="draft">مسودة</option></select></Field>
-      <div className="flex flex-wrap gap-3 md:col-span-2"><button className="btn">حفظ التعديلات</button><Link href={'/dashboard/lessons/' + lesson.id} className="btn-ghost">معاينة الدرس</Link></div>
-    </form>
   </div>;
 }
