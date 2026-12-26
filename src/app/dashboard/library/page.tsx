@@ -13,6 +13,7 @@ export default async function Lib() {
     .from('resources')
     .select('*')
     .eq('status', 'published')
+    .is('lesson_id', null)
     .order('created_at', { ascending: false });
 
   const studentGrade = String(profile?.grade ?? '').trim();

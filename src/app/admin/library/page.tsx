@@ -149,7 +149,14 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
           <form action={assignResourceToLesson} className="mt-3 grid gap-2">
             <input type="hidden" name="id" value={r.id} />
             <label className="text-sm font-semibold">اختر الدرس الذي سيظهر الملف بداخله</label>
-            <input name="lesson" list="lesson-options" defaultValue={r.lesson_id ?? ''} placeholder="اكتب اسم الدرس أو اتركه فارغًا لملف عام" className="input" />
+            <select name="lesson" defaultValue={r.lesson_id ?? ''} className="input">
+              <option value="">بدون ربط — ملف عام في المكتبة</option>
+              {Array.from(new Set((lessonOptions ?? []).map((lesson: any) => lesson.course_id))).map((courseId: any) => (
+                <optgroup key={String(courseId)} label={courseNames.get(courseId) ?? 'كورس'}>
+                  {(lessonOptions ?? []).filter((lesson: any) => lesson.course_id === courseId).map((lesson: any) => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
+                </optgroup>
+              ))}
+            </select>
             <button className="btn">حفظ الربط</button>
           </form>
         </details>
@@ -168,9 +175,6 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
         <form action={del}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="path" value={r.file_path ?? ''} /><button className="btn-ghost text-red-700">حذف</button></form>
       </div>
     </div>) : <div className="card space-y-2 border-dashed"><h2 className="font-extrabold">المكتبة فارغة حاليًا</h2><p className="text-sm text-slate-600">لم تُضَف ملفات تعليمية بعد. استخدم النموذج التالي لإضافة أول ملخص أو ورقة عمل، وسيظهر الملف للطلاب بعد نشره.</p></div>}
-    <datalist id="lesson-options">
-      {(lessonOptions ?? []).map((lesson: any) => <option key={lesson.id} value={lesson.id}>{(courseNames.get(lesson.course_id) ?? 'كورس') + ' — ' + lesson.title}</option>)}
-    </datalist>
     <div className="flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? <Link href={'/admin/library?page=' + (page - 1)} className="btn-ghost">الصفحة السابقة</Link> : <span className="btn-ghost opacity-40">الصفحة السابقة</span>}
       <span className="text-sm font-bold">صفحة {page} من {totalPages}</span>
