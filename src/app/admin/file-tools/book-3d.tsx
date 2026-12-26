@@ -88,7 +88,7 @@ export default function Book3d() {
               السابق
             </button>
             <span ref={countRef} className="count">
-              صفحة ١ من ٣٨
+              صفحة 1 من 38
             </span>
             <button ref={nextRef} type="button" className="btn">
               التالي
