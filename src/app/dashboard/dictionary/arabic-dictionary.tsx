@@ -1,14 +1,47 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { classicalDictionaryReference, dictionaryEntries, searchDictionaryWithRelated } from '@/lib/dictionary';
 
 export default function ArabicDictionary() {
   const [query, setQuery] = useState('');
   const [showIndex, setShowIndex] = useState(false);
+  const [semanticWords, setSemanticWords] = useState<string[]>([]);
   const result = useMemo(() => searchDictionaryWithRelated(query), [query]);
   const total = result.matches.length;
+
+  // بحث بالمعنى: بيشتغل لما المطابقة الحرفية متجيبش حاجة، وبيسكت لو الخدمة واقعة.
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 3 || total > 0) {
+      setSemanticWords([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetch('/api/dictionary/semantic', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: term }),
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (cancelled || !data?.ok || !Array.isArray(data.results)) return;
+          setSemanticWords(data.results.map((item: any) => String(item.word)));
+        })
+        .catch(() => { /* هدوء: البحث الحرفي يكفي */ });
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, total]);
+
+  const semanticEntries = useMemo(
+    () => semanticWords.map((word) => dictionaryEntries.find((entry) => entry.word === word)).filter(Boolean) as typeof dictionaryEntries,
+    [semanticWords],
+  );
 
   return (
     <section dir="rtl" className="mx-auto max-w-4xl space-y-5">
@@ -102,6 +135,25 @@ export default function ArabicDictionary() {
             <p className="rounded-2xl border border-amber-200 bg-amber-50 p-5 leading-7 text-amber-950">
               لم نعثر على مدخل مطابق لهذه الكلمة في القاموس الموثق. لن نعرض كلمة أخرى بدلًا منها أو معنى غير موثق.
             </p>
+          )}
+
+          {semanticEntries.length > 0 && (
+            <section className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+              <div>
+                <h2 className="font-black text-emerald-950">كلمات قريبة بالمعنى</h2>
+                <p className="mt-1 text-sm leading-6 text-emerald-900">مفيش مطابقة حرفية لكلامك، ودي أقرب مداخل القاموس بالمعنى — كل معنى منها موثق بمصدره.</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {semanticEntries.map((item) => (
+                  <article key={'sem-' + item.word} className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
+                    <h3 className="text-xl font-black text-blue-950">{item.word}</h3>
+                    <p className="mt-3 leading-7">{item.meaning}</p>
+                    <p className="mt-3 text-xs leading-6 text-slate-500">المصدر: {item.source}</p>
+                    <button type="button" onClick={() => setQuery(item.word)} className="mt-3 rounded-lg bg-blue-800 px-3 py-2 text-sm font-bold text-white hover:bg-blue-900">افتح المدخل</button>
+                  </article>
+                ))}
+              </div>
+            </section>
           )}
 
           {result.related.length > 0 && (
