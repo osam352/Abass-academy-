@@ -8,7 +8,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const json = (body: any, status = 200) => NextResponse.json(body, { status });
-const MODEL = process.env.DICTIONARY_EMBED_MODEL || 'text-embedding-004';
+const MODEL = process.env.DICTIONARY_EMBED_MODEL || 'gemini-embedding-001';
+const MODEL_CANDIDATES = [MODEL, 'gemini-embedding-001', 'text-embedding-004', 'embedding-001'].filter((m, i, all) => m && all.indexOf(m) === i);
 const BASE = process.env.GOOGLE_EMBED_BASE || 'https://generativelanguage.googleapis.com/v1beta';
 const GATEWAY_URL = process.env.WORKSHEET_AI_URL || 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const GATEWAY_EMBED_URL = GATEWAY_URL.replace(/\/chat\/completions\/?$/, '/embeddings');
