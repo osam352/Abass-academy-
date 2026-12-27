@@ -46,3 +46,13 @@ describe('شاطر — حزم الدروس', () => {
     expect(getLesson('nope')).toBeUndefined();
   });
 });
+
+describe('تنضيف رد الموديل', () => {
+  it('بيشيل غلاف JSON والأكواد', async () => {
+    const { sanitize } = await import('@/lib/shatter/ai');
+    expect(sanitize('{"response":"الكسرة بتاخد نبرة."}')).toBe('الكسرة بتاخد نبرة.');
+    expect(sanitize('```\nالفتحة بتاخد ألف.\n```')).toBe('الفتحة بتاخد ألف.');
+    expect(sanitize('{"text":"  ساكن يعني على السطر  "}')).toBe('ساكن يعني على السطر');
+    expect(sanitize('شرح عادي')).toBe('شرح عادي');
+  });
+});
