@@ -187,6 +187,28 @@ export async function GET(request: Request) {
   if (!staff) return json({ ok: false, reason: 'forbidden' }, 403);
 
   const url = new URL(request.url);
+  if (url.searchParams.get('batch') === '1') {
+    const start = Math.max(0, Number(url.searchParams.get('from') ?? 0) || 0);
+    const size = Math.min(100, Math.max(1, Number(url.searchParams.get('count') ?? 50) || 50));
+    const slice = dictionaryEntries.slice(start, start + size);
+    const texts = slice.map((entry) => entryText(entry));
+    const key = googleKey();
+    if (!key) return json({ ok: false, reason: 'no_key' });
+    const response = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:batchEmbedContents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ requests: texts.map((text) => ({ model: `models/${MODEL}`, content: { parts: [{ text }] }, outputDimensionality: 256 })) }),
+      signal: AbortSignal.timeout(25000),
+      cache: 'no-store',
+    });
+    const raw = await response.text();
+    if (!response.ok) return json({ ok: false, status: response.status, body: raw.slice(0, 300) });
+    let parsed: any = null;
+    try { parsed = JSON.parse(raw); } catch { parsed = null; }
+    const list = Array.isArray(parsed?.embeddings) ? parsed.embeddings : [];
+    const items = list.map((item: any, index: number) => ({ word: slice[index]?.word, vector: (item?.values ?? []).map((v: number) => Math.round(v * 1000) / 1000) })).filter((it: any) => it.word && it.vector.length);
+    return json({ ok: true, from: start, requested: slice.length, got: items.length, dim: items[0]?.vector.length ?? 0, total: dictionaryEntries.length, items });
+  }
   const from = Math.max(0, Number(url.searchParams.get('from') ?? 0) || 0);
   const count = Math.min(25, Math.max(1, Number(url.searchParams.get('count') ?? 10) || 10));
   const slice = dictionaryEntries.slice(from, from + count);
