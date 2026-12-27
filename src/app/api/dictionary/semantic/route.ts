@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { session } from '@/lib/auth';
 import { normAr } from '@/lib/ar';
 import embeddingsFile from '@/data/dictionary-embeddings.json';
+import { dictionaryEntries } from '@/lib/dictionary';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,6 +39,43 @@ async function embedQuery(text: string): Promise<number[] | null> {
   }
 }
 
+/** نص المدخل اللي بنعمله embedding (نفس ترتيب سكريبت البناء). */
+function entryText(entry: any): string {
+  return [
+    entry.word,
+    entry.meaning,
+    entry.synonym ? `مرادف: ${entry.synonym}` : '',
+    entry.antonym ? `مضاد: ${entry.antonym}` : '',
+    entry.root ? `جذر: ${entry.root}` : '',
+    entry.example || '',
+  ].filter(Boolean).join(' | ');
+}
+
+/** متجهات محسوبة وقت التشغيل ومحفوظة في الذاكرة — لو ملف المتجهات فاضي. */
+let runtimeVectors: { word: string; vector: number[] }[] | null = null;
+
+async function batchEmbed(texts: string[]): Promise<number[][] | null> {
+  const key = googleKey();
+  if (!key || !texts.length) return null;
+  try {
+    const response = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:batchEmbedContents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ requests: texts.map((text) => ({ model: `models/${MODEL}`, content: { parts: [{ text }] } })) }),
+      signal: AbortSignal.timeout(20000),
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const body = await response.json().catch(() => null);
+    const list = Array.isArray(body?.embeddings) ? body.embeddings : [];
+    if (list.length !== texts.length) return null;
+    const vectors = list.map((item: any) => item?.values);
+    return vectors.every((v: any) => Array.isArray(v) && v.length) ? (vectors as number[][]) : null;
+  } catch {
+    return null;
+  }
+}
+
 function cosine(a: number[], b: number[]): number {
   const length = Math.min(a.length, b.length);
   let dot = 0;
@@ -66,12 +104,21 @@ export async function POST(request: Request) {
   const query = String(body?.q ?? '').trim().slice(0, 200);
   if (normAr(query).length < 2) return json({ ok: false, reason: 'short' });
 
-  if (!VECTORS.length) return json({ ok: false, reason: 'no_embeddings' });
+  let pool: { word: string; vector: number[] }[] = VECTORS;
+  if (!pool.length) {
+    if (!runtimeVectors) {
+      const vectors = await batchEmbed(dictionaryEntries.map((entry) => entryText(entry)));
+      if (!vectors) return json({ ok: false, reason: 'no_key' });
+      runtimeVectors = dictionaryEntries.map((entry, index) => ({ word: entry.word, vector: vectors[index] })).filter((item) => item.vector?.length);
+    }
+    pool = runtimeVectors;
+  }
+  if (!pool.length) return json({ ok: false, reason: 'no_embeddings' });
 
   const vector = await embedQuery(query);
   if (!vector) return json({ ok: false, reason: 'no_key' });
 
-  const scored = VECTORS
+  const scored = pool
     .map((entry) => ({ word: entry.word, score: cosine(vector, entry.vector) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 8)
