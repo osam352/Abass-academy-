@@ -336,3 +336,46 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .sh-voice-hint { font-size:.78rem; color:#a8a29e; }
 .sh-voice-note { flex-basis:100%; margin:.2rem 0 0; font-size:.82rem; font-weight:700; color:#9a3412; line-height:1.6; }
 @keyframes sh-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.45)} 50%{box-shadow:0 0 0 8px rgba(245,158,11,0)} }
+
+/* ===== شاطر: ألوان أكثر مرحًا (كتاب أطفال) — النصوص تفضل غامقة للقراءة ===== */
+.sh-home, .sh-app, .sh-intro, .sh-done {
+  background:
+    radial-gradient(120% 80% at 100% 0%, #ffe4f1 0%, rgba(255,228,241,0) 55%),
+    radial-gradient(120% 80% at 0% 10%, #d9f9ef 0%, rgba(217,249,239,0) 60%),
+    linear-gradient(170deg,#fff7e6 0%,#fffdf6 40%,#eefbf6 100%);
+}
+.sh-hero {
+  background:linear-gradient(135deg,#ffe066 0%,#ffb37b 38%,#ff9ec7 68%,#7ce7d3 100%);
+  border:2px solid #fbbf24;
+  box-shadow:0 14px 32px rgba(249,115,22,.22);
+}
+.sh-hero-title { color:#7f1d1d; text-shadow:0 2px 0 #fff6; }
+.sh-hero-kicker { color:#b91c1c; }
+.sh-hero-sub { color:#3f3f46; font-weight:700; }
+.sh-grade { border:2px solid #fde68a; color:#9a3412; font-weight:900; }
+.sh-grade.is-on { background:linear-gradient(180deg,#fb923c,#f97316); border-color:#ea580c; box-shadow:0 8px 18px rgba(249,115,22,.35); }
+.sh-lesson-card { border:2px solid #fde68a; }
+.sh-lesson-card:hover { border-color:#fbbf24; box-shadow:0 14px 28px rgba(251,191,36,.25); }
+.sh-lesson-course { background:#ccfbf1; color:#0f766e; }
+.sh-lesson-count { color:#c2410c; }
+.sh-btn-main { background:linear-gradient(180deg,#fde047,#f59e0b); color:#3f2a05; box-shadow:0 10px 22px rgba(245,158,11,.4); }
+.sh-btn-ghost { color:#be123c; border:2px solid #fecdd3; }
+.sh-option { border:2px solid #fdba74; background:#fff; }
+.sh-option:hover { background:#fff7ed; border-color:#fb923c; }
+.sh-option.is-picked { border-color:#f97316; background:#fff1e6; }
+.sh-option-emoji { font-size:3rem; filter:drop-shadow(0 4px 6px rgba(0,0,0,.12)); }
+.sh-feedback.is-right { background:linear-gradient(135deg,#d1fae5,#bbf7d0 60%,#a7f3d0); border:2px solid #10b981; animation:sh-pop .45s ease; }
+.sh-feedback.is-wrong { background:linear-gradient(135deg,#fff1f2,#ffedd5); border:2px solid #fdba74; }
+.sh-badge { background:#059669; box-shadow:0 4px 10px rgba(5,150,105,.3); }
+.sh-badge.is-soft { background:#fb923c; }
+.sh-star-pop { font-size:1.05rem; color:#b45309; text-shadow:0 0 10px rgba(250,204,21,.7); }
+.sh-star-pop svg path { filter:drop-shadow(0 0 4px rgba(250,204,21,.9)); }
+.sh-dot { background:#fde68a; }
+.sh-dot.is-now { background:#f97316; box-shadow:0 0 0 3px rgba(249,115,22,.18); }
+.sh-dot.is-done { background:#10b981; }
+.sh-score { background:#fffbeb; border:2px solid #fbbf24; }
+.sh-speak { background:#ccfbf1; border-color:#5eead4; color:#0f766e; }
+.sh-toggle { background:#fff1f2; border-color:#fecdd3; color:#be123c; }
+.sh-explain { background:#fffdf5; border:2px solid #fde68a; }
+.sh-stars-big svg path { filter:drop-shadow(0 3px 6px rgba(245,158,11,.45)); }
+.sh-done h2 { color:#9a3412; }
