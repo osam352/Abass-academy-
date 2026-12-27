@@ -379,3 +379,7 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .sh-explain { background:#fffdf5; border:2px solid #fde68a; }
 .sh-stars-big svg path { filter:drop-shadow(0 3px 6px rgba(245,158,11,.45)); }
 .sh-done h2 { color:#9a3412; }
+.sh-grade.is-empty { opacity:.75; border-style:dashed; }
+.sh-count { margin:.7rem 0 0; font-size:.85rem; font-weight:800; color:#9a3412; }
+.sh-empty-links { display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; margin-top:.9rem; }
+.sh-empty-links .sh-btn { min-height:42px; font-size:.9rem; padding:.5rem 1rem; }

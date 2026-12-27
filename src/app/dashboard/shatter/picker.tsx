@@ -1,15 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShatterMascot, Star } from '@/components/shatter/mascot';
 import type { PublicLesson, ShatterProgress } from '@/lib/shatter/types';
 
 type Props = {
   lessons: PublicLesson[];
+  grade: string;
   grades: string[];
-  lockedGrade: string | null;
+  staff: boolean;
+  availableGrades: string[];
+  totalLessons: number;
 };
+
+function shortGrade(value: string): string {
+  return value.replace('الصف ', '').replace(' الابتدائي', ' ابتدائي').replace(' الإعدادي', ' إعدادي');
+}
 
 function readAll(lessons: PublicLesson[]): Record<string, ShatterProgress> {
   const out: Record<string, ShatterProgress> = {};
@@ -25,15 +32,13 @@ function readAll(lessons: PublicLesson[]): Record<string, ShatterProgress> {
   return out;
 }
 
-export default function Picker({ lessons, grades, lockedGrade }: Props) {
-  const [grade, setGrade] = useState(lockedGrade ?? grades[0] ?? '');
+export default function Picker({ lessons, grade, grades, staff, availableGrades, totalLessons }: Props) {
   const [progress, setProgress] = useState<Record<string, ShatterProgress>>({});
 
   useEffect(() => {
     setProgress(readAll(lessons));
   }, [lessons]);
 
-  const shown = useMemo(() => lessons.filter((lesson) => lesson.grade === grade), [lessons, grade]);
   const totalStars = Object.values(progress).reduce((sum, row) => sum + (Number(row?.stars) || 0), 0);
 
   return (
@@ -58,31 +63,37 @@ export default function Picker({ lessons, grades, lockedGrade }: Props) {
         </div>
       )}
 
-      {!lockedGrade && grades.length > 0 && (
+      {staff ? (
         <div className="sh-grades" role="tablist" aria-label="اختر الصف">
-          {grades.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={item === grade}
-              className={`sh-grade ${item === grade ? 'is-on' : ''}`}
-              onClick={() => setGrade(item)}
-            >
-              {item.replace('الصف ', '').replace(' الابتدائي', ' ابتدائي').replace(' الإعدادي', ' إعدادي')}
-            </button>
-          ))}
+          {grades.map((item) => {
+            const has = availableGrades.includes(item);
+            return (
+              <Link
+                key={item}
+                href={`/dashboard/shatter?grade=${encodeURIComponent(item)}`}
+                role="tab"
+                aria-selected={item === grade}
+                scroll={false}
+                className={`sh-grade ${item === grade ? 'is-on' : ''} ${has ? '' : 'is-empty'}`}
+              >
+                {shortGrade(item)}
+                {has ? '' : ' · قريبًا'}
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="sh-locked">
+          <span>صفك: <b>{grade}</b></span>
         </div>
       )}
 
-      {lockedGrade && (
-        <div className="sh-locked">
-          <span>صفك: <b>{lockedGrade}</b></span>
-        </div>
-      )}
+      <p className="sh-count">
+        {lessons.length > 0 ? `${lessons.length} درس جاهز في ${shortGrade(grade)}` : `مفيش دروس جاهزة في ${shortGrade(grade)} لحد الآن`}
+      </p>
 
       <div className="sh-lessons">
-        {shown.map((lesson) => {
+        {lessons.map((lesson) => {
           const row = progress[lesson.id];
           const stars = Number(row?.stars ?? 0);
           const total = lesson.questions.length;
@@ -105,18 +116,27 @@ export default function Picker({ lessons, grades, lockedGrade }: Props) {
             </Link>
           );
         })}
-        {shown.length === 0 && (
+
+        {lessons.length === 0 && (
           <div className="sh-empty">
             <ShatterMascot mood="thinking" size={96} />
-            <h2>شاطر لسه بيجهّز دروس {grade || 'صفك'}</h2>
-            <p>
-              أول درس جاهز دلوقتي هو <b>الهمزة المتطرفة</b> للصف الثالث الإعدادي. لو صفك مختلف، هنضيف دروس صفك في الخطوة اللي جاية.
-            </p>
+            <h2>شاطر لسه بيجهّز دروس {shortGrade(grade)}</h2>
+            <p>الأسئلة والدروس بتتجهز درس درس. الدرس الجاهز دلوقتي:</p>
+            <div className="sh-empty-links">
+              {availableGrades.length === 0 && <span>مفيش دروس جاهزة على المنصة لسه.</span>}
+              {availableGrades.map((item) => (
+                <Link key={item} href={`/dashboard/shatter?grade=${encodeURIComponent(item)}`} className="sh-btn sh-btn-main">
+                  {shortGrade(item)}
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </div>
 
-      <p className="sh-home-note">الأسئلة من بنك أسئلة المنصة، والشرح بيتولد من محتوى الدرس نفسه.</p>
+      <p className="sh-home-note">
+        {totalLessons > 0 ? 'الأسئلة من بنك أسئلة المنصة، والشرح بيتولد من محتوى الدرس نفسه.' : 'لسه مفيش دروس متاحة.'}
+      </p>
     </div>
   );
 }
