@@ -56,3 +56,30 @@ describe('تنضيف رد الموديل', () => {
     expect(sanitize('شرح عادي')).toBe('شرح عادي');
   });
 });
+
+describe('الإجابة بالصوت', () => {
+  it('يفهم أرقام الخيارات بالعربي والفصحى والأرقام', async () => {
+    const { pickOption } = await import('@/lib/shatter/voice');
+    const options = ['حركة الحرف السابق لها', 'حركة الهمزة نفسها', 'عدد حروف الكلمة'];
+    expect(pickOption('واحد', options)).toBe(0);
+    expect(pickOption('التاني', options)).toBe(1);
+    expect(pickOption('اتنين', options)).toBe(1);
+    expect(pickOption('ثلاثة', options)).toBe(2);
+    expect(pickOption('٢', options)).toBe(1);
+    expect(pickOption('3', options)).toBe(2);
+  });
+
+  it('يفهم نص الخيار لو الكلام واضح', async () => {
+    const { pickOption } = await import('@/lib/shatter/voice');
+    const options = ['حركة الحرف السابق لها', 'حركة الهمزة نفسها', 'عدد حروف الكلمة'];
+    expect(pickOption('حركة الهمزة نفسها', options)).toBe(1);
+    expect(pickOption('عدد حروف الكلمة', options)).toBe(2);
+  });
+
+  it('مايخمنش لو الكلام مش واضح', async () => {
+    const { pickOption } = await import('@/lib/shatter/voice');
+    expect(pickOption('', ['أ', 'ب'])).toBe(-1);
+    expect(pickOption('مش عارف', ['حركة الحرف السابق لها', 'عدد حروف الكلمة'])).toBe(-1);
+    expect(pickOption('خمسة', ['أ', 'ب'])).toBe(-1);
+  });
+});

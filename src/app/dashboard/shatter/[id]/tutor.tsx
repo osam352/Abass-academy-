@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShatterMascot, Star } from '@/components/shatter/mascot';
 import type { PublicLesson, ShatterProgress } from '@/lib/shatter/types';
 import { completeShatterLesson } from './actions';
-import { playCorrect, playWrong, playStar, playFinish, primeAudio, readMuted, setMuted, audioState } from '@/lib/shatter/sfx';
+import { playCorrect, playWrong, playStar, playFinish, primeAudio, readMuted, setMuted } from '@/lib/shatter/sfx';
+import { listenOnce, pickOption, voiceSupported } from '@/lib/shatter/voice';
 
 type Phase = 'ask' | 'right' | 'wrong' | 'reask' | 'reask-right' | 'reask-wrong' | 'done';
 
@@ -63,6 +64,10 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   const [canSpeak, setCanSpeak] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [muted, setMutedState] = useState(false);
+  const [micOn, setMicOn] = useState(false);
+  const [micBusy, setMicBusy] = useState(false);
+  const [heard, setHeard] = useState<string | null>(null);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const touched = useRef(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -73,7 +78,44 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
 
   useEffect(() => {
     setMutedState(readMuted());
+    setMicOn(voiceSupported());
   }, []);
+
+  async function listen() {
+    if (micBusy || busy) return;
+    touched.current = true;
+    primeAudio();
+    stopSpeaking();
+    setVoiceNote(null);
+    setHeard(null);
+    setMicBusy(true);
+    const result = await listenOnce();
+    setMicBusy(false);
+    if (result.kind === 'unsupported') {
+      setMicOn(false);
+      setVoiceNote('الإجابة بالصوت مش متاحة على المتصفح ده — دوس على الإجابة عادي.');
+      return;
+    }
+    if (result.kind === 'denied') {
+      setVoiceNote('المايك مش مسموح. اسمح بالمايك من إعدادات المتصفح، أو دوس على الإجابة عادي.');
+      return;
+    }
+    if (result.kind === 'no-speech') {
+      setVoiceNote('مسمعتش حاجة. دوس على المايك تاني واتكلم واضح، أو دوس على الإجابة.');
+      return;
+    }
+    if (result.kind === 'error') {
+      setVoiceNote('المايك مش شغال دلوقتي. دوس على الإجابة عادي.');
+      return;
+    }
+    const index = pickOption(result.transcript, options.map((option) => option.label));
+    setHeard(result.transcript);
+    if (index < 0) {
+      setVoiceNote('مش عارف أطابق اللي قلته بخيار. قول رقم الخيار (واحد، اتنين، تلاتة) أو دوس على الإجابة.');
+      return;
+    }
+    void answer(index, phase === 'reask');
+  }
 
   function toggleSound() {
     const next = !muted;
@@ -199,6 +241,8 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
     setResult(null);
     setExplain(null);
     setExplainFrom(null);
+    setHeard(null);
+    setVoiceNote(null);
     if (step + 1 >= total) {
       const finalStars = stars;
       writeProgress(lesson.id, { stars: finalStars, firstTry, done: true, updatedAt: Date.now() });
@@ -380,6 +424,18 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
                 <span className="sh-option-label">{option.label}</span>
               </button>
             ))}
+          </div>
+        )}
+
+        {(phase === 'ask' || phase === 'reask') && micOn && (
+          <div className="sh-voice">
+            <button type="button" className={`sh-mic ${micBusy ? 'is-live' : ''}`} onClick={listen} disabled={micBusy || busy}>
+              <span aria-hidden="true">{micBusy ? '🎙️' : '🎤'}</span>
+              {micBusy ? 'بسمعك… اتكلم' : 'جاوب بصوتك'}
+            </button>
+            {heard && <span className="sh-heard">سمعت: «{heard}»</span>}
+            {voiceNote && <p className="sh-voice-note">{voiceNote}</p>}
+            {!voiceNote && !heard && <span className="sh-voice-hint">قول رقم الخيار: واحد، اتنين، تلاتة…</span>}
           </div>
         )}
 

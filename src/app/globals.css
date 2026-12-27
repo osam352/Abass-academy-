@@ -328,3 +328,11 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .sh-sound { display:grid; place-items:center; width:38px; height:38px; border-radius:999px; border:1px solid var(--sh-line); background:#fff; font-size:1rem; line-height:1; }
 .sh-sound.is-off { background:#f5f5f4; color:#a8a29e; }
 .sh-sound-intro { width:auto; height:auto; margin:.9rem auto 0; padding:.45rem .9rem; font-size:.85rem; font-weight:800; gap:.35rem; }
+.sh-voice { margin-top:.75rem; display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.sh-mic { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:.55rem .95rem; border-radius:999px; border:1px solid #fcd34d; background:#fffbeb; color:#92400e; font-weight:900; font-size:.9rem; }
+.sh-mic.is-live { background:#f59e0b; color:#fff; border-color:#d97706; animation:sh-pulse 1.2s ease-in-out infinite; }
+.sh-mic:disabled { opacity:.6; }
+.sh-heard { font-size:.85rem; font-weight:800; color:#0f766e; }
+.sh-voice-hint { font-size:.78rem; color:#a8a29e; }
+.sh-voice-note { flex-basis:100%; margin:.2rem 0 0; font-size:.82rem; font-weight:700; color:#9a3412; line-height:1.6; }
+@keyframes sh-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.45)} 50%{box-shadow:0 0 0 8px rgba(245,158,11,0)} }
