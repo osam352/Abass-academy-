@@ -60,7 +60,7 @@ async function embedQuery(text: string): Promise<number[] | null> {
     const response = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:embedContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ model: `models/${MODEL}`, content: { parts: [{ text }] } }),
+      body: JSON.stringify({ model: `models/${MODEL}`, content: { parts: [{ text }] }, outputDimensionality: 256 }),
       signal: AbortSignal.timeout(8000),
       cache: 'no-store',
     });
@@ -104,7 +104,7 @@ async function batchEmbed(texts: string[]): Promise<number[][] | null> {
     const response = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:batchEmbedContents`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ requests: texts.map((text) => ({ model: `models/${MODEL}`, content: { parts: [{ text }] } })) }),
+      body: JSON.stringify({ requests: texts.map((text) => ({ model: `models/${MODEL}`, content: { parts: [{ text }] }, outputDimensionality: 256 })) }),
       signal: AbortSignal.timeout(20000),
       cache: 'no-store',
     });
@@ -177,4 +177,26 @@ export async function POST(request: Request) {
     .filter((item) => item.score >= 0.55);
 
   return json({ ok: true, model: MODEL, results: scored });
+}
+
+/** GET ?from=0&count=25 — بناء متجهات المداخل على دفعات (للمعلم فقط، لمرة واحدة). */
+export async function GET(request: Request) {
+  const { user, profile } = await session();
+  if (!user || !profile) return json({ ok: false, reason: 'auth' }, 401);
+  const staff = String((profile as any)?.role ?? '') === 'admin' || String((profile as any)?.role ?? '') === 'teacher';
+  if (!staff) return json({ ok: false, reason: 'forbidden' }, 403);
+
+  const url = new URL(request.url);
+  const from = Math.max(0, Number(url.searchParams.get('from') ?? 0) || 0);
+  const count = Math.min(25, Math.max(1, Number(url.searchParams.get('count') ?? 10) || 10));
+  const slice = dictionaryEntries.slice(from, from + count);
+  const items: { word: string; vector: number[] }[] = [];
+  const failed: string[] = [];
+  for (const entry of slice) {
+    const vector = await embedQuery(entryText(entry));
+    if (vector && vector.length) items.push({ word: entry.word, vector: vector.map((v) => Math.round(v * 1000) / 1000) });
+    else failed.push(entry.word);
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  return json({ ok: true, from, count, total: dictionaryEntries.length, dim: items[0]?.vector.length ?? 0, items, failed });
 }
