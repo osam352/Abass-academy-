@@ -10,10 +10,40 @@ export const dynamic = 'force-dynamic';
 const json = (body: any, status = 200) => NextResponse.json(body, { status });
 const MODEL = process.env.DICTIONARY_EMBED_MODEL || 'text-embedding-004';
 const BASE = process.env.GOOGLE_EMBED_BASE || 'https://generativelanguage.googleapis.com/v1beta';
+const GATEWAY_URL = process.env.WORKSHEET_AI_URL || 'https://ai-gateway.vercel.sh/v1/chat/completions';
+const GATEWAY_EMBED_URL = GATEWAY_URL.replace(/\/chat\/completions\/?$/, '/embeddings');
+const GATEWAY_MODEL = process.env.DICTIONARY_EMBED_GATEWAY_MODEL || `google/${MODEL}`;
 
 type Stored = { word: string; hash: string; vector: number[] };
 const STORE = (embeddingsFile as { model: string; dim: number; entries: Stored[] });
 const VECTORS: Stored[] = Array.isArray(STORE.entries) ? STORE.entries.filter((e) => Array.isArray(e.vector) && e.vector.length > 0) : [];
+
+function gatewayToken(): string {
+  return (process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || '').trim();
+}
+
+/** embedding عبر بوابة Vercel (OpenAI-compatible) — نفس بوابة مساعد الأكاديمية. */
+async function gatewayEmbed(texts: string[]): Promise<number[][] | null> {
+  const token = gatewayToken();
+  if (!token || !texts.length) return null;
+  try {
+    const response = await fetch(GATEWAY_EMBED_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ model: GATEWAY_MODEL, input: texts }),
+      signal: AbortSignal.timeout(20000),
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const body = await response.json().catch(() => null);
+    const list = Array.isArray(body?.data) ? body.data : [];
+    if (list.length !== texts.length) return null;
+    const vectors = list.map((item: any) => item?.embedding);
+    return vectors.every((v: any) => Array.isArray(v) && v.length) ? (vectors as number[][]) : null;
+  } catch {
+    return null;
+  }
+}
 
 function googleKey(): string {
   return (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || '').trim();
@@ -21,7 +51,10 @@ function googleKey(): string {
 
 async function embedQuery(text: string): Promise<number[] | null> {
   const key = googleKey();
-  if (!key) return null;
+  if (!key) {
+    const viaGateway = await gatewayEmbed([text]);
+    return viaGateway ? viaGateway[0] : null;
+  }
   try {
     const response = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:embedContent`, {
       method: 'POST',
@@ -56,7 +89,7 @@ let runtimeVectors: { word: string; vector: number[] }[] | null = null;
 
 async function batchEmbed(texts: string[]): Promise<number[][] | null> {
   const key = googleKey();
-  if (!key || !texts.length) return null;
+  if (!key || !texts.length) return await gatewayEmbed(texts);
   try {
     const response = await fetch(`${BASE}/models/${encodeURIComponent(MODEL)}:batchEmbedContents`, {
       method: 'POST',
