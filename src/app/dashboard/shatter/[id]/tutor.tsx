@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShatterMascot, Star } from '@/components/shatter/mascot';
 import type { PublicLesson, ShatterProgress } from '@/lib/shatter/types';
 import { completeShatterLesson } from './actions';
+import { playCorrect, playWrong, playStar, playFinish, primeAudio, readMuted, setMuted, audioState } from '@/lib/shatter/sfx';
 
 type Phase = 'ask' | 'right' | 'wrong' | 'reask' | 'reask-right' | 'reask-wrong' | 'done';
 
@@ -61,6 +62,7 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   const [soundOn, setSoundOn] = useState(autoRead);
   const [canSpeak, setCanSpeak] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [muted, setMutedState] = useState(false);
   const touched = useRef(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -68,6 +70,20 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   const isReask = phase === 'reask' || phase === 'reask-right' || phase === 'reask-wrong';
   const options = isReask && question?.reask ? question.reask.options : question?.options ?? [];
   const prompt = isReask && question?.reask ? question.reask.prompt : question?.prompt ?? '';
+
+  useEffect(() => {
+    setMutedState(readMuted());
+  }, []);
+
+  function toggleSound() {
+    const next = !muted;
+    setMutedState(next);
+    setMuted(next);
+    if (!next) {
+      primeAudio();
+      playStar();
+    }
+  }
 
   useEffect(() => {
     const saved = readProgress(lesson.id);
@@ -117,6 +133,7 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   async function answer(choice: number, variant: boolean) {
     if (busy || !question) return;
     touched.current = true;
+    primeAudio();
     setBusy(true);
     setError(null);
     setSelected(choice);
@@ -134,9 +151,12 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
         setStars((value) => value + 1);
         if (!variant) setFirstTry((value) => value + 1);
         setPhase(variant ? 'reask-right' : 'right');
+        playCorrect();
+        window.setTimeout(() => playStar(), 180);
         if (soundOn) window.setTimeout(() => speak('برافو عليك'), 150);
       } else {
         setPhase(variant ? 'reask-wrong' : 'wrong');
+        playWrong();
         void loadExplanation(choice, variant);
       }
     } catch {
@@ -183,6 +203,7 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
       const finalStars = stars;
       writeProgress(lesson.id, { stars: finalStars, firstTry, done: true, updatedAt: Date.now() });
       setPhase('done');
+      playFinish();
       if (platformLessonId) {
         void completeShatterLesson(platformLessonId).catch(() => undefined);
       }
@@ -228,12 +249,16 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
           className="sh-btn sh-btn-main sh-btn-big"
           onClick={() => {
             touched.current = true;
+            primeAudio();
             setStarted(true);
             setPhase('ask');
             if (soundOn) window.setTimeout(() => speak('يلا نبدأ'), 120);
           }}
         >
           يلا نبدأ
+        </button>
+        <button type="button" className={`sh-sound sh-sound-intro ${muted ? 'is-off' : ''}`} onClick={toggleSound} aria-pressed={!muted}>
+          {muted ? '🔇 الأصوات مقفولة' : '🔈 الأصوات شغالة'}
         </button>
         <p className="sh-intro-note">لو غلطت مش هيحصلك حاجة — شاطر هيشرحلك ويجرّب معاك تاني.</p>
       </div>
@@ -281,6 +306,16 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
           <span className="sh-top-course">{lesson.course}</span>
           <h1 className="sh-top-title">{lesson.title}</h1>
         </div>
+        <button
+          type="button"
+          className={`sh-sound ${muted ? 'is-off' : ''}`}
+          onClick={toggleSound}
+          aria-pressed={!muted}
+          aria-label={muted ? 'تشغيل أصوات التشجيع' : 'إسكات أصوات التشجيع'}
+          title={muted ? 'شغّل الأصوات' : 'اسكت الأصوات'}
+        >
+          {muted ? '🔇' : '🔈'}
+        </button>
         <div className="sh-score" aria-label={`${stars} نجمة`}>
           <Star size={18} />
           <span>{stars}</span>
