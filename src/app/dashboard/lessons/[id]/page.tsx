@@ -9,6 +9,7 @@ import { InteractivePractice } from './interactive-practice';
 import { LessonAudioButton } from './lesson-audio-button';
 import { embedUrl } from '@/lib/video-embed';
 import { resolveAudioUrl } from '@/lib/lesson-audio';
+import { shatterForPlatformLesson } from '@/lib/shatter/packs';
 
 async function complete(fd: FormData) {
   'use server';
@@ -40,6 +41,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   let video: string | null = l.video_url;
   if (!video && l.video_path) video = (await s.storage.from('lesson-media').createSignedUrl(l.video_path, 3600)).data?.signedUrl ?? null;
   const audio = await resolveAudioUrl(l.audio_url);
+  const shatter = shatterForPlatformLesson(l.id);
   const [{ data: quizzes }, { data: resources }] = await Promise.all([
     s.from('quizzes').select('id,title').eq('lesson_id', l.id),
     s.from('resources').select('id,title,description,kind,file_path').eq('lesson_id', l.id).eq('status', 'published').order('created_at', { ascending: true })
@@ -74,6 +76,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
     {l.title === 'نص الاستماع: سيدة المقاومة المصرية – آمنة دهشان' && <InteractivePractice topic={l.title} />}
     {l.rule_text && <section className="lesson-rule"><div className="text-sm font-bold text-amber-800">⭐ تذكّر القاعدة</div><p className="mt-2 text-lg font-bold leading-8 text-slate-900">{l.rule_text}</p></section>}
     {p?.completed || searchParams.done ? <div className="rounded-xl bg-green-50 p-4 font-bold text-green-800">✓ أحسنت! تم تسجيل إكمال الدرس.</div> : <form action={complete}><input type="hidden" name="id" value={l.id} /><button className="btn-gold">أكملت الدرس ✓</button></form>}
+    {shatter && <Link href={`/dashboard/shatter/${shatter.id}`} className="sh-lesson-cta">⭐ ذاكر الدرس مع شاطر — مدرّسك الخصوصي</Link>}
     {(quizzes ?? []).map((q: any) => <Link key={q.id} href={`/dashboard/quizzes/${q.id}`} className="btn block text-center">📝 ابدأ الاختبار: {q.title}</Link>)}
   </div>);
 }

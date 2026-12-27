@@ -1,0 +1,407 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShatterMascot, Star } from '@/components/shatter/mascot';
+import type { PublicLesson, ShatterProgress } from '@/lib/shatter/types';
+import { completeShatterLesson } from './actions';
+
+type Phase = 'ask' | 'right' | 'wrong' | 'reask' | 'reask-right' | 'reask-wrong' | 'done';
+
+const STORE = (id: string) => `shatter.v1.${id}`;
+
+function readProgress(id: string): ShatterProgress {
+  if (typeof window === 'undefined') return { stars: 0, firstTry: 0, done: false, updatedAt: 0 };
+  try {
+    const raw = window.localStorage.getItem(STORE(id));
+    if (!raw) return { stars: 0, firstTry: 0, done: false, updatedAt: 0 };
+    const parsed = JSON.parse(raw) as ShatterProgress;
+    return {
+      stars: Number(parsed?.stars ?? 0) || 0,
+      firstTry: Number(parsed?.firstTry ?? 0) || 0,
+      done: Boolean(parsed?.done),
+      updatedAt: Number(parsed?.updatedAt ?? 0) || 0
+    };
+  } catch {
+    return { stars: 0, firstTry: 0, done: false, updatedAt: 0 };
+  }
+}
+
+function writeProgress(id: string, value: ShatterProgress) {
+  try {
+    window.localStorage.setItem(STORE(id), JSON.stringify(value));
+  } catch {
+    /* التخزين المحلي ممكن يكون مقفول — التقدم بيفضل في الصفحة */
+  }
+}
+
+/** صوت عربي من المتصفح نفسه: مجاني، من غير أي خدمة خارجية. */
+function pickArabicVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return null;
+  const voices = window.speechSynthesis.getVoices() ?? [];
+  const arabic = voices.filter((voice) => String(voice.lang || '').toLowerCase().startsWith('ar'));
+  if (!arabic.length) return null;
+  return arabic.find((voice) => /ar-eg|egypt/i.test(voice.lang + ' ' + voice.name)) ?? arabic[0];
+}
+
+export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: PublicLesson; autoRead: boolean; platformLessonId?: string }) {
+  const total = lesson.questions.length;
+  const [started, setStarted] = useState(false);
+  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState<Phase>('ask');
+  const [selected, setSelected] = useState<number | null>(null);
+  const [result, setResult] = useState<{ correct: boolean; correctIndex: number; why: string } | null>(null);
+  const [explain, setExplain] = useState<string | null>(null);
+  const [explainFrom, setExplainFrom] = useState<'ai' | 'bank' | null>(null);
+  const [explainLoading, setExplainLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [firstTry, setFirstTry] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const [soundOn, setSoundOn] = useState(autoRead);
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const touched = useRef(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const question = lesson.questions[step];
+  const isReask = phase === 'reask' || phase === 'reask-right' || phase === 'reask-wrong';
+  const options = isReask && question?.reask ? question.reask.options : question?.options ?? [];
+  const prompt = isReask && question?.reask ? question.reask.prompt : question?.prompt ?? '';
+
+  useEffect(() => {
+    const saved = readProgress(lesson.id);
+    setStars(saved.stars);
+    setFirstTry(saved.firstTry);
+  }, [lesson.id]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    const check = () => setCanSpeak((window.speechSynthesis.getVoices() ?? []).some((voice) => String(voice.lang || '').toLowerCase().startsWith('ar')));
+    check();
+    window.speechSynthesis.addEventListener?.('voiceschanged', check);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', check);
+  }, []);
+
+  const speak = useCallback((text: string) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = pickArabicVoice();
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang || 'ar-EG';
+    utterance.rate = 0.92;
+    utterance.pitch = 1.05;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
+  const questionSpeech = useMemo(() => {
+    if (!question) return '';
+    return [prompt, ...options.map((option) => option.label)].join('. ');
+  }, [prompt, options]);
+
+  useEffect(() => {
+    if (!soundOn || !touched.current || !question) return;
+    const timer = window.setTimeout(() => speak(questionSpeech), 350);
+    return () => window.clearTimeout(timer);
+  }, [soundOn, question, questionSpeech, speak]);
+
+  function stopSpeaking() {
+    if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+
+  async function answer(choice: number, variant: boolean) {
+    if (busy || !question) return;
+    touched.current = true;
+    setBusy(true);
+    setError(null);
+    setSelected(choice);
+    stopSpeaking();
+    try {
+      const response = await fetch('/api/shatter/answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lesson: lesson.id, question: question.id, choice, variant })
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data) throw new Error(data?.error || 'مش عارف أرد دلوقتي');
+      setResult(data);
+      if (data.correct) {
+        setStars((value) => value + 1);
+        if (!variant) setFirstTry((value) => value + 1);
+        setPhase(variant ? 'reask-right' : 'right');
+        if (soundOn) window.setTimeout(() => speak('برافو عليك'), 150);
+      } else {
+        setPhase(variant ? 'reask-wrong' : 'wrong');
+        void loadExplanation(choice, variant);
+      }
+    } catch {
+      setError('مشكلة في الاتصال. جرّب تاني.');
+      setSelected(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadExplanation(choice: number, variant: boolean) {
+    if (!question) return;
+    setExplain(null);
+    setExplainFrom(null);
+    setExplainLoading(true);
+    try {
+      const response = await fetch('/api/shatter/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lesson: lesson.id, question: question.id, choice, variant })
+      });
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.explanation) {
+        setExplain(String(data.explanation));
+        setExplainFrom(data.source === 'ai' ? 'ai' : 'bank');
+        if (soundOn) window.setTimeout(() => speak(String(data.explanation)), 250);
+        return;
+      }
+      setExplain(null);
+    } catch {
+      setExplain(null);
+    } finally {
+      setExplainLoading(false);
+    }
+  }
+
+  function next() {
+    stopSpeaking();
+    setSelected(null);
+    setResult(null);
+    setExplain(null);
+    setExplainFrom(null);
+    if (step + 1 >= total) {
+      const finalStars = stars;
+      writeProgress(lesson.id, { stars: finalStars, firstTry, done: true, updatedAt: Date.now() });
+      setPhase('done');
+      if (platformLessonId) {
+        void completeShatterLesson(platformLessonId).catch(() => undefined);
+      }
+      return;
+    }
+    setStep(step + 1);
+    setPhase('ask');
+  }
+
+  function startReask() {
+    setSelected(null);
+    setResult(null);
+    setExplain(null);
+    setExplainFrom(null);
+    setPhase('reask');
+  }
+
+  function restart() {
+    stopSpeaking();
+    setStep(0);
+    setSelected(null);
+    setResult(null);
+    setExplain(null);
+    setPhase('ask');
+  }
+
+  if (!started) {
+    return (
+      <div className="sh-intro">
+        <div className="sh-intro-art">
+          <ShatterMascot mood="happy" size={150} />
+        </div>
+        <p className="sh-intro-kicker">مدرّسك الخصوصي</p>
+        <h1 className="sh-intro-title">{lesson.title}</h1>
+        <p className="sh-intro-sub">{lesson.subtitle}</p>
+        <div className="sh-intro-meta">
+          <span>{lesson.grade}</span>
+          <span>·</span>
+          <span>{total} أسئلة قصيرة</span>
+        </div>
+        <button
+          type="button"
+          className="sh-btn sh-btn-main sh-btn-big"
+          onClick={() => {
+            touched.current = true;
+            setStarted(true);
+            setPhase('ask');
+            if (soundOn) window.setTimeout(() => speak('يلا نبدأ'), 120);
+          }}
+        >
+          يلا نبدأ
+        </button>
+        <p className="sh-intro-note">لو غلطت مش هيحصلك حاجة — شاطر هيشرحلك ويجرّب معاك تاني.</p>
+      </div>
+    );
+  }
+
+  if (phase === 'done') {
+    const all = total;
+    return (
+      <div className="sh-done">
+        <ShatterMascot mood="cheer" size={128} />
+        <h2>خلصت الدرس يا بطل!</h2>
+        <p className="sh-done-sub">{lesson.title}</p>
+        <div className="sh-stars-big">
+          {Array.from({ length: all }).map((_, index) => (
+            <Star key={index} filled={index < stars} size={30} />
+          ))}
+        </div>
+        <p className="sh-done-note">
+          جمعت <b>{stars}</b> من <b>{all}</b> نجمة · حليت <b>{firstTry}</b> من غير مساعدة
+        </p>
+        <div className="sh-done-actions">
+          <button type="button" className="sh-btn sh-btn-ghost" onClick={restart}>
+            أعد الدرس
+          </button>
+          <Link href="/dashboard/shatter" className="sh-btn sh-btn-main">
+            درس تاني
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const currentOptions = isReask && result ? null : options;
+  const showingCorrect = result && !result.correct;
+  const mood = phase === 'right' || phase === 'reask-right' ? 'cheer' : showingCorrect || phase === 'reask-wrong' ? 'oops' : explainLoading ? 'thinking' : 'happy';
+
+  return (
+    <div className="sh-app">
+      <div className="sh-top">
+        <Link href="/dashboard/shatter" className="sh-back" aria-label="رجوع">
+          ›
+        </Link>
+        <div className="sh-top-text">
+          <span className="sh-top-course">{lesson.course}</span>
+          <h1 className="sh-top-title">{lesson.title}</h1>
+        </div>
+        <div className="sh-score" aria-label={`${stars} نجمة`}>
+          <Star size={18} />
+          <span>{stars}</span>
+        </div>
+      </div>
+
+      <div className="sh-progress" aria-hidden="true">
+        {lesson.questions.map((item, index) => (
+          <span key={item.id} className={`sh-dot ${index < step ? 'is-done' : ''} ${index === step ? 'is-now' : ''}`} />
+        ))}
+      </div>
+
+      <div className="sh-card" ref={cardRef}>
+        <div className="sh-ask-row">
+          <ShatterMascot mood={mood as any} size={64} />
+          <p className="sh-question">{prompt}</p>
+        </div>
+        {isReask && (
+          <p className="sh-reask-label">نفس الفكرة بطريقة تانية — جرب تاني 💪</p>
+        )}
+
+        <div className="sh-tools">
+          <button
+            type="button"
+            className={`sh-speak ${speaking ? 'is-on' : ''}`}
+            onClick={() => {
+              touched.current = true;
+              if (speaking) stopSpeaking();
+              else speak(questionSpeech);
+            }}
+            aria-label="اسمع السؤال"
+          >
+            <span aria-hidden="true">{speaking ? '⏹' : '🔊'}</span>
+            {speaking ? 'وقف' : 'اسمع السؤال'}
+          </button>
+          <button
+            type="button"
+            className={`sh-toggle ${soundOn ? 'is-on' : ''}`}
+            onClick={() => {
+              touched.current = true;
+              setSoundOn(!soundOn);
+              if (soundOn) stopSpeaking();
+            }}
+            aria-pressed={soundOn}
+          >
+            {soundOn ? '🔔 بيقرأ لوحده' : '🔕 مش بيقرأ لوحده'}
+          </button>
+        </div>
+        {!canSpeak && <p className="sh-hint">لو مفيش صوت عربي على جهازك، الزرار مش هينطق. الصور والشرح بيفضلوا شغالين.</p>}
+
+        {(phase === 'ask' || phase === 'reask') && (
+          <div className={`sh-options ${options.some((option) => option.emoji) ? 'is-visual' : ''}`}>
+            {options.map((option, index) => (
+              <button
+                key={`${question?.id}-${index}`}
+                type="button"
+                className={`sh-option ${selected === index ? 'is-picked' : ''}`}
+                disabled={busy}
+                onClick={() => answer(index, phase === 'reask')}
+              >
+                {option.emoji && <span className="sh-option-emoji" aria-hidden="true">{option.emoji}</span>}
+                <span className="sh-option-label">{option.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {(phase === 'right' || phase === 'reask-right') && (
+          <div className="sh-feedback is-right">
+            <div className="sh-feedback-head">
+              <span className="sh-badge">صح ✓</span>
+              <span className="sh-star-pop"><Star size={22} /> +1</span>
+            </div>
+            <p>{phase === 'reask-right' ? 'برافو! دلوقتي فهمتها صح.' : 'برافو عليك، إجابة صح.'}</p>
+            <button type="button" className="sh-btn sh-btn-main" onClick={next}>
+              {step + 1 >= total ? 'خلّص الدرس 🎉' : 'السؤال اللي بعده'}
+            </button>
+          </div>
+        )}
+
+        {(phase === 'wrong' || phase === 'reask-wrong') && result && (
+          <div className="sh-feedback is-wrong">
+            <div className="sh-feedback-head">
+              <span className="sh-badge is-soft">مش مشكلة</span>
+            </div>
+            <div className="sh-answer-compare">
+              <span className="sh-ans is-bad">إجابتك: {options[selected ?? 0]?.label ?? '—'}</span>
+              <span className="sh-ans is-good">الصح: {options[result.correctIndex]?.label ?? '—'}</span>
+            </div>
+            <div className="sh-explain">
+              <div className="sh-explain-head">
+                <ShatterMascot mood={explainLoading ? 'thinking' : 'oops'} size={40} />
+                <span>{explainLoading ? 'شاطر بيفكر ويجهزلك الشرح…' : 'خلّيني أفهّمك ليه'}</span>
+              </div>
+              {explainLoading && <div className="sh-typing"><i /><i /><i /></div>}
+              {!explainLoading && explain && <p className="sh-explain-text">{explain}</p>}
+              {!explainLoading && !explain && <p className="sh-explain-text">{result.why}</p>}
+              {!explainLoading && explainFrom === 'bank' && <p className="sh-hint">الشرح ده من بنك أسئلة المنصة.</p>}
+            </div>
+            {question?.reask && phase === 'wrong' ? (
+              <button type="button" className="sh-btn sh-btn-main" onClick={startReask}>
+                يلا نجرّب نفس الفكرة بطريقة تانية
+              </button>
+            ) : (
+              <button type="button" className="sh-btn sh-btn-main" onClick={next}>
+                {step + 1 >= total ? 'خلّص الدرس 🎉' : 'السؤال اللي بعده'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {error && <p className="sh-error">{error}</p>}
+      </div>
+
+      <p className="sh-foot">
+        {lesson.lessonHref ? (
+          <Link href={lesson.lessonHref}>افتح الدرس كامل بالفيديو</Link>
+        ) : (
+          <span>أسئلة من بنك أسئلة المنصة</span>
+        )}
+      </p>
+    </div>
+  );
+}
