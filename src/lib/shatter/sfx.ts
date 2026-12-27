@@ -40,24 +40,41 @@ export function setMuted(value: boolean) {
   }
 }
 
-/** لازم يتنادى جوه ضغطة المستخدم عشان المتصفح يسمح بالصوت. */
-export function primeAudio() {
-  if (typeof window === 'undefined') return;
+/**
+ * لازم يتنادى جوه ضغطة المستخدم عشان المتصفح يسمح بالصوت.
+ * بيرجع حالة السياق الحقيقية عشان الواجهة تقول الحقيقة لو المتصفح رافض.
+ */
+export function primeAudio(): 'running' | 'suspended' | 'unsupported' | 'muted' {
+  if (typeof window === 'undefined') return 'unsupported';
   muted = readMuted();
   const Ctor = AudioCtor();
-  if (!Ctor) return;
+  if (!Ctor) return 'unsupported';
   if (!ctx) {
     try {
       ctx = new Ctor();
     } catch {
       ctx = null;
-      return;
+      return 'unsupported';
     }
   }
   if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  return muted ? 'muted' : (ctx.state === 'running' ? 'running' : 'suspended');
 }
 
-function ready(): AudioContext | null {
+/** حالة الصوت الظاهرة للمستخدم. */
+export function audioStatus(): 'running' | 'suspended' | 'unsupported' | 'muted' | 'none' {
+  if (typeof window === 'undefined') return 'none';
+  if (!AudioCtor()) return 'unsupported';
+  if (readMuted()) return 'muted';
+  if (!ctx) return 'none';
+  return ctx.state === 'running' ? 'running' : 'suspended';
+}
+
+/**
+ * بيرجع السياق بس لو فعلاً شغال. لو المتصفح لسه موقّفه، بنحاول نشغّله
+ * (مسموح لأن النداء جاي من ضغطة)، ولو فضل موقوف بنسكت — من غير أي إجبار.
+ */
+async function ready(): Promise<AudioContext | null> {
   if (muted) return null;
   const Ctor = AudioCtor();
   if (!Ctor) return null;
@@ -68,9 +85,14 @@ function ready(): AudioContext | null {
       return null;
     }
   }
-  // لو المتصفح رفض التشغيل (صامت/سياسة)، بنسكت — من غير أي إجبار.
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
-  if (ctx.state === 'closed') return null;
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      /* المتصفح رافض */
+    }
+  }
+  if (ctx.state !== 'running') return null;
   return ctx;
 }
 
@@ -93,24 +115,24 @@ function tone(context: AudioContext, { freq, at, dur, gain = 0.09, type = 'sine'
 }
 
 /** إجابة صح — نغمتان طالعتان، أقل من نص ثانية. */
-export function playCorrect() {
-  const context = ready();
+export async function playCorrect() {
+  const context = await ready();
   if (!context) return;
   tone(context, { freq: 523.25, at: 0, dur: 0.16, gain: 0.085, type: 'triangle' });
   tone(context, { freq: 783.99, at: 0.11, dur: 0.22, gain: 0.075, type: 'triangle' });
 }
 
 /** إجابة غلط — هابطة بنعومة، بدون أزيز. */
-export function playWrong() {
-  const context = ready();
+export async function playWrong() {
+  const context = await ready();
   if (!context) return;
   tone(context, { freq: 392, at: 0, dur: 0.2, gain: 0.06, type: 'sine', glideTo: 329.63 });
   tone(context, { freq: 261.63, at: 0.13, dur: 0.26, gain: 0.05, type: 'sine' });
 }
 
 /** نجمة — لمعة قصيرة. */
-export function playStar() {
-  const context = ready();
+export async function playStar() {
+  const context = await ready();
   if (!context) return;
   tone(context, { freq: 1046.5, at: 0, dur: 0.1, gain: 0.05, type: 'sine' });
   tone(context, { freq: 1318.5, at: 0.07, dur: 0.1, gain: 0.045, type: 'sine' });
@@ -118,8 +140,8 @@ export function playStar() {
 }
 
 /** نهاية الدرس — أربع نغمات قصيرة (أقل من ثانية). */
-export function playFinish() {
-  const context = ready();
+export async function playFinish() {
+  const context = await ready();
   if (!context) return;
   const notes = [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, index) => {

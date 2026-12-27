@@ -383,3 +383,6 @@ body { @apply bg-navy-50 text-navy font-cairo; }
 .sh-count { margin:.7rem 0 0; font-size:.85rem; font-weight:800; color:#9a3412; }
 .sh-empty-links { display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; margin-top:.9rem; }
 .sh-empty-links .sh-btn { min-height:42px; font-size:.9rem; padding:.5rem 1rem; }
+.sh-mute-banner { display:block; width:100%; margin:.7rem 0 0; padding:.55rem .8rem; border-radius:.9rem; border:1px solid #fecdd3; background:#fff1f2; color:#9f1239; font-weight:800; font-size:.82rem; text-align:center; }
+.sh-mute-banner.is-warn { border-color:#fed7aa; background:#fff7ed; color:#9a3412; }
+.sh-hint-warn { color:#b45309; font-weight:800; }

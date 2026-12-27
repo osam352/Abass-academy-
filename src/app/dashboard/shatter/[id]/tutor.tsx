@@ -61,7 +61,8 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   const [firstTry, setFirstTry] = useState(0);
   const [speaking, setSpeaking] = useState(false);
   const [soundOn, setSoundOn] = useState(autoRead);
-  const [canSpeak, setCanSpeak] = useState(false);
+  const [voiceInfo, setVoiceInfo] = useState<'unknown' | 'arabic' | 'no-arabic' | 'none'>('unknown');
+  const [audioNote, setAudioNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [muted, setMutedState] = useState(false);
   const [micOn, setMicOn] = useState(false);
@@ -122,8 +123,9 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
     setMutedState(next);
     setMuted(next);
     if (!next) {
-      primeAudio();
-      playStar();
+      const state = primeAudio();
+      setAudioNote(state === 'running' ? null : state === 'suspended' ? 'المتصفح لسه مانع الصوت — دوس على الشاشة تاني.' : null);
+      void playStar();
     }
   }
 
@@ -134,20 +136,46 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   }, [lesson.id]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-    const check = () => setCanSpeak((window.speechSynthesis.getVoices() ?? []).some((voice) => String(voice.lang || '').toLowerCase().startsWith('ar')));
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      setVoiceInfo('none');
+      return;
+    }
+    const check = () => {
+      const voices = window.speechSynthesis.getVoices() ?? [];
+      if (!voices.length) return setVoiceInfo('unknown');
+      setVoiceInfo(voices.some((voice) => String(voice.lang || '').toLowerCase().startsWith('ar')) ? 'arabic' : 'no-arabic');
+    };
     check();
     window.speechSynthesis.addEventListener?.('voiceschanged', check);
     return () => window.speechSynthesis.removeEventListener?.('voiceschanged', check);
   }, []);
 
   const speak = useCallback((text: string) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
+    if (!text) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      setVoiceInfo('none');
+      return;
+    }
+    const voices = window.speechSynthesis.getVoices() ?? [];
+    if (!voices.length) {
+      // مفيش أي صوت كلام على الجهاز: بنقولها بصراحة بدل زرار بيوهم إنه شغال.
+      setVoiceInfo('none');
+      setSpeaking(false);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     const voice = pickArabicVoice();
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice?.lang || 'ar-EG';
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      setVoiceInfo('arabic');
+    } else {
+      // مفيش صوت عربي: بنقرأ بأي صوت متاح، وبنقول للمستخدم إن النطق ممكن يكون مش واضح.
+      utterance.voice = voices[0];
+      utterance.lang = voices[0].lang || 'ar-EG';
+      setVoiceInfo('no-arabic');
+    }
     utterance.rate = 0.92;
     utterance.pitch = 1.05;
     utterance.onend = () => setSpeaking(false);
@@ -175,7 +203,9 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   async function answer(choice: number, variant: boolean) {
     if (busy || !question) return;
     touched.current = true;
-    primeAudio();
+    const audioState = primeAudio();
+    if (audioState === 'suspended') setAudioNote('المتصفح مانع الأصوات لحد ما تدوس على الشاشة — دوس تاني.');
+    if (audioState === 'unsupported') setAudioNote('المتصفح ده مش بيدعم أصوات التشجيع — الشرح والنجوم شغالين عادي.');
     setBusy(true);
     setError(null);
     setSelected(choice);
@@ -193,12 +223,12 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
         setStars((value) => value + 1);
         if (!variant) setFirstTry((value) => value + 1);
         setPhase(variant ? 'reask-right' : 'right');
-        playCorrect();
-        window.setTimeout(() => playStar(), 180);
+        void playCorrect();
+        window.setTimeout(() => { void playStar(); }, 180);
         if (soundOn) window.setTimeout(() => speak('برافو عليك'), 150);
       } else {
         setPhase(variant ? 'reask-wrong' : 'wrong');
-        playWrong();
+        void playWrong();
         void loadExplanation(choice, variant);
       }
     } catch {
@@ -247,7 +277,7 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
       const finalStars = stars;
       writeProgress(lesson.id, { stars: finalStars, firstTry, done: true, updatedAt: Date.now() });
       setPhase('done');
-      playFinish();
+      void playFinish();
       if (platformLessonId) {
         void completeShatterLesson(platformLessonId).catch(() => undefined);
       }
@@ -341,7 +371,7 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
   const mood = phase === 'right' || phase === 'reask-right' ? 'cheer' : showingCorrect || phase === 'reask-wrong' ? 'oops' : explainLoading ? 'thinking' : 'happy';
 
   return (
-    <div className="sh-app">
+    <div className="sh-app" onPointerDown={() => { const state = primeAudio(); if (state === 'unsupported') setAudioNote('المتصفح ده مش بيدعم أصوات التشجيع — الشرح والنجوم شغالين عادي.'); }}>
       <div className="sh-top">
         <Link href="/dashboard/shatter" className="sh-back" aria-label="رجوع">
           ›
@@ -365,6 +395,13 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
           <span>{stars}</span>
         </div>
       </div>
+
+      {muted && (
+        <button type="button" className="sh-mute-banner" onClick={toggleSound}>
+          🔇 الأصوات مقفولة — اضغط هنا لتشغيل أصوات التشجيع
+        </button>
+      )}
+      {!muted && audioNote && <p className="sh-mute-banner is-warn">{audioNote}</p>}
 
       <div className="sh-progress" aria-hidden="true">
         {lesson.questions.map((item, index) => (
@@ -408,7 +445,10 @@ export default function Tutor({ lesson, autoRead, platformLessonId }: { lesson: 
             {soundOn ? '🔔 بيقرأ لوحده' : '🔕 مش بيقرأ لوحده'}
           </button>
         </div>
-        {!canSpeak && <p className="sh-hint">لو مفيش صوت عربي على جهازك، الزرار مش هينطق. الصور والشرح بيفضلوا شغالين.</p>}
+        {voiceInfo === 'no-arabic' && <p className="sh-hint">مفيش صوت عربي مثبّت على الجهاز — بنقرأ بأي صوت متاح، وممكن النطق يطلع مش واضح. الصور والشرح شغالين عادي.</p>}
+        {voiceInfo === 'none' && <p className="sh-hint">الجهاز ده مفيهوش أصوات كلام، فالقراءة بالصوت مش هتشتغل. الصور والشرح شغالين عادي.</p>}
+        {voiceInfo === 'arabic' && <p className="sh-hint">القراءة بصوت عربي متاحة ✓</p>}
+        {audioNote && <p className="sh-hint sh-hint-warn">{audioNote}</p>}
 
         {(phase === 'ask' || phase === 'reask') && (
           <div className={`sh-options ${options.some((option) => option.emoji) ? 'is-visual' : ''}`}>
