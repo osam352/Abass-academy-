@@ -33,6 +33,18 @@ const SYSTEM = `أنت معلم لغة عربية خبير في المرحلة �
 - الأسئلة بالعربية الفصحى، ومطابقة لنص الدرس حرفيًا في معلوماتها.
 - لا تكرر السؤال نفسه ولا تعِد صياغة سؤال آخر.`;
 
+/** رسالة عربية قصيرة للمعلم بدل نص خطأ المزوّد الخام. */
+function cleanAiMessage(err: AiError | null): string {
+  if (!err) return 'تعذر توليد الامتحان. حاول مرة أخرى.';
+  if (err.code === 'not_configured' || err.status === 503) return 'خدمة توليد الأسئلة غير متاحة حاليًا: مفتاح الذكاء الاصطناعي على السيرفر غير مضبوط أو غير صالح. راجع إعدادات المفتاح أو اكتب الأسئلة من أداة الاختبارات مباشرة.';
+  if (err.code === 'rate_limited' || err.status === 429) return 'خدمة توليد الأسئلة مشغولة الآن (تجاوز حد الطلبات). جرّب بعد دقيقة.';
+  if (err.code === 'timeout') return 'خدمة توليد الأسئلة بطيئة الآن. جرّب مرة أخرى.';
+  if (err.code === 'blocked') return 'النموذج رفض محتوى هذا الدرس. راجع نص الدرس أو اكتب الأسئلة يدويًا.';
+  if (err.code === 'empty') return 'النموذج رجع إجابة غير صالحة. جرّب تقليل عدد الأسئلة.';
+  if (/401|403|غير صالح|UNAUTHENTICATED|API key/i.test(err.message)) return 'خدمة توليد الأسئلة غير متاحة حاليًا: مفتاح الذكاء الاصطناعي على السيرفر غير صالح أو منتهي. حدّث المفتاح من إعدادات الاستضافة.';
+  return 'تعذر توليد الامتحان. حاول مرة أخرى.';
+}
+
 function sanitizeQuestions(input: any) {
   const list = Array.isArray(input?.questions) ? input.questions : [];
   const out: any[] = [];
@@ -196,7 +208,8 @@ export async function POST(request: Request) {
     });
   } catch (e) {
     const err = e instanceof AiError ? e : null;
-    if (!err) console.error('[exams-generate] failed', e instanceof Error ? e.message : 'unknown');
-    return json({ error: err?.message || 'تعذر توليد الامتحان. حاول مرة أخرى.', model: aiModel() }, err?.status && err.status >= 400 ? err.status : 502);
+    console.error('[exams-generate] failed', e instanceof Error ? e.message : 'unknown');
+    const message = cleanAiMessage(err);
+    return json({ error: message, code: err?.code ?? 'unknown', model: aiModel() }, err?.status && err.status >= 400 ? err.status : 502);
   }
 }
