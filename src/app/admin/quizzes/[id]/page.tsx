@@ -19,6 +19,16 @@ async function saveQuiz(fd: FormData) {
     status: str(fd, 'status') || 'draft'
   }).eq('id', id), '/admin/quizzes/' + id, 'تم حفظ إعدادات الاختبار');
 }
+async function deleteAttempt(fd: FormData) {
+  'use server';
+  await requireStaff();
+  const id = str(fd, 'attempt');
+  const quiz = str(fd, 'quiz');
+  const back = '/admin/quizzes/' + quiz;
+  if (!id) redirect(back + '?error=' + encodeURIComponent('المحاولة غير موجودة'));
+  await done(db().from('quiz_attempts').delete().eq('id', id), back, 'تم حذف المحاولة');
+}
+
 const lines = (fd: FormData, k: string) => str(fd, k).split('\n').map((x) => x.trim()).filter(Boolean);
 async function addQ(fd: FormData) {
   'use server';
@@ -72,8 +82,8 @@ export default async function QP({ params, searchParams }: { params: { id: strin
         <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-600">متوسط الدرجات</p><p className="text-2xl font-extrabold">{averagePct === null ? '—' : averagePct + '%'}</p></div>
         <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-600">الأسئلة</p><p className="text-2xl font-extrabold">{(qs ?? []).length}</p></div>
       </div>
-      {(attempts ?? []).length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-right text-sm"><thead><tr className="border-b"><th className="p-2">الطالب</th><th className="p-2">الصف</th><th className="p-2">النتيجة</th><th className="p-2">الحالة</th><th className="p-2">التاريخ</th></tr></thead><tbody>
-        {(attempts ?? []).map((a: any) => { const student: any = studentMap.get(a.user_id); return <tr key={a.id} className="border-b last:border-0"><td className="p-2 font-bold">{student?.full_name || 'طالب'}</td><td className="p-2">{student?.grade || '—'}</td><td className="p-2">{a.status === 'submitted' ? `${a.pct ?? 0}% · ${a.score ?? 0}/${a.max_score ?? 0}` : '—'}</td><td className="p-2">{a.status === 'submitted' ? 'مكتملة' : 'قيد الحل'}</td><td className="p-2">{a.submitted_at ? new Date(a.submitted_at).toLocaleDateString('ar-EG') : '—'}</td></tr>; })}
+      {(attempts ?? []).length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-right text-sm"><thead><tr className="border-b"><th className="p-2">الطالب</th><th className="p-2">الصف</th><th className="p-2">النتيجة</th><th className="p-2">الحالة</th><th className="p-2">التاريخ</th><th className="p-2">إجراءات</th></tr></thead><tbody>
+        {(attempts ?? []).map((a: any) => { const student: any = studentMap.get(a.user_id); return <tr key={a.id} className="border-b last:border-0"><td className="p-2 font-bold">{student?.full_name || 'طالب'}</td><td className="p-2">{student?.grade || '—'}</td><td className="p-2">{a.status === 'submitted' ? `${a.pct ?? 0}% · ${a.score ?? 0}/${a.max_score ?? 0}` : '—'}</td><td className="p-2">{a.status === 'submitted' ? 'مكتملة' : 'قيد الحل'}</td><td className="p-2">{a.submitted_at ? new Date(a.submitted_at).toLocaleDateString('ar-EG') : '—'}</td><td className="p-2"><form action={deleteAttempt}><input type="hidden" name="attempt" value={a.id} /><input type="hidden" name="quiz" value={q.id} /><button className="btn-ghost px-2 py-1 text-xs text-red-700" type="submit">حذف</button></form></td></tr>; })}
       </tbody></table></div> : <p className="text-sm text-slate-600">لا توجد محاولات مسجلة لهذا الاختبار حتى الآن.</p>}
       {(attempts ?? []).length === 100 && <p className="text-xs text-slate-500">تُعرض أحدث 100 محاولة فقط.</p>}
     </section>

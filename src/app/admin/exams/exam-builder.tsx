@@ -36,6 +36,8 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
   const [lessonLabel, setLessonLabel] = useState('');
   const [model, setModel] = useState('');
   const [published, setPublished] = useState<{ quizId: string; count: number } | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Question | null>(null);
 
   const fill = Math.max(0, count - mcq - tf);
   const totalMarks = useMemo(() => questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0), [questions]);
@@ -135,6 +137,55 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
     } finally {
       setPublishing(false);
     }
+  }
+
+  function startEdit(i: number) {
+    const q = questions[i];
+    setEditing(i);
+    setDraft({ ...q, options: [...q.options], accepted_answers: [...(q.accepted_answers ?? [])] });
+  }
+
+  function cancelEdit() {
+    setEditing(null);
+    setDraft(null);
+  }
+
+  function saveEdit() {
+    if (editing === null || !draft) return;
+    const prompt = draft.prompt.trim();
+    if (prompt.length < 5) {
+      setError('نص السؤال قصير جدًا.');
+      return;
+    }
+    const clean: Question = {
+      ...draft,
+      prompt,
+      points: Number(draft.points) > 0 ? Math.min(10, Number(draft.points)) : 2,
+      options: draft.type === 'true_false' ? ['صح', 'خطأ'] : draft.type === 'mcq' ? draft.options.map((o) => o.trim()).filter(Boolean) : [],
+      accepted_answers: draft.type === 'fill_blank' ? (draft.accepted_answers ?? []).map((a) => a.trim()).filter(Boolean) : [],
+    };
+    if (clean.type === 'mcq' && clean.options.length < 2) {
+      setError('سؤال الاختيار من متعدد يحتاج خيارين على الأقل.');
+      return;
+    }
+    if (clean.type === 'fill_blank' && !(clean.accepted_answers ?? []).length) {
+      setError('سؤال إكمال الفراغ يحتاج إجابة مقبولة واحدة على الأقل.');
+      return;
+    }
+    if (clean.type === 'true_false') clean.correct_option_position = clean.correct_option_position === 2 ? 2 : 1;
+    if (clean.type === 'mcq') {
+      const pos = Number(clean.correct_option_position) || 1;
+      clean.correct_option_position = Math.min(clean.options.length, Math.max(1, pos));
+    }
+    setQuestions((list) => list.map((q, i) => (i === editing ? clean : q)));
+    setError('');
+    cancelEdit();
+  }
+
+  function removeQuestion(i: number) {
+    setQuestions((list) => list.filter((_, index) => index !== i));
+    if (editing === i) cancelEdit();
+    else if (editing !== null && editing > i) setEditing(editing - 1);
   }
 
   const num = (setter: (v: number) => void) => (e: React.ChangeEvent<HTMLInputElement>) => setter(Number(e.target.value));
@@ -239,6 +290,7 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
                     <th className="p-2">الدرجة</th>
                     <th className="p-2">الصعوبة</th>
                     <th className="p-2">المهارة</th>
+                    <th className="p-2">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -252,6 +304,12 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
                       <td className="p-2">{q.points}</td>
                       <td className="p-2">{q.difficulty}</td>
                       <td className="p-2 text-slate-600">{q.skill}</td>
+                      <td className="p-2">
+                        <div className="flex flex-wrap gap-1">
+                          <button type="button" onClick={() => startEdit(i)} className="btn-ghost px-2 py-1 text-xs">تعديل</button>
+                          <button type="button" onClick={() => removeQuestion(i)} className="btn-ghost px-2 py-1 text-xs text-red-700">حذف</button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -278,10 +336,67 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
                     </ul>
                   ) : null}
                   <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">الإجابة الصحيحة: {correctText(q)}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => startEdit(i)} className="btn-ghost px-2 py-1 text-xs">تعديل</button>
+                    <button type="button" onClick={() => removeQuestion(i)} className="btn-ghost px-2 py-1 text-xs text-red-700">حذف</button>
+                  </div>
                 </div>
               ))}
             </div>
           </section>
+
+          {editing !== null && draft ? (
+            <section className="card space-y-3">
+              <h2 className="text-lg font-extrabold text-navy">تعديل السؤال {editing + 1}</h2>
+              <label className="block text-sm font-semibold">نص السؤال
+                <textarea value={draft.prompt} rows={3} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} className="input mt-1 leading-7" />
+              </label>
+              {draft.type === 'mcq' ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold">الخيارات (علّم الصحيح)</p>
+                  {draft.options.map((o, j) => (
+                    <div key={j} className="flex items-center gap-2">
+                      <input type="radio" name="correct-option" checked={(draft.correct_option_position ?? 1) === j + 1} onChange={() => setDraft({ ...draft, correct_option_position: j + 1 })} />
+                      <input value={o} onChange={(e) => { const next = [...draft.options]; next[j] = e.target.value; setDraft({ ...draft, options: next }); }} className="input" />
+                      {draft.options.length > 2 ? <button type="button" onClick={() => { const next = draft.options.filter((_, k) => k !== j); setDraft({ ...draft, options: next, correct_option_position: Math.min(draft.correct_option_position ?? 1, next.length) }); }} className="btn-ghost px-2 py-1 text-xs text-red-700">حذف الخيار</button> : null}
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setDraft({ ...draft, options: [...draft.options, ''] })} className="btn-ghost px-2 py-1 text-xs">إضافة خيار</button>
+                </div>
+              ) : null}
+              {draft.type === 'true_false' ? (
+                <label className="block text-sm font-semibold">الإجابة الصحيحة
+                  <select value={String(draft.correct_option_position ?? 1)} onChange={(e) => setDraft({ ...draft, correct_option_position: Number(e.target.value) })} className="input mt-1">
+                    <option value="1">صح</option>
+                    <option value="2">خطأ</option>
+                  </select>
+                </label>
+              ) : null}
+              {draft.type === 'fill_blank' ? (
+                <label className="block text-sm font-semibold">الإجابات المقبولة (افصل بينها بفاصلة)
+                  <input value={(draft.accepted_answers ?? []).join(' ، ')} onChange={(e) => setDraft({ ...draft, accepted_answers: e.target.value.split(/[،,]/).map((a) => a.trim()) })} className="input mt-1" />
+                </label>
+              ) : null}
+              <div className="grid gap-2 sm:grid-cols-3">
+                <label className="block text-sm font-semibold">الدرجة
+                  <input type="number" min="1" max="10" value={draft.points} onChange={(e) => setDraft({ ...draft, points: Number(e.target.value) })} className="input mt-1" />
+                </label>
+                <label className="block text-sm font-semibold">الصعوبة
+                  <input value={draft.difficulty} onChange={(e) => setDraft({ ...draft, difficulty: e.target.value })} className="input mt-1" />
+                </label>
+                <label className="block text-sm font-semibold">المهارة
+                  <input value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} className="input mt-1" />
+                </label>
+              </div>
+              <label className="block text-sm font-semibold">شرح الإجابة
+                <textarea value={draft.explanation} rows={2} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} className="input mt-1 leading-7" />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={saveEdit} className="btn">حفظ التعديل</button>
+                <button type="button" onClick={cancelEdit} className="btn-ghost">إلغاء</button>
+              </div>
+            </section>
+          ) : null}
 
           <section className="card space-y-2">
             <h2 className="text-lg font-extrabold text-navy">٣. مفتاح الإجابات (JSON)</h2>
