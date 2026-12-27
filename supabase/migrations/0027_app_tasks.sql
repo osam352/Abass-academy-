@@ -7,7 +7,7 @@ create table if not exists app_tasks (
     note text not null default '',
     due_date date,
     assignee text not null default 'main',
-    status text not null default 'open' check (status in ('open', 'in_progress', 'done')),
+    status text not null default 'open' check (status in ('open', 'in_progress', 'done', 'canceled')),
     source text not null default 'osama-ai',
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()

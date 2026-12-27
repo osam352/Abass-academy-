@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 const json = (body: any, status = 200) => NextResponse.json(body, { status });
 
-const STATUSES = ['open', 'in_progress', 'done'] as const;
+const STATUSES = ['open', 'in_progress', 'done', 'canceled'] as const;
 type TaskStatus = (typeof STATUSES)[number];
 
 /** عميل بمفتاح الخدمة: الجدول مقفول بـ RLS، والوصول كله من السيرفر. */
@@ -31,7 +31,7 @@ function authorized(request: Request): boolean {
 
 const clean = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
 
-/** POST /api/tasks — إضافة مهمة. */
+/** POST /api/tasks — إضافة أو تحديث مهمة (upsert على id اللي بيجي من العميل). */
 export async function POST(request: Request) {
   if (!authorized(request)) return json({ error: 'غير مصرح: توكن غير صالح أو غير مضبوط على السيرفر.' }, 401);
   const s = serverClient();
@@ -44,29 +44,31 @@ export async function POST(request: Request) {
     return json({ error: 'طلب غير صالح.' }, 400);
   }
 
+  const id = clean(body?.id, 40);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: 'id المهمة مطلوب ويجب أن يكون UUID.' }, 400);
   const title = clean(body?.title, 300);
   if (!title) return json({ error: 'اكتب عنوان المهمة.' }, 400);
   const status = STATUSES.includes(clean(body?.status, 20) as TaskStatus) ? (clean(body?.status, 20) as TaskStatus) : 'open';
   const dueDate = clean(body?.due_date, 10);
   if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return json({ error: 'صيغة التاريخ يجب أن تكون YYYY-MM-DD.' }, 400);
 
-  const { data, error } = await s
-    .from('app_tasks')
-    .insert({
-      title,
-      note: clean(body?.note, 4000),
-      due_date: dueDate || null,
-      assignee: clean(body?.assignee, 80) || 'main',
-      status,
-      source: clean(body?.source, 60) || 'osama-ai',
-    })
-    .select('*')
-    .single();
+  const row = {
+    id,
+    title,
+    note: clean(body?.note, 4000),
+    due_date: dueDate || null,
+    assignee: clean(body?.assignee, 80) || 'main',
+    status,
+    source: clean(body?.source, 60) || 'osama-ai',
+    updated_at: new Date().toISOString(),
+  };
+
+  const { data, error } = await s.from('app_tasks').upsert(row, { onConflict: 'id' }).select('*').single();
   if (error) return json({ error: error.message }, 500);
   return json({ ok: true, task: data }, 201);
 }
 
-/** GET /api/tasks — سحب المهام. الافتراضي: المفتوحة (open + in_progress). */
+/** GET /api/tasks — كل المهام بكل الحالات، و?status=open لتضييق النتيجة. */
 export async function GET(request: Request) {
   if (!authorized(request)) return json({ error: 'غير مصرح: توكن غير صالح أو غير مضبوط على السيرفر.' }, 401);
   const s = serverClient();
@@ -76,7 +78,6 @@ export async function GET(request: Request) {
   const wanted = clean(url.searchParams.get('status'), 20);
   let query = s.from('app_tasks').select('*').order('created_at', { ascending: true }).limit(500);
   if (wanted && STATUSES.includes(wanted as TaskStatus)) query = query.eq('status', wanted);
-  else if (wanted !== 'all') query = query.in('status', ['open', 'in_progress']);
 
   const { data, error } = await query;
   if (error) return json({ error: error.message }, 500);
@@ -102,7 +103,7 @@ export async function PATCH(request: Request) {
   const patch: Record<string, unknown> = {};
   const status = clean(body?.status, 20);
   if (status) {
-    if (!STATUSES.includes(status as TaskStatus)) return json({ error: 'الحالة يجب أن تكون open أو in_progress أو done.' }, 400);
+    if (!STATUSES.includes(status as TaskStatus)) return json({ error: 'الحالة يجب أن تكون open أو in_progress أو done أو canceled.' }, 400);
     patch.status = status;
   }
   if (body?.title !== undefined) patch.title = clean(body.title, 300);
