@@ -150,9 +150,18 @@ export async function POST(request: Request) {
   let pool: { word: string; vector: number[] }[] = VECTORS;
   if (!pool.length) {
     if (!runtimeVectors) {
-      const vectors = await batchEmbed(dictionaryEntries.map((entry) => entryText(entry)));
-      if (!vectors) return json({ ok: false, reason: 'no_key' });
-      runtimeVectors = dictionaryEntries.map((entry, index) => ({ word: entry.word, vector: vectors[index] })).filter((item) => item.vector?.length);
+      const texts = dictionaryEntries.map((entry) => entryText(entry));
+      const vectors: (number[] | null)[] = new Array(texts.length).fill(null);
+      const CONCURRENCY = 8;
+      for (let start = 0; start < texts.length; start += CONCURRENCY) {
+        const slice = texts.slice(start, start + CONCURRENCY);
+        const got = await Promise.all(slice.map((text) => embedQuery(text)));
+        got.forEach((vector, index) => { vectors[start + index] = vector; });
+      }
+      if (!vectors.some((vector) => vector && vector.length)) return json({ ok: false, reason: 'no_key' });
+      runtimeVectors = dictionaryEntries
+        .map((entry, index) => ({ word: entry.word, vector: vectors[index] || [] }))
+        .filter((item) => item.vector.length > 0);
     }
     pool = runtimeVectors;
   }
