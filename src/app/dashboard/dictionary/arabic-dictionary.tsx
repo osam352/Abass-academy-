@@ -123,7 +123,7 @@ export default function ArabicDictionary() {
                     {item.antonym && <div><dt className="text-slate-500">مضاد</dt><dd className="font-bold">{item.antonym}</dd></div>}
                   </dl>
 
-                  <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950"><b>مثال:</b> {item.example}</p>
+                  {item.example ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950"><b>مثال:</b> {item.example}</p> : null}
                   <p className="mt-3 text-xs text-slate-500">
                     المصدر: {item.source}
                     {item.sourceUrl && <> · <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="font-bold text-blue-700 underline">عرض المصدر</a></>}

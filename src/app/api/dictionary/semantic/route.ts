@@ -89,6 +89,15 @@ function entryText(entry: any): string {
 let runtimeVectors: { word: string; vector: number[] }[] | null = null;
 
 async function batchEmbed(texts: string[]): Promise<number[][] | null> {
+  if (texts.length > 100) {
+    const out: number[][] = [];
+    for (let i = 0; i < texts.length; i += 100) {
+      const part = await batchEmbed(texts.slice(i, i + 100));
+      if (!part) return null;
+      out.push(...part);
+    }
+    return out;
+  }
   const key = googleKey();
   if (!key || !texts.length) return await gatewayEmbed(texts);
   try {
