@@ -8,6 +8,7 @@ import {
   importQuizQuestions,
   lessonsForPicker,
   listBank,
+  revertTestApprovals,
   setBankStatus,
 } from '@/lib/question-bank/store';
 import {
@@ -57,6 +58,14 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
     revalidatePath('/admin/question-bank');
     const text = result.message || (result.ok ? 'تم الاستيراد.' : 'تعذر الاستيراد.');
     redirect('/admin/question-bank?' + (result.ok ? 'ok=' : 'error=') + encodeURIComponent(text));
+  }
+
+  async function revertTest() {
+    'use server';
+    const { profile } = await requireStaff();
+    const result = await revertTestApprovals(profile?.id ?? null);
+    revalidatePath('/admin/question-bank');
+    redirect('/admin/question-bank?' + (result.ok ? 'ok=' : 'error=') + encodeURIComponent(result.message));
   }
 
   async function changeStatus(fd: FormData) {
@@ -173,9 +182,21 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         <p className="text-sm text-slate-600">
           بينسخ أسئلة الاختبارات الموجودة إلى البنك كمسودات محتاجة مراجعة، ومستوردش أي سؤال بحالة «معتمد». الاستيراد ما بيكررش اللي اتسورد قبل كده.
         </p>
-        <form action={runImport}>
-          <button className="btn-ghost">استورد الأسئلة كمسودات</button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          <form action={runImport}>
+            <button className="btn-ghost">استورد الأسئلة كمسودات</button>
+          </form>
+          {stats.testApproved > 0 && (
+            <form action={revertTest}>
+              <button className="btn-ghost !border-amber-300 !text-amber-800">اسحب الاعتماد التجريبي ({stats.testApproved})</button>
+            </form>
+          )}
+        </div>
+        {stats.testApproved > 0 && (
+          <p className="text-xs text-amber-800">
+            فيه {stats.testApproved} سؤال معتمد بعلامة «اعتماد تجريبي». الزرار بيرجّعهم مسودات مرة واحدة لو مش عايزهم.
+          </p>
+        )}
       </section>
 
       <section className="card">
@@ -186,7 +207,40 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         {rows.length === 0 ? (
           <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">مفيش أسئلة مطابقة للتصفية. جرّب تضيف سؤالًا أو تستورد أسئلة الاختبارات.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="space-y-2 sm:hidden">
+            {rows.map((row) => (
+              <article key={row.id} className="rounded-xl border border-navy/10 bg-white p-3 shadow-sm">
+                <Link href={'/admin/question-bank/' + row.id} className="block font-bold text-navy underline decoration-navy/30">
+                  {String(row.prompt).slice(0, 140)}{String(row.prompt).length > 140 ? '…' : ''}
+                </Link>
+                <p className="mt-1 text-xs text-slate-600">{row.grade} · {row.lesson_title || 'بدون درس'}</p>
+                <div className="mt-2 flex flex-wrap gap-1 text-xs">
+                  <span className={'rounded-full px-2 py-0.5 font-bold ' + (statusClass[row.status] ?? 'bg-slate-100')}>{BANK_STATUSES[row.status as keyof typeof BANK_STATUSES] ?? row.status}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">{BANK_TYPES[row.type as keyof typeof BANK_TYPES] ?? row.type}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">{BANK_DIFFICULTIES[row.difficulty as keyof typeof BANK_DIFFICULTIES] ?? row.difficulty}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5">{row.source_verified ? 'موثّق' : row.source_quote ? 'اقتباس غير مطابق' : 'غير موثّق'}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  <Link href={'/admin/question-bank/' + row.id} className="btn-ghost !px-2 !py-1 text-xs">تعديل</Link>
+                  {row.status !== 'approved' && (
+                    <form action={changeStatus}>
+                      <input type="hidden" name="question" value={row.id} />
+                      <input type="hidden" name="status" value="approved" />
+                      <button className="btn !px-2 !py-1 text-xs">اعتماد</button>
+                    </form>
+                  )}
+                  {row.status !== 'rejected' && (
+                    <form action={changeStatus}>
+                      <input type="hidden" name="question" value={row.id} />
+                      <input type="hidden" name="status" value="rejected" />
+                      <button className="btn-ghost !px-2 !py-1 text-xs">رفض</button>
+                    </form>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-right text-sm">
               <thead>
                 <tr className="text-xs text-slate-500">

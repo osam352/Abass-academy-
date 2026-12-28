@@ -17,6 +17,24 @@ import {
   type BankStatus,
 } from './types';
 
+/** العلامة اللي بتتكتب على أي اعتماد تجريبي، والزرار بيرجع كل اللي عليها لمسودة. */
+export const TEST_NOTE = 'اعتماد تجريبي';
+
+/** سحب كل الاعتمادات التجريبية بضغطة: ترجع مسودات وتتسجل في سجل التعديلات. */
+export async function revertTestApprovals(actorId: string | null) {
+  const s = db();
+  const { data } = await s.from('question_bank').select('id,prompt').eq('status', 'approved').ilike('review_note', `%${TEST_NOTE}%`);
+  const rows = (data ?? []) as any[];
+  if (!rows.length) return { ok: true, count: 0, message: 'مفيش اعتمادات تجريبية.' };
+  const ids = rows.map((row) => row.id);
+  const { error } = await s.from('question_bank').update({ status: 'draft', review_note: 'اتسحب الاعتماد التجريبي — راجع السؤال واعتمده بنفسك' }).in('id', ids);
+  if (error) return { ok: false, count: 0, message: error.message };
+  await s.from('question_bank_revisions').insert(
+    ids.map((id) => ({ question_id: id, action: 'status' as const, actor: actorId, note: 'سحب الاعتماد التجريبي', before: { status: 'approved' }, after: { status: 'draft' } })),
+  );
+  return { ok: true, count: ids.length, message: `اتسحب اعتماد ${ids.length} سؤال ورجعوا مسودات.` };
+}
+
 const selectRow = 'id,grade,subject,term,unit_title,lesson_id,lesson_title,branch,type,prompt,points,difficulty,skill,status,explanation,grading_mode,correct_option_position,accepted_answers,keywords,required_elements,source_book,source_page,source_quote,source_verified,fingerprint,origin,origin_ref,created_at,updated_at,reviewed_at,review_note';
 
 
@@ -127,7 +145,7 @@ export async function getBankQuestion(id: string) {
 
 export async function bankStats() {
   const s = db();
-  const { data } = await s.from('question_bank').select('status,type,difficulty,source_verified,lesson_id');
+  const { data } = await s.from('question_bank').select('status,type,difficulty,source_verified,lesson_id,review_note');
   const rows = (data ?? []) as any[];
   const byStatus: Record<string, number> = { draft: 0, in_review: 0, approved: 0, rejected: 0 };
   const byType: Record<string, number> = {};
@@ -137,7 +155,8 @@ export async function bankStats() {
     byType[row.type] = (byType[row.type] ?? 0) + 1;
     if (row.source_verified) documented += 1;
   }
-  return { total: rows.length, byStatus, byType, documented, undocumented: rows.length - documented };
+  const testApproved = rows.filter((row) => row.status === 'approved' && String(row.review_note ?? '').includes(TEST_NOTE)).length;
+  return { total: rows.length, byStatus, byType, documented, undocumented: rows.length - documented, testApproved };
 }
 
 /** أقرب الأسئلة تشابهًا — يُستخدم لمنع التكرار وقت الحفظ. */
