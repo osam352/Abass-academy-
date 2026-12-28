@@ -14,12 +14,18 @@ export function findDictionaryAnswer(question: string): string | null {
   const normalizedQuestion = normAr(question);
   if (!DICTIONARY_INTENT.test(normalizedQuestion)) return null;
 
+  // Match complete question tokens only. Substring matching used to mistake
+  // intent words such as "معنى" and "كلمة" for dictionary entries.
+  const ignoredTokens = new Set(['ما', 'معني', 'كلمه', 'المقصود', 'من', 'هو', 'هي']);
+  const questionTokens = new Set(
+    normalizedQuestion
+      .split(/[^\\u0621-\\u064A]+/u)
+      .map((token) => normalizedWord(token))
+      .filter((token) => token.length > 1 && !ignoredTokens.has(token)),
+  );
+
   const matches = dictionaryEntries
-    .map((entry) => {
-      const word = normalizedWord(entry.word);
-      const score = normalizedQuestion.includes(word) ? word.length : 0;
-      return { entry, score };
-    })
+    .map((entry) => ({ entry, score: questionTokens.has(normalizedWord(entry.word)) ? normalizedWord(entry.word).length : 0 }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 2)
