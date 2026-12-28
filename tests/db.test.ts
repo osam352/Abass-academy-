@@ -176,7 +176,7 @@ describe('enrollment, quiz engine and review', () => {
             return { question_id: q.id, option_id: key[q.id] };
         });
         const res = (await rows(`select submit_quiz_attempt($1, $2::jsonb) r`, [attempt, JSON.stringify(ans)]))[0].r;
-        expect(res.score).toBe(6); expect(res.max_score).toBe(7); expect(Number(res.pct)).toBeCloseTo(85.71, 1);
+        expect(res.score).toBe(5); expect(res.max_score).toBe(7); expect(Number(res.pct)).toBeCloseTo(71.43, 1); expect(res.pending).toBe(1);
         expect(res.topics['فهم النص']).toEqual({ correct: 1, total: 2 });
     });
     it('cannot submit twice and cannot submit someone else\'s attempt', async () => {
@@ -187,7 +187,7 @@ describe('enrollment, quiz engine and review', () => {
     it('after submission the review shows correct answers and the student sees a result notification', async () => {
         await as('s1');
         const rev = (await rows(`select get_attempt_review($1) r`, [attempt]))[0].r;
-        expect(rev.length).toBe(7); expect(rev[1].is_correct).toBe(false); expect(rev[1].correct_answer).toBe('خطأ');
+        expect(rev.length).toBe(7); const wrong = rev.find((item: any) => item.prompt.includes('هاجم رشوان القدم المصابة')); expect(wrong?.is_correct).toBe(false); expect(wrong?.correct_answer).toBe('خطأ'); const essay = rev.find((item: any) => item.prompt.includes('اذكر قيمة واحدة')); expect(essay?.pending).toBe(true);
         expect((await rows(`select count(*)::int n from notifications where type='quiz_result'`))[0].n).toBe(1);
     });
     it('review can be disabled per quiz and attempts can be limited', async () => {
