@@ -19,7 +19,7 @@ export function findDictionaryAnswer(question: string): string | null {
   const ignoredTokens = new Set(['ما', 'معني', 'كلمه', 'المقصود', 'من', 'هو', 'هي']);
   const questionTokens = new Set(
     normalizedQuestion
-      .split(/[^\\u0621-\\u064A]+/u)
+      .split(/[^\u0621-\u064A]+/u)
       .map((token) => normalizedWord(token))
       .filter((token) => token.length > 1 && !ignoredTokens.has(token)),
   );
