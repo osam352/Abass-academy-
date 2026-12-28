@@ -32,10 +32,8 @@ export function quoteGrounded(quote: string, source: string): boolean {
   const q = normAr(quote);
   const s = normAr(source);
   if (!q || !s) return false;
-  if (s.includes(q)) return true;
-  const target = words(quote);
-  if (target.length < 2) return s.includes(q);
-  return coverage(quote, source) >= 0.8;
+  // لا نقبل تشابه الكلمات بديلًا عن الاقتباس: يجب أن يكون النص المنقول مقطعًا متصلًا من المصدر بعد التطبيع فقط.
+  return s.includes(q);
 }
 
 const HARAKAT = /[\u064B-\u0652\u0670]/;
