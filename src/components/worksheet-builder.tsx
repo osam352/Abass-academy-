@@ -36,7 +36,7 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
   const [extracted, setExtracted] = useState<ExtractedSource | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [hint, setHint] = useState('');
-  const [busy, setBusy] = useState<'' | 'reading' | 'generating' | 'saving' | 'loading' | 'pdf-student' | 'pdf-key'>('');
+  const [busy, setBusy] = useState<'' | 'reading' | 'generating' | 'saving' | 'loading' | 'pdf-student' | 'pdf-key' | 'word'>('');
   const [message, setMessage] = useState<{ kind: 'error' | 'ok' | 'warn'; text: string } | null>(null);
   const [worksheet, setWorksheet] = useState<Worksheet | null>(initial);
   const [savedId, setSavedId] = useState<string | null>(initialResource?.id ?? null);
@@ -169,6 +169,32 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
     }
   };
 
+  const loadFromBank = async () => {
+    setBusy('generating');
+    setMessage(null);
+    try {
+      const response = await fetch('/api/worksheets/from-bank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ meta, settings }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.worksheet) {
+        setMessage({ kind: 'error', text: String(data?.error ?? 'تعذر جلب الأسئلة من البنك.') });
+        return;
+      }
+      setWorksheet(data.worksheet);
+      setSavedId(null);
+      setSavedStatus('draft');
+      const notes = Array.isArray(data.worksheet.notes) ? data.worksheet.notes.join(' ') : '';
+      setMessage({ kind: notes ? 'warn' : 'ok', text: notes || `تم جلب ${data.worksheet.questions.length} سؤالًا معتمدًا من البنك.` });
+    } catch (error) {
+      setMessage({ kind: 'error', text: `تعذر الاتصال بالسيرفر: ${error instanceof Error ? error.message : 'خطأ'}` });
+    } finally {
+      setBusy('');
+    }
+  };
+
   const regenerateOne = async (question: WorksheetQuestion) => {
     if (!worksheet) return;
     setRegenerating(question.id);
@@ -285,6 +311,40 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage({ kind: 'ok', text: variant === 'key' ? 'تم تجهيز نموذج الإجابة PDF — الملف اتحفظ في تنزيلات الجهاز.' : 'تم تجهيز نسخة الطالب PDF — الملف اتحفظ في تنزيلات الجهاز.' });
+    } catch (error) {
+      setMessage({ kind: 'error', text: (error as Error).message });
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const downloadWord = async (variant: 'student' | 'key') => {
+    if (!worksheet) return;
+    setBusy('word');
+    setMessage(null);
+    try {
+      const response = await fetch('/api/worksheets/docx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ worksheet, variant }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || 'تعذر تجهيز ملف Word.');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const label = variant === 'key' ? 'نموذج-الإجابة' : 'ورقة-الطالب';
+      const lesson = (worksheet.meta.lesson || worksheet.meta.title || 'ورقة-عمل').replace(/[\\/:*?"<>|]+/g, '-').trim();
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${label}-${lesson || 'ورقة-عمل'}.docx`;
+      anchor.rel = 'noopener';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setMessage({ kind: 'ok', text: 'تم تجهيز ملف Word — قابل للتعديل في Word أو Google Docs.' });
     } catch (error) {
       setMessage({ kind: 'error', text: (error as Error).message });
     } finally {
@@ -486,6 +546,9 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
           <button type="button" className={aiOn ? 'btn-ghost' : 'btn-gold'} disabled={busy !== ''} onClick={startManual}>
             {worksheet ? 'ابدأ ورقة فاضية يدويًا' : 'إنشاء ورقة يدويًا'}
           </button>
+          <button type="button" className="btn-ghost" disabled={busy !== ''} onClick={loadFromBank}>
+            {busy === 'generating' ? 'جاري الجلب…' : 'من بنك الأسئلة المعتمد'}
+          </button>
           {busy === 'reading' && <span className="self-center text-sm font-bold text-slate-500">جاري قراءة الملفات…</span>}
         </div>
         {!aiOn && <p className="mt-2 text-xs font-bold text-amber-800">التوليد بالذكاء الاصطناعي مقفول في هذه البيئة. الورقة اليدوية والطباعة والحفظ شغالين بالكامل.</p>}
@@ -508,6 +571,12 @@ export default function WorksheetBuilder({ initial = null, initialResource = nul
                 </button>
                 <button type="button" className="btn-gold" onClick={() => downloadPdf('key')} disabled={busy === 'pdf-key'}>
                   {busy === 'pdf-key' ? 'جاري تجهيز الملف…' : 'تحميل PDF للإجابة'}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => downloadWord('student')} disabled={busy === 'word'}>
+                  {busy === 'word' ? 'جاري تجهيز Word…' : 'تحميل Word للطالب'}
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => downloadWord('key')} disabled={busy === 'word'}>
+                  {busy === 'word' ? 'جاري تجهيز Word…' : 'تحميل Word للإجابة'}
                 </button>
                 <button type="button" className="btn-ghost" onClick={() => printSheet('student')}>طباعة / PDF للطالب</button>
                 <button type="button" className="btn-ghost" onClick={() => printSheet('key')}>طباعة نموذج الإجابة</button>
