@@ -14,6 +14,7 @@ type Question = {
   difficulty: string;
   skill: string;
   explanation: string;
+  bank_question_id?: string;
 };
 
 const TYPE_LABEL: Record<string, string> = { mcq: 'اختيار من متعدد', true_false: 'صح وخطأ', fill_blank: 'إكمال فراغ' };
@@ -35,6 +36,8 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [lessonLabel, setLessonLabel] = useState('');
   const [model, setModel] = useState('');
+  const [bankSaved, setBankSaved] = useState(0);
+  const [bankUsed, setBankUsed] = useState(0);
   const [published, setPublished] = useState<{ quizId: string; count: number } | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState<Question | null>(null);
@@ -102,6 +105,8 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
         return;
       }
       setQuestions(data.questions as Question[]);
+      setBankSaved(Number(data.bankSaved ?? 0));
+      setBankUsed(Number(data.bankUsed ?? 0));
       setLessonLabel(`${data.lesson?.title ?? ''} — ${data.lesson?.grade ?? ''}`.trim());
       setModel(String(data.model ?? ''));
       if (!title) setTitle(`امتحان: ${data.lesson?.title ?? 'الدرس'}`);
@@ -397,6 +402,8 @@ export default function ExamBuilder({ lessons }: { lessons: Lesson[] }) {
               </div>
             </section>
           ) : null}
+
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">استخدمنا {bankUsed} سؤالًا معتمدًا من البنك، وحُفظ {bankSaved} سؤالًا جديدًا كمسودة للمراجعة. لن تُعتمد الأسئلة الجديدة تلقائيًا.</div>
 
           <section className="card space-y-2">
             <h2 className="text-lg font-extrabold text-navy">٣. مفتاح الإجابات (JSON)</h2>
