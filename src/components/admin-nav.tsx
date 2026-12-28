@@ -6,7 +6,8 @@ const groups = [
   { title: 'إدارة التعليم', items: [
     { href: '/admin/worksheets', label: 'ورقتي جاهزة', hint: 'توليد أوراق العمل والاختبارات' },
     { href: '/admin/courses', label: 'الصفوف والكورسات', hint: 'تنظيم المواد والمراحل' },
-    { href: '/admin/questions', label: 'بنك الأسئلة', hint: 'إعداد ومراجعة الأسئلة' },
+    { href: '/admin/questions', label: 'بنك أسئلة الاختبارات', hint: 'الأسئلة الموجودة داخل الاختبارات' },
+    { href: '/admin/question-bank', label: 'البنك المركزي للأسئلة', hint: 'مسودات الذكاء الاصطناعي والمراجعة والاعتماد' },
     { href: '/admin/library', label: 'المكتبة التعليمية', hint: 'الملفات والمصادر' },
     { href: '/admin/motion-studio', label: 'استوديو موشن جرافيك', hint: 'تحويل الدروس إلى فيديوهات' },
   ]},
