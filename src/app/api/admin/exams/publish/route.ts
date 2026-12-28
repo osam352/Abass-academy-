@@ -108,6 +108,27 @@ export async function POST(request: Request) {
       await s.from('quizzes').delete().eq('id', quiz.id);
       return json({ error: kError.message || 'تعذر حفظ مفتاح الإجابة.' }, 500);
     }
+
+    // لقطة ثابتة لا تتغير عند تعديل البنك لاحقًا؛ جدولها محمي بسياسات RLS للموظفين.
+    const { error: snapshotError } = await s.from('quiz_question_snapshots').insert({
+      quiz_id: quiz.id,
+      question_id: inserted.id,
+      bank_question_id: typeof q?.bank_question_id === 'string' ? q.bank_question_id : null,
+      position,
+      content: {
+        type, prompt: prompt.slice(0, 800),
+        options: type === 'fill_blank' ? [] : (type === 'true_false' ? ['صح','خطأ'] : (Array.isArray(q?.options) ? q.options : [])),
+        correct_option_position: q?.correct_option_position ?? null,
+        accepted_answers: accepted,
+        points: Number.isFinite(points) && points > 0 ? Math.min(10, points) : 2,
+        explanation: String(q?.explanation ?? '').slice(0, 600),
+        skill: String(q?.skill ?? 'عام').slice(0, 60),
+      },
+    });
+    if (snapshotError) {
+      await s.from('quizzes').delete().eq('id', quiz.id);
+      return json({ error: 'تعذر حفظ النسخة الثابتة للسؤال؛ أُلغي إنشاء الاختبار لحماية سلامة البيانات.' }, 500);
+    }
   }
 
   return json({ ok: true, quizId: quiz.id, lessonId: lesson.id, count: position });
