@@ -14,6 +14,7 @@ type Question = {
   difficulty: string;
   skill: string;
   explanation: string;
+  bank_question_id?: string;
 };
 
 const TYPE_LABEL: Record<string, string> = { mcq: 'اختيار من متعدد', true_false: 'صح وخطأ', fill_blank: 'إكمال فراغ' };
