@@ -28,7 +28,7 @@ export type Difficulty = keyof typeof DIFFICULTIES;
 export const ANSWER_SPACES = { none: 'بدون مساحة', line: 'سطر واحد', lines: 'سطران', box: 'مربع إجابة', auto: 'حسب نوع السؤال' } as const;
 export type AnswerSpace = keyof typeof ANSWER_SPACES;
 
-export const SOURCE_MODES = { text: 'نص مكتوب', files: 'ملفات مرفوعة' } as const;
+export const SOURCE_MODES = { text: 'نص مكتوب', files: 'ملفات مرفوعة', bank: 'بنك الأسئلة' } as const;
 
 export type WorksheetMeta = {
   grade: string;
