@@ -275,7 +275,10 @@ export async function setBankStatus(id: string, status: BankStatus, note: string
     const { data: row } = await s.from('question_bank').select('source_quote,source_verified,prompt,type,correct_option_position,accepted_answers,keywords,grading_mode').eq('id', id).maybeSingle();
     const record = row as any;
     if (!record) return { ok: false, error: 'السؤال غير موجود.' };
-    if (record.source_quote && !record.source_verified) {
+    if (!String(record.source_quote ?? '').trim()) {
+      return { ok: false, error: 'لا يمكن اعتماد السؤال دون اقتباس حرفي من مصدر الدرس. أضف الاقتباس ورقم الصفحة ثم أعد التحقق.' };
+    }
+    if (!record.source_verified) {
       return { ok: false, error: 'الاقتباس غير موثّق في نص الدرس، فمينفعش يتعتمد قبل تصحيحه أو حذفه.' };
     }
     if (TYPES_WITH_OPTIONS.includes(record.type) && !record.correct_option_position) {
