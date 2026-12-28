@@ -1,7 +1,7 @@
 /**
  * تصدير ورقة العمل إلى Word (.docx) من غير أي مكتبة خارجية.
  * ملف الـdocx عبارة عن ZIP فيه XML، وبنستخدم fflate الموجود أصلًا في المشروع.
- * كل الفقرات عربية RTL ومحاذاة يمين.
+ * كل الفقرات عربية RTL ومحاذاة يمين، والفوتر بيتكرر في آخر كل صفحة برقم الصفحة.
  */
 
 import { strToU8, zipSync } from 'fflate';
@@ -18,10 +18,22 @@ const esc = (value: unknown) =>
     .replace(/'/g, '&apos;')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 
-type Run = { text: string; bold?: boolean; size?: number; color?: string };
+type Run = { text?: string; bold?: boolean; size?: number; color?: string; tab?: boolean };
 
-function paragraph(runs: Run[], opts: { align?: 'right' | 'center' | 'justify'; spaceAfter?: number } = {}) {
+type ParaOpts = {
+  align?: 'right' | 'center' | 'justify';
+  spaceAfter?: number;
+  spaceBefore?: number;
+  keepNext?: boolean;
+  keepLines?: boolean;
+  tabsRight?: number;
+};
+
+function paragraph(runs: Run[], opts: ParaOpts = {}) {
   const jc = opts.align === 'center' ? '<w:jc w:val="center"/>' : opts.align === 'justify' ? '<w:jc w:val="both"/>' : '<w:jc w:val="right"/>';
+  const keep = `${opts.keepNext ? '<w:keepNext/>' : ''}${opts.keepLines ? '<w:keepLines/>' : ''}`;
+  const spacing = `<w:spacing w:before="${opts.spaceBefore ?? 0}" w:after="${opts.spaceAfter ?? 0}" w:line="288" w:lineRule="auto"/>`;
+  const tabs = opts.tabsRight ? `<w:tabs><w:tab w:val="right" w:pos="${opts.tabsRight}"/></w:tabs>` : '';
   const body = runs
     .map((run) => {
       const props = [
@@ -31,10 +43,11 @@ function paragraph(runs: Run[], opts: { align?: 'right' | 'center' | 'justify'; 
         run.size ? `<w:sz w:val="${run.size}"/><w:szCs w:val="${run.size}"/>` : '',
         run.color ? `<w:color w:val="${run.color}"/>` : '',
       ].join('');
+      if (run.tab) return `<w:r><w:rPr>${props}</w:rPr><w:tab/></w:r>`;
       return `<w:r><w:rPr>${props}</w:rPr><w:t xml:space="preserve">${esc(run.text)}</w:t></w:r>`;
     })
     .join('');
-  return `<w:p><w:pPr><w:bidi/>${jc}${opts.spaceAfter ? `<w:spacing w:after="${opts.spaceAfter}"/>` : ''}</w:pPr>${body}</w:p>`;
+  return `<w:p><w:pPr><w:bidi/>${tabs}${jc}${keep}${spacing}</w:pPr>${body}</w:p>`;
 }
 
 const kindLabel: Record<string, string> = {
@@ -50,60 +63,96 @@ const kindLabel: Record<string, string> = {
 
 function questionParagraphs(question: WorksheetQuestion, index: number, variant: DocxVariant) {
   const out: string[] = [];
+  // السؤال واختياراته متلاصقين: منع تقسيمهم بين صفحتين.
   out.push(paragraph([
     { text: `${index + 1}) `, bold: true },
     { text: question.prompt, bold: true },
-    { text: `  (${question.marks} درجة)`, size: 18, color: '666666' },
-  ], { align: 'justify', spaceAfter: 60 }));
+    { tab: true },
+    { text: `${question.marks} د`, size: 16, color: '777777' },
+  ], { align: 'right', spaceAfter: 40, spaceBefore: 120, keepNext: true, tabsRight: 9638 }));
 
   if (question.options.length) {
     question.options.forEach((option, optionIndex) => {
-      out.push(paragraph([{ text: `${['أ', 'ب', 'ج', 'د', 'هـ', 'و'][optionIndex] ?? optionIndex + 1}) ${option}` }], { spaceAfter: 20 }));
+      out.push(paragraph([{ text: `${['أ', 'ب', 'ج', 'د', 'هـ', 'و'][optionIndex] ?? optionIndex + 1}) ${option}` }], {
+        spaceAfter: 20,
+        keepNext: true,
+        keepLines: true,
+      }));
     });
   }
 
   if (variant === 'key') {
-    if (question.answer) out.push(paragraph([{ text: `الإجابة: ${question.answer}`, bold: true, color: '1F7A3D' }], { spaceAfter: 20 }));
-    if (question.accepted.length > 1) out.push(paragraph([{ text: `صيغ مقبولة: ${question.accepted.join(' / ')}`, size: 18, color: '444444' }], { spaceAfter: 20 }));
-    if (question.explanation) out.push(paragraph([{ text: `التفسير: ${question.explanation}`, size: 18, color: '444444' }], { spaceAfter: 20 }));
+    if (question.answer) {
+      out.push(paragraph([{ text: `الإجابة: ${question.answer}`, bold: true, color: '1F7A3D' }], { spaceAfter: 20, keepLines: true }));
+    }
+    if (question.accepted.length > 1) {
+      out.push(paragraph([{ text: `صيغ مقبولة: ${question.accepted.join(' / ')}`, size: 18, color: '444444' }], { spaceAfter: 20, keepLines: true }));
+    }
+    if (question.explanation) {
+      out.push(paragraph([{ text: `التفسير: ${question.explanation}`, size: 18, color: '444444' }], { spaceAfter: 20, keepLines: true }));
+    }
     if (question.sourceQuote) {
-      out.push(paragraph([{ text: `دليل من المصدر: «${question.sourceQuote}»${question.sourceLocation ? ' — ' + question.sourceLocation : ''}`, size: 18, color: '7A5B00' }], { spaceAfter: 20 }));
+      out.push(paragraph([{ text: `دليل من المصدر: «${question.sourceQuote}»${question.sourceLocation ? ' — ' + question.sourceLocation : ''}`, size: 18, color: '7A5B00' }], { spaceAfter: 20, keepLines: true }));
     }
   } else {
     const lines = question.kind === 'mcq' || question.kind === 'true_false' ? 0 : Math.max(1, question.answerLines || 1);
-    for (let line = 0; line < lines; line += 1) out.push(paragraph([{ text: '…………………………………………………………………………' , color: '999999' }], { spaceAfter: 20 }));
+    for (let line = 0; line < lines; line += 1) {
+      out.push(paragraph([{ text: '…………………………………………………………………………', color: '999999' }], { spaceAfter: 20, keepLines: true }));
+    }
   }
   return out.join('');
 }
 
-export function buildWorksheetDocx(worksheet: Worksheet, variant: DocxVariant): Uint8Array {
+function headerParagraphs(worksheet: Worksheet, variant: DocxVariant) {
   const { meta, questions } = worksheet;
   const title = meta.title || `ورقة عمل — ${meta.lesson || meta.branch || meta.grade}`;
-  const header = [
-    paragraph([{ text: 'ABASS ACADEMY — أكاديمية عباس', bold: true, size: 32, color: '0F3D6E' }], { align: 'center', spaceAfter: 40 }),
-    paragraph([{ text: title, bold: true, size: 28 }], { align: 'center', spaceAfter: 40 }),
-    paragraph([{ text: `${meta.grade} — ${meta.subject} — ${meta.branch}` }], { align: 'center', spaceAfter: 40 }),
-    paragraph([{ text: `المعلم: ${meta.teacherName}    |    ${meta.term}` }], { align: 'center', spaceAfter: 40 }),
-    paragraph([{ text: variant === 'key' ? 'نموذج الإجابة — للمعلم فقط' : 'اسم الطالب: ………………………………    التاريخ: ………………' , bold: variant === 'key', color: variant === 'key' ? 'B00020' : undefined }], { spaceAfter: 60 }),
-    paragraph([{ text: `عدد الأسئلة: ${questions.length}    |    الدرجة الكلية: ${worksheet.settings.totalMarks}    |    الزمن: ${worksheet.settings.minutes} دقيقة` , size: 18, color: '555555' }], { spaceAfter: 120 }),
+  return [
+    paragraph([{ text: 'ABASS ACADEMY — أكاديمية عباس', bold: true, size: 32, color: '0F3D6E' }], { align: 'center', spaceAfter: 60 }),
+    paragraph([{ text: title, bold: true, size: 28 }], { align: 'center', spaceAfter: 60 }),
+    paragraph([{ text: `${meta.grade} — ${meta.subject} — ${meta.branch}`, size: 22 }], { align: 'center', spaceAfter: 40 }),
+    paragraph([{ text: `المعلم: ${meta.teacherName}`, size: 22 }], { align: 'center', spaceAfter: 20 }),
+    paragraph([{ text: meta.term, size: 20, color: '555555' }], { align: 'center', spaceAfter: 80 }),
+    variant === 'key'
+      ? paragraph([{ text: 'نموذج الإجابة — للمعلم فقط', bold: true, color: 'B00020', size: 24 }], { align: 'center', spaceAfter: 80 })
+      : paragraph([{ text: 'اسم الطالب: ……………………………………        التاريخ: ……………………', size: 22 }], { align: 'center', spaceAfter: 80 }),
+    paragraph([
+      { text: `عدد الأسئلة: ${questions.length}`, size: 20, color: '555555' },
+      { text: '     |     ', size: 20, color: '999999' },
+      { text: `الدرجة الكلية: ${worksheet.settings.totalMarks}`, size: 20, color: '555555' },
+      { text: '     |     ', size: 20, color: '999999' },
+      { text: `الزمن: ${worksheet.settings.minutes} دقيقة`, size: 20, color: '555555' },
+    ], { align: 'center', spaceAfter: 160 }),
   ].join('');
+}
 
-  const body = questions.map((question, index) => questionParagraphs(question, index, variant)).join('');
-  const footer = paragraph([{ text: 'إعداد: الأستاذ أسامة عباس — ABASS ACADEMY', size: 16, color: '777777' }], { align: 'center' });
+const FOOTER_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rtl/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="777777"/></w:rPr><w:t xml:space="preserve">ABASS ACADEMY — إعداد: الأستاذ أسامة عباس — صفحة </w:t></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
+
+const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:bidi="ar-EG"/><w:rtl/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
+
+export function buildWorksheetDocx(worksheet: Worksheet, variant: DocxVariant): Uint8Array {
+  const body = worksheet.questions.map((question, index) => questionParagraphs(question, index, variant)).join('');
 
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${header}${body}${footer}<w:sectPr><w:bidi/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>`;
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${headerParagraphs(worksheet, variant)}${body}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:bidi/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1418" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
 
-  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+
+  const documentRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
 
   return zipSync({
     '[Content_Types].xml': strToU8(contentTypes),
-    '_rels/.rels': strToU8(rels),
+    '_rels/.rels': strToU8(rootRels),
     'word/document.xml': strToU8(document),
+    'word/_rels/document.xml.rels': strToU8(documentRels),
+    'word/styles.xml': strToU8(STYLES_XML),
+    'word/footer1.xml': strToU8(FOOTER_XML),
   });
 }
 
