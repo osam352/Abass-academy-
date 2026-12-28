@@ -279,8 +279,8 @@ const SLIDES: Slide[] = [
   },
 ];
 
-export function MurabMabniSlides() {
-  const [index, setIndex] = useState(0);
+export function MurabMabniSlides({ initialSlide = 0 }: { initialSlide?: number } = {}) {
+  const [index, setIndex] = useState(() => Math.min(Math.max(initialSlide, 0), SLIDES.length - 1));
   const [openAnswer, setOpenAnswer] = useState(false);
   const touchX = useRef<number | null>(null);
   const total = SLIDES.length;
@@ -303,9 +303,9 @@ export function MurabMabniSlides() {
 
   return (
     <section dir="rtl" className="overflow-hidden rounded-2xl border border-navy/15 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-navy px-4 py-3 text-white sm:px-5">
-        <h2 className="text-base font-extrabold sm:text-lg">🎞️ شرائح تفاعلية: المعرب والمبني</h2>
-        <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold sm:text-sm">
+      <div className="flex flex-col gap-2 bg-navy px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <h2 className="text-base font-extrabold leading-7 sm:text-lg">شرائح تفاعلية: المعرب والمبني</h2>
+        <span className="w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-bold sm:text-sm">
           شريحة {index + 1} من {total}
         </span>
       </div>
@@ -376,11 +376,11 @@ export function MurabMabniSlides() {
 
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:px-6">
         <button type="button" onClick={() => go(index - 1)} disabled={index === 0} className="btn disabled:opacity-40">
-          ← السابق
+          السابق →
         </button>
         <span className="text-sm font-bold text-slate-600">{index + 1} / {total}</span>
         <button type="button" onClick={() => go(index + 1)} disabled={index === total - 1} className="btn disabled:opacity-40">
-          التالي →
+          ← التالي
         </button>
       </div>
     </section>
