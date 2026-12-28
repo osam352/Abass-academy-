@@ -170,7 +170,7 @@ export async function POST(request: Request) {
   const { data: approvedOptions } = approvedIds.length
     ? await s.from('question_bank_options').select('question_id,position,label').in('question_id', approvedIds).order('position')
     : { data: [] as any[] };
-  const collected: any[] = (approvedRows ?? []).map((row: any) => ({
+  const approvedCandidates: any[] = (approvedRows ?? []).map((row: any) => ({
     type: row.type,
     prompt: row.prompt,
     options: (approvedOptions ?? []).filter((option: any) => option.question_id === row.id).map((option: any) => option.label),
@@ -181,7 +181,11 @@ export async function POST(request: Request) {
     skill: row.skill ?? '',
     explanation: row.explanation ?? '',
     bank_question_id: row.id,
-  }));
+  })).filter((q: any) => q.prompt && (q.type === 'fill_blank' ? q.accepted_answers.length > 0 : q.options.length >= 2));
+  // احترم توزيع الأنواع المطلوب؛ لا تستبدل أسئلة نوع بآخر لمجرد توفرها في البنك.
+  const collected: any[] = targets.flatMap((target) =>
+    approvedCandidates.filter((q) => q.type === target.type).slice(0, target.total)
+  );
   let model = aiModel();
   try {
     for (let round = 0; round < 3; round += 1) {
@@ -280,7 +284,7 @@ export async function POST(request: Request) {
     return json({
       ok: true,
       model,
-      bankUsed: approvedIds.length,
+      bankUsed: questionsWithBankIds.filter((q) => !!q.bank_question_id && approvedIds.includes(q.bank_question_id)).length,
       bankSaved: bankIds.length,
       lesson: { id: lesson.id, title: lessonTitle, grade: course?.grade ?? null, subject: course?.subject ?? null },
       questions: questionsWithBankIds,
