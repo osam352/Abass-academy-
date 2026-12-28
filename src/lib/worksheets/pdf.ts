@@ -547,10 +547,12 @@ function drawFooters(ctx: Ctx) {
   const pages = ctx.doc.getPages();
   pages.forEach((page, index) => {
     const footerCtx = { ...ctx, page };
-    line(footerCtx, `ABASS ACADEMY — ${meta.teacherName}`, { y: 34, size: 8.5, color: SLATE });
+    // سطرين بس: الصف والدرس على الشمال ورقم الصفحة على اليمين، وتحتهما اسم الأكاديمية وحقوق النشر.
+    // قبل كده كان رقم الصفحة في النص فكان بيتلاقى مع سطر الصف والدرس.
     line(footerCtx, `${meta.grade} — ${meta.subject} — ${meta.lesson || meta.branch}`, { x: LEFT, y: 34, size: 8.5, color: SLATE, align: 'left' });
-    line(footerCtx, `صفحة ${index + 1} من ${pages.length} — ${WORKSHEET_TYPES[settings.type]}`, { x: PAGE_W / 2, y: 34, size: 8.5, color: MUTED, align: 'center' });
-    line(footerCtx, COPYRIGHT_LINE, { y: 21, size: 8.5, color: SLATE, align: 'right' });
+    line(footerCtx, `صفحة ${index + 1} من ${pages.length} — ${WORKSHEET_TYPES[settings.type]}`, { y: 34, size: 8.5, color: MUTED });
+    line(footerCtx, `ABASS ACADEMY — ${meta.teacherName}`, { y: 21, size: 8.5, color: SLATE });
+    line(footerCtx, COPYRIGHT_LINE, { x: LEFT, y: 21, size: 8.5, color: SLATE, align: 'left' });
   });
 }
 
