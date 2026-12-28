@@ -52,22 +52,34 @@ export async function POST(request: Request) {
   if (!bankTypes.length) return json({ error: 'اختر نوع سؤال واحدًا على الأقل.' }, 400);
 
   const s = db();
-  let query = s
-    .from('question_bank')
-    .select('id,type,prompt,points,difficulty,skill,branch,options:question_bank_options(position,label),correct_option_position,accepted_answers,explanation,source_quote,source_page,source_verified,lesson_title')
-    .eq('status', 'approved')
-    .eq('grade', grade)
-    .in('type', bankTypes)
-    .limit(400);
-
-  if (settings.difficulty && settings.difficulty !== 'mixed') query = query.eq('difficulty', settings.difficulty);
   const lesson = String(meta.lesson ?? '').trim();
-  if (lesson) query = query.ilike('lesson_title', `%${lesson.replace(/[%,()]/g, ' ').trim()}%`);
   const branch = String(meta.branch ?? '').trim();
-  if (branch) query = query.eq('branch', branch);
 
-  const { data, error } = await query;
+  // الفرع اختياري: كتير من أسئلة البنك مش متسجل عليها فرع، فلو التصفية بالفرع رجّعت صفر
+  // بنجيب من غير فرع بدل ما نقول للمعلم «مفيش أسئلة» وهو عنده أسئلة معتمدة.
+  const fetchRows = async (withBranch: boolean) => {
+    let query = s
+      .from('question_bank')
+      .select('id,type,prompt,points,difficulty,skill,branch,options:question_bank_options(position,label),correct_option_position,accepted_answers,explanation,source_quote,source_page,source_verified,lesson_title')
+      .eq('status', 'approved')
+      .eq('grade', grade)
+      .in('type', bankTypes)
+      .limit(400);
+    if (settings.difficulty && settings.difficulty !== 'mixed') query = query.eq('difficulty', settings.difficulty);
+    if (lesson) query = query.ilike('lesson_title', `%${lesson.replace(/[%,()]/g, ' ').trim()}%`);
+    if (withBranch && branch) query = query.eq('branch', branch);
+    return query;
+  };
+
+  let { data, error } = await fetchRows(true);
   if (error) return json({ error: 'تعذر قراءة بنك الأسئلة: ' + error.message }, 500);
+  let branchFallback = false;
+  if (branch && ((data ?? []) as any[]).length === 0) {
+    const retry = await fetchRows(false);
+    if (retry.error) return json({ error: 'تعذر قراءة بنك الأسئلة: ' + retry.error.message }, 500);
+    data = retry.data;
+    branchFallback = true;
+  }
 
   const rows = (data ?? []) as any[];
   const selected = rows.slice(0, count);
@@ -100,6 +112,9 @@ export async function POST(request: Request) {
 
   const totalMarks = questions.reduce((sum, question) => sum + (Number(question.marks) || 0), 0);
   const notes: string[] = [];
+  if (branchFallback) {
+    notes.push(`مفيش أسئلة معتمدة بالفرع «${branch}»، فالورقة دي جابت من كل فروع الصف.`);
+  }
   if (!questions.length) {
     return json({ error: 'مفيش أسئلة معتمدة مطابقة للاختيارات دي في البنك. راجع الصف والدرس والفرع والصعوبة، أو اعتمد أسئلة من البنك الأول.' }, 404);
   }
