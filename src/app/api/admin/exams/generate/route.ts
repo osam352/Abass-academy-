@@ -200,11 +200,57 @@ export async function POST(request: Request) {
       }
     }
     if (!collected.length) return json({ error: 'النموذج لم يُرجع أسئلة صالحة. جرّب مرة أخرى.', model }, 502);
+
+    // كل سؤال مولّد يدخل البنك المركزي كمسودة؛ لا يُعتمد تلقائيًا لأن الاقتباس الحرفي
+    // من كتاب الوزارة يحتاج مراجعة بشرية مستقلة قبل الاعتماد.
+    const bankQuestions = collected.slice(0, count).map((q, index) => ({
+      grade: String(course?.grade ?? 'غير محدد'),
+      subject: String(course?.subject ?? 'اللغة العربية'),
+      lesson_id: lesson.id,
+      lesson_title: lessonTitle,
+      branch: String(q.skill ?? 'عام').slice(0, 100),
+      type: q.type,
+      prompt: q.prompt,
+      points: q.points,
+      difficulty: q.difficulty === 'سهل' ? 'easy' : q.difficulty === 'صعب' ? 'hard' : 'medium',
+      skill: q.skill,
+      explanation: q.explanation,
+      grading_mode: q.type === 'fill_blank' ? 'auto_exact' : 'auto_option',
+      correct_option_position: q.correct_option_position ?? null,
+      accepted_answers: q.accepted_answers ?? [],
+      source_verified: false,
+      source_quote: '',
+      status: 'draft',
+      origin: 'ai',
+      origin_ref: `ai:${lesson.id}:${crypto.randomUUID()}`,
+      created_by: user.id,
+    }));
+    const { data: savedBank, error: bankError } = await s.from('question_bank').insert(bankQuestions).select('id');
+    if (bankError || !savedBank || savedBank.length !== bankQuestions.length) {
+      console.error('[exams-generate] bank save failed', bankError?.message ?? 'incomplete insert');
+      return json({ error: 'تم توليد الأسئلة لكن تعذر حفظها في البنك المركزي. لم يتم تسليمها للنشر؛ حاول مرة أخرى.', code: 'bank_save_failed' }, 500);
+    }
+    const bankOptions = savedBank.flatMap((row: any, index: number) =>
+      (collected[index].options ?? []).map((label: string, optionIndex: number) => ({
+        question_id: row.id, position: optionIndex + 1, label: String(label).slice(0, 500),
+      }))
+    );
+    if (bankOptions.length) {
+      const { error: optionsError } = await s.from('question_bank_options').insert(bankOptions);
+      if (optionsError) {
+        await s.from('question_bank').delete().in('id', savedBank.map((row: any) => row.id));
+        console.error('[exams-generate] bank options save failed', optionsError.message);
+        return json({ error: 'تعذر حفظ اختيارات الأسئلة في البنك المركزي. حاول مرة أخرى.', code: 'bank_options_save_failed' }, 500);
+      }
+    }
+    const bankIds = savedBank.map((row: any) => row.id);
+    const questionsWithBankIds = collected.slice(0, count).map((q, index) => ({ ...q, bank_question_id: bankIds[index] }));
     return json({
       ok: true,
       model,
+      bankSaved: bankIds.length,
       lesson: { id: lesson.id, title: lessonTitle, grade: course?.grade ?? null, subject: course?.subject ?? null },
-      questions: collected.slice(0, count),
+      questions: questionsWithBankIds,
     });
   } catch (e) {
     const err = e instanceof AiError ? e : null;
