@@ -26,11 +26,12 @@ const plain = (html: string) =>
 const SYSTEM = `أنت معلم لغة عربية خبير في المرحلة الإعدادية المصرية.
 تولّد أسئلة امتحان قصير من نص الدرس المعطى فقط، دون أي معلومة من خارج النص.
 أخرج JSON فقط، بلا أي شرح أو علامات تنسيق، بالشكل التالي:
-{"questions":[{"type":"mcq","prompt":"نص السؤال","options":["خيار ١","خيار ٢","خيار ٣","خيار ٤"],"correct_option_position":1,"points":2,"difficulty":"سهل|متوسط|صعب","skill":"المهارة","explanation":"شرح مختصر للإجابة"}]}
+{"questions":[{"type":"mcq","prompt":"نص السؤال","options":["خيار ١","خيار ٢","خيار ٣","خيار ٤"],"correct_option_position":1,"points":2,"difficulty":"سهل|متوسط|صعب","skill":"المهارة","explanation":"شرح مختصر للإجابة","source_quote":"اقتباس حرفي من نص الدرس"}]}
 القواعد:
 - الأنواع المسموحة: mcq (اختيار من متعدد، ٤ خيارات، correct_option_position من ١ إلى ٤)، true_false (بدون خيارات، correct_option_position = ١ لصح أو ٢ لخطأ)، fill_blank (بدون خيارات، accepted_answers: مصفوفة صيغ الإجابة المقبولة، من غير تشكيل).
 - كل سؤال له points و difficulty و skill و explanation.
 - الأسئلة بالعربية الفصحى، ومطابقة لنص الدرس حرفيًا في معلوماتها.
+- أرفق مع كل سؤال source_quote: جملة قصيرة منقولة حرفيًا كما هي من نص الدرس، دون تغيير حرف أو كلمة أو تشكيل أو علامة ترقيم. لا تخترع اقتباسًا؛ إذا لم تجد جملة مناسبة فاكتب سلسلة فارغة.
 - لا تكرر السؤال نفسه ولا تعِد صياغة سؤال آخر.`;
 
 /** رسالة عربية قصيرة للمعلم بدل نص خطأ المزوّد الخام. */
@@ -60,6 +61,7 @@ function sanitizeQuestions(input: any) {
       difficulty: String(raw?.difficulty ?? 'متوسط').trim().slice(0, 20) || 'متوسط',
       skill: String(raw?.skill ?? 'عام').trim().slice(0, 60) || 'عام',
       explanation: String(raw?.explanation ?? '').trim().slice(0, 600),
+      source_quote: String(raw?.source_quote ?? '').trim().slice(0, 1000),
     };
     if (type === 'mcq') {
       const options = (Array.isArray(raw?.options) ? raw.options : [])
@@ -156,7 +158,30 @@ export async function POST(request: Request) {
     { type: 'fill_blank', total: fill },
   ];
 
-  const collected: any[] = [];
+  // ابدأ بالأسئلة المعتمدة والموثقة الموجودة بالفعل لهذا الدرس قبل توليد أسئلة جديدة.
+  const { data: approvedRows } = await s.from('question_bank')
+    .select('id,type,prompt,points,difficulty,skill,explanation,correct_option_position,accepted_answers')
+    .eq('lesson_id', lessonId)
+    .eq('status', 'approved')
+    .eq('source_verified', true)
+    .in('type', ['mcq','true_false','fill_blank'])
+    .limit(count);
+  const approvedIds = (approvedRows ?? []).map((row: any) => row.id);
+  const { data: approvedOptions } = approvedIds.length
+    ? await s.from('question_bank_options').select('question_id,position,label').in('question_id', approvedIds).order('position')
+    : { data: [] as any[] };
+  const collected: any[] = (approvedRows ?? []).map((row: any) => ({
+    type: row.type,
+    prompt: row.prompt,
+    options: (approvedOptions ?? []).filter((option: any) => option.question_id === row.id).map((option: any) => option.label),
+    correct_option_position: row.correct_option_position ?? 1,
+    accepted_answers: row.accepted_answers ?? [],
+    points: Number(row.points) || 1,
+    difficulty: row.difficulty === 'easy' ? 'سهل' : row.difficulty === 'hard' ? 'صعب' : 'متوسط',
+    skill: row.skill ?? '',
+    explanation: row.explanation ?? '',
+    bank_question_id: row.id,
+  }));
   let model = aiModel();
   try {
     for (let round = 0; round < 3; round += 1) {
@@ -203,7 +228,8 @@ export async function POST(request: Request) {
 
     // كل سؤال مولّد يدخل البنك المركزي كمسودة؛ لا يُعتمد تلقائيًا لأن الاقتباس الحرفي
     // من كتاب الوزارة يحتاج مراجعة بشرية مستقلة قبل الاعتماد.
-    const bankQuestions = collected.slice(0, count).map((q, index) => ({
+    const newlyGenerated = collected.slice(0, count).filter((q) => !q.bank_question_id);
+    const bankQuestions = newlyGenerated.map((q) => ({
       grade: String(course?.grade ?? 'غير محدد'),
       subject: String(course?.subject ?? 'اللغة العربية'),
       lesson_id: lesson.id,
@@ -219,19 +245,21 @@ export async function POST(request: Request) {
       correct_option_position: q.correct_option_position ?? null,
       accepted_answers: q.accepted_answers ?? [],
       source_verified: false,
-      source_quote: '',
+      source_quote: q.source_quote && text.includes(q.source_quote) ? q.source_quote : '',
       status: 'draft',
       origin: 'ai',
       origin_ref: `ai:${lesson.id}:${crypto.randomUUID()}`,
       created_by: user.id,
     }));
-    const { data: savedBank, error: bankError } = await s.from('question_bank').insert(bankQuestions).select('id');
+    const { data: savedBank, error: bankError } = bankQuestions.length
+      ? await s.from('question_bank').insert(bankQuestions).select('id')
+      : { data: [] as any[], error: null };
     if (bankError || !savedBank || savedBank.length !== bankQuestions.length) {
       console.error('[exams-generate] bank save failed', bankError?.message ?? 'incomplete insert');
       return json({ error: 'تم توليد الأسئلة لكن تعذر حفظها في البنك المركزي. لم يتم تسليمها للنشر؛ حاول مرة أخرى.', code: 'bank_save_failed' }, 500);
     }
     const bankOptions = savedBank.flatMap((row: any, index: number) =>
-      (collected[index].options ?? []).map((label: string, optionIndex: number) => ({
+      (newlyGenerated[index].options ?? []).map((label: string, optionIndex: number) => ({
         question_id: row.id, position: optionIndex + 1, label: String(label).slice(0, 500),
       }))
     );
@@ -244,10 +272,15 @@ export async function POST(request: Request) {
       }
     }
     const bankIds = savedBank.map((row: any) => row.id);
-    const questionsWithBankIds = collected.slice(0, count).map((q, index) => ({ ...q, bank_question_id: bankIds[index] }));
+    let generatedIndex = 0;
+    const questionsWithBankIds = collected.slice(0, count).map((q) => ({
+      ...q,
+      bank_question_id: q.bank_question_id ?? bankIds[generatedIndex++],
+    }));
     return json({
       ok: true,
       model,
+      bankUsed: approvedIds.length,
       bankSaved: bankIds.length,
       lesson: { id: lesson.id, title: lessonTitle, grade: course?.grade ?? null, subject: course?.subject ?? null },
       questions: questionsWithBankIds,
