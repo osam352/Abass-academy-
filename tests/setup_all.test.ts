@@ -10,7 +10,7 @@ describe('setup_all.sql (single paste for the Supabase SQL Editor)', () => {
     const all = readFileSync(join(root, 'supabase/setup_all.sql'), 'utf8');
     expect(all).toBe(parts);
     const db = new PGlite();
-    await db.exec(`create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb not null default '{}');
+    await db.exec(`create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb not null default '{}');
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
       create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
       create schema storage; create table storage.buckets (id text primary key, name text, public boolean default false, allowed_mime_types text[], file_size_limit bigint default 52428800);
