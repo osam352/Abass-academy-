@@ -324,7 +324,7 @@ export async function deleteBankQuestion(id: string, actorId: string | null) {
  */
 export async function importQuizQuestions(actorId: string | null) {
   const s = db();
-  const { data: quizzes } = await s.from('quizzes').select('id,title,lesson_id,courses(title,grade,subject)');
+  const { data: quizzes } = await s.from('quizzes').select('id,title,lesson_id,courses(title,grade,subject,branch)');
   const quizList = (quizzes ?? []) as any[];
   if (!quizList.length) return { ok: true, imported: 0, skipped: 0, message: 'مفيش اختبارات فيها أسئلة.' };
   const byId = new Map(quizList.map((quiz) => [quiz.id, quiz]));
@@ -360,7 +360,7 @@ export async function importQuizQuestions(actorId: string | null) {
         unit_title: '',
         lesson_id: quiz.lesson_id ?? null,
         lesson_title: String(quiz.title ?? ''),
-        branch: '',
+        branch: String(course?.branch ?? ''),
         type,
         prompt: String(question.prompt ?? ''),
         points: Number(question.points ?? 1),
