@@ -38,16 +38,16 @@ function paragraph(runs: Run[], opts: ParaOpts = {}) {
     .map((run) => {
       const props = [
         '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>',
-        '<w:rtl/>',
         run.bold ? '<w:b/><w:bCs/>' : '',
-        run.size ? `<w:sz w:val="${run.size}"/><w:szCs w:val="${run.size}"/>` : '',
         run.color ? `<w:color w:val="${run.color}"/>` : '',
+        run.size ? `<w:sz w:val="${run.size}"/><w:szCs w:val="${run.size}"/>` : '',
+        '<w:rtl/>',
       ].join('');
       if (run.tab) return `<w:r><w:rPr>${props}</w:rPr><w:tab/></w:r>`;
       return `<w:r><w:rPr>${props}</w:rPr><w:t xml:space="preserve">${esc(run.text)}</w:t></w:r>`;
     })
     .join('');
-  return `<w:p><w:pPr><w:bidi/>${tabs}${jc}${keep}${spacing}</w:pPr>${body}</w:p>`;
+  return `<w:p><w:pPr>${keep}${tabs}<w:bidi/>${spacing}${jc}</w:pPr>${body}</w:p>`;
 }
 
 const kindLabel: Record<string, string> = {
@@ -61,15 +61,40 @@ const kindLabel: Record<string, string> = {
   application: 'تطبيقي',
 };
 
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+/** أرقام عربية-هندية: الأرقام اللاتينية في أول سطر RTL بتتنقل لآخر السطر وتبان غلط. */
+const arDigits = (value: number | string) => String(value).replace(/\d/g, (digit) => AR_DIGITS[Number(digit)] ?? digit);
+
+const ORDINALS = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون'];
+
+/** ترقيم السؤال بكلمة عربية بدل رقم في تشغيل منفصل: الترتيب البصري بيبقى واحد في Word وGoogle Docs وLibreOffice. */
+const questionLabel = (index: number) => {
+  const ordinal = ORDINALS[index];
+  return ordinal ? `السؤال ${ordinal}` : `السؤال ${arDigits(index + 1)}`;
+};
+
+const marksLabel = (marks: number) => {
+  if (marks === 1) return 'درجة';
+  if (marks === 2) return 'درجتان';
+  if (Number.isInteger(marks) && marks >= 3 && marks <= 10) return `${arDigits(marks)} درجات`;
+  return `${arDigits(marks)} درجة`;
+};
+
+/** بعض الأسئلة بتيجي وفي نصها ترقيم مكتوب؛ بنشيله عشان مفيش ترقيم مكرر في الورقة. */
+function stripLeadingNumber(prompt: string) {
+  return String(prompt ?? '')
+    .replace(/^\s*(?:\(?\s*(?:\d+|[\u0660-\u0669]+)\s*\)?)\s*[).\-–:]\s*/u, '')
+    .trim();
+}
+
 function questionParagraphs(question: WorksheetQuestion, index: number, variant: DocxVariant) {
   const out: string[] = [];
+  const prompt = stripLeadingNumber(question.prompt);
   // السؤال واختياراته متلاصقين: منع تقسيمهم بين صفحتين.
+  // سطر واحد متصل: تقسيمه لتشغيلات منفصلة بيلخبط ترتيب علامات الترقيم في العرض.
   out.push(paragraph([
-    { text: `${index + 1}) `, bold: true },
-    { text: question.prompt, bold: true },
-    { tab: true },
-    { text: `${question.marks} د`, size: 16, color: '777777' },
-  ], { align: 'right', spaceAfter: 40, spaceBefore: 120, keepNext: true, tabsRight: 9638 }));
+    { text: `${questionLabel(index)} (${marksLabel(question.marks)}): ${prompt}`, bold: true },
+  ], { align: 'right', spaceAfter: 40, spaceBefore: 120, keepNext: true }));
 
   if (question.options.length) {
     question.options.forEach((option, optionIndex) => {
@@ -114,7 +139,7 @@ function headerParagraphs(worksheet: Worksheet, variant: DocxVariant) {
     paragraph([{ text: meta.term, size: 20, color: '555555' }], { align: 'center', spaceAfter: 80 }),
     variant === 'key'
       ? paragraph([{ text: 'نموذج الإجابة — للمعلم فقط', bold: true, color: 'B00020', size: 24 }], { align: 'center', spaceAfter: 80 })
-      : paragraph([{ text: 'اسم الطالب: ……………………………………        التاريخ: ……………………', size: 22 }], { align: 'center', spaceAfter: 80 }),
+      : paragraph([{ text: 'اسم الطالب: …………………………………………', size: 22 }], { align: 'center', spaceAfter: 30 }) + paragraph([{ text: 'التاريخ: …………………………', size: 22 }], { align: 'center', spaceAfter: 80 }),
     paragraph([
       { text: `عدد الأسئلة: ${questions.length}`, size: 20, color: '555555' },
       { text: '     |     ', size: 20, color: '999999' },
@@ -129,13 +154,13 @@ const FOOTER_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:bidi/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rtl/><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="777777"/></w:rPr><w:t xml:space="preserve">ABASS ACADEMY — إعداد: الأستاذ أسامة عباس — صفحة </w:t></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`;
 
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:bidi="ar-EG"/><w:rtl/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:bidi="ar-EG"/><w:rtl/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`;
 
 export function buildWorksheetDocx(worksheet: Worksheet, variant: DocxVariant): Uint8Array {
   const body = worksheet.questions.map((question, index) => questionParagraphs(question, index, variant)).join('');
 
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${headerParagraphs(worksheet, variant)}${body}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:bidi/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1418" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${headerParagraphs(worksheet, variant)}${body}<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1418" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;
 
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
