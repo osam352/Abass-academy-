@@ -35,7 +35,7 @@ async function saveBankQuestion(fd: FormData) {
     difficulty: ['easy','medium','hard'].includes(String(fd.get('difficulty'))) ? String(fd.get('difficulty')) : 'medium',
     skill: String(fd.get('skill') ?? '').trim(),
     explanation: String(fd.get('explanation') ?? '').trim(),
-    grading_mode: String(fd.get('grading_mode') ?? 'auto_option'),
+    grading_mode: ['auto_option','auto_exact','auto_elements','auto_keywords','manual'].includes(String(fd.get('grading_mode'))) ? String(fd.get('grading_mode')) : (type === 'fill_blank' ? 'auto_exact' : ['mcq','true_false'].includes(type) ? 'auto_option' : 'manual'),
     correct_option_position: Math.max(1, Math.min(20, Number(fd.get('correct_option_position')) || 1)),
     accepted_answers: accepted, keywords: split(fd.get('keywords')),
     required_elements: split(fd.get('required_elements')),
@@ -146,7 +146,7 @@ export default async function CentralQuestionBank({ searchParams }: { searchPara
         <label className="text-sm font-bold">رقم الاختيار الصحيح<input name="correct_option_position" type="number" min="1" defaultValue={editing?.correct_option_position ?? 1} className="input mt-1" /></label>
         <label className="text-sm font-bold md:col-span-2">الاختيارات (اختيار في كل سطر)<textarea name="options" rows={4} defaultValue={(editing?.question_bank_options ?? []).sort((a: any,b: any)=>a.position-b.position).map((x: any)=>x.label).join('\n')} className="input mt-1" /></label>
         <label className="text-sm font-bold md:col-span-2">الإجابات المقبولة (سطر لكل إجابة)<textarea name="accepted_answers" rows={2} defaultValue={(editing?.accepted_answers ?? []).join('\n')} className="input mt-1" /></label>
-        <label className="text-sm font-bold">طريقة التصحيح<input name="grading_mode" defaultValue={editing?.grading_mode ?? 'auto_option'} className="input mt-1" /></label>
+        <label className="text-sm font-bold">طريقة التصحيح<select name="grading_mode" defaultValue={editing?.grading_mode ?? 'auto_option'} className="input mt-1"><option value="auto_option">اختيار صحيح</option><option value="auto_exact">مطابقة إجابة</option><option value="auto_elements">عناصر إجابة</option><option value="auto_keywords">كلمات مفتاحية</option><option value="manual">مراجعة يدوية</option></select></label>
         <label className="text-sm font-bold">المهارة<input name="skill" defaultValue={editing?.skill ?? ''} className="input mt-1" /></label>
         <label className="text-sm font-bold md:col-span-2">الكلمات المفتاحية<textarea name="keywords" rows={2} defaultValue={(editing?.keywords ?? []).join('\n')} className="input mt-1" /></label>
         <label className="text-sm font-bold md:col-span-2">العناصر المطلوبة<textarea name="required_elements" rows={2} defaultValue={(editing?.required_elements ?? []).join('\n')} className="input mt-1" /></label>
