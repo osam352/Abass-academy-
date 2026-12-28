@@ -378,7 +378,7 @@ export function MurabMabniSlides({ initialSlide = 0 }: { initialSlide?: number }
         <button type="button" onClick={() => go(index - 1)} disabled={index === 0} className="btn disabled:opacity-40">
           السابق →
         </button>
-        <span className="text-sm font-bold text-slate-600">{index + 1} / {total}</span>
+        <span dir="ltr" className="text-sm font-bold text-slate-600">{index + 1} / {total}</span>
         <button type="button" onClick={() => go(index + 1)} disabled={index === total - 1} className="btn disabled:opacity-40">
           ← التالي
         </button>
