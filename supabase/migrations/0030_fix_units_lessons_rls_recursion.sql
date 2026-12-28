@@ -5,7 +5,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = pg_catalog, public
+set search_path = pg_catalog, public, auth
 as $function$
   select exists (
     select 1
@@ -14,6 +14,7 @@ as $function$
       and l.course_id = p_course_id
       and l.status = 'published'::public.publish_status
       and l.is_free_preview = true
+      and auth.uid() is not null
   );
 $function$;
 
