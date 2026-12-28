@@ -207,6 +207,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
         {rows.length === 0 ? (
           <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">مفيش أسئلة مطابقة للتصفية. جرّب تضيف سؤالًا أو تستورد أسئلة الاختبارات.</p>
         ) : (
+          <>
           <div className="space-y-2 sm:hidden">
             {rows.map((row) => (
               <article key={row.id} className="rounded-xl border border-navy/10 bg-white p-3 shadow-sm">
@@ -291,6 +292,7 @@ export default async function QuestionBankPage({ searchParams }: { searchParams:
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>
