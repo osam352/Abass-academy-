@@ -39,7 +39,7 @@ export const dictionaryEntries: DictionaryEntry[] = [
     sourceUrl: 'https://www.arabicacademy.gov.eg/ar/محرك-البحث/الكِتابُ?exact_search=true',
   },
   {
-    word: 'الأمانة', meaning: 'الوفاء؛ والوديعة.',
+    word: 'الأمانة', meaning: 'حفظ الحقوق وأداؤها، والوفاء بما اؤتمن عليه الإنسان؛ وتُطلق أيضًا على الوديعة.',
     kind: 'اسم', root: 'أ م ن', synonym: 'الوفاء', antonym: 'الخيانة',
     example: 'حافظ الطالب على الأمانة.',
     source: 'المعجم الوسيط – مجمع اللغة العربية بالقاهرة',
@@ -1847,7 +1847,7 @@ export const dictionaryEntries: DictionaryEntry[] = [
         word: 'المكتبة',
     meaning: 'مكان تُحفظ فيه الكتب وتُعار للقراءة.',
     kind: 'اسم',
-    lesson: 'الصداقة',
+    lesson: 'مفردة إضافية مرتبطة بدرس الصداقة',
     source: 'درس «الصداقة» — كتاب الطالب',
   },
   {
