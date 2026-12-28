@@ -19,6 +19,21 @@ import {
 
 const selectRow = 'id,grade,subject,term,unit_title,lesson_id,lesson_title,branch,type,prompt,points,difficulty,skill,status,explanation,grading_mode,correct_option_position,accepted_answers,keywords,required_elements,source_book,source_page,source_quote,source_verified,fingerprint,origin,origin_ref,created_at,updated_at,reviewed_at,review_note';
 
+
+/** قراءة كل الصفوف على صفحات (PostgREST بيرجّع ١٠٠٠ صف كحد أقصى للطلب الواحد). */
+async function readAll(table: string, select: string, order = 'position') {
+  const s = db();
+  const out: any[] = [];
+  for (let offset = 0; offset < 20000; offset += 1000) {
+    const { data, error } = await s.from(table).select(select).order(order).range(offset, offset + 999);
+    if (error) break;
+    const list = (data ?? []) as any[];
+    out.push(...list);
+    if (list.length < 1000) break;
+  }
+  return out;
+}
+
 export type LessonOption = { id: string; title: string; grade: string; unit: string };
 
 export async function lessonsForPicker(): Promise<LessonOption[]> {
@@ -292,13 +307,13 @@ export async function importQuizQuestions(actorId: string | null) {
   if (!quizList.length) return { ok: true, imported: 0, skipped: 0, message: 'مفيش اختبارات فيها أسئلة.' };
   const byId = new Map(quizList.map((quiz) => [quiz.id, quiz]));
 
-  const { data: questions } = await s.from('questions').select('id,quiz_id,type,prompt,topic,points,position').order('position');
-  const questionList = (questions ?? []) as any[];
+  const questionList = await readAll('questions', 'id,quiz_id,type,prompt,topic,points,position');
   if (!questionList.length) return { ok: true, imported: 0, skipped: 0, message: 'مفيش أسئلة في الاختبارات الحالية.' };
 
-  const ids = questionList.map((row) => row.id);
-  const { data: options } = await s.from('question_options').select('id,question_id,label,position').in('question_id', ids).order('position');
-  const { data: keys } = await s.from('question_keys').select('question_id,correct_option_id,accepted_answers,keywords,explanation,grading_mode,required_elements').in('question_id', ids);
+  const options = await readAll('question_options', 'id,question_id,label,position');
+  const keys = await readAll('question_keys', 'question_id,correct_option_id,accepted_answers,keywords,explanation,grading_mode,required_elements', 'question_id');
+  const already = await readAll('question_bank', 'origin_ref', 'created_at');
+  const existingRefs = new Set(already.map((row: any) => row.origin_ref).filter(Boolean));
 
   const optionsByQuestion = new Map<string, any[]>();
   for (const option of (options ?? []) as any[]) {
@@ -342,13 +357,14 @@ export async function importQuizQuestions(actorId: string | null) {
         created_by: actorId,
       };
     })
-    .filter((row): row is NonNullable<typeof row> => Boolean(row && row.grade && row.prompt));
+    .filter((row): row is NonNullable<typeof row> => Boolean(row && row.grade && row.prompt))
+    .filter((row) => !existingRefs.has(row.origin_ref));
 
   if (!rows.length) return { ok: true, imported: 0, skipped: questionList.length, message: 'مفيش أسئلة صالحة للاستيراد.' };
 
   const { data: inserted, error } = await s
     .from('question_bank')
-    .upsert(rows, { onConflict: 'origin_ref', ignoreDuplicates: true })
+    .insert(rows)
     .select('id,origin_ref,prompt,correct_option_position,type');
   if (error) return { ok: false, imported: 0, skipped: 0, message: error.message };
 
@@ -369,7 +385,7 @@ export async function importQuizQuestions(actorId: string | null) {
     );
   }
 
-  const skipped = rows.length - insertedList.length;
+  const skipped = questionList.length - insertedList.length;
   return {
     ok: true,
     imported: insertedList.length,
