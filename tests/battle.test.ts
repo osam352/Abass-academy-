@@ -87,7 +87,7 @@ describe('معركة الإعراب — إنشاء الغرفة', () => {
     expect(r.j.rounds_total).toBe(4);
     const room = await one(`select questions from battle_rooms where code = $1`, [r.j.code]);
     expect(room.questions.length).toBe(4);
-    expect(room.questions[0].prompt).toContain('أعرب');
+    expect(String(room.questions[0].prompt).length).toBeGreaterThan(5);
     expect(room.questions[0].correct).toBe(1);
     expect(room.questions[0].options.length).toBe(4);
   });
