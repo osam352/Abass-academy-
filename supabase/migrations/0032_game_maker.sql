@@ -116,6 +116,12 @@ begin
         raise exception 'مفيش أسئلة صالحة. كل سؤال لازم نص، واختيارين على الأقل، وتحديد الإجابة الصحيحة.' using errcode = '22023';
     end if;
 
+    -- تدرّج الصعوبة: الأسئلة بتتخزن من الأسهل للأصعب
+    select coalesce(jsonb_agg(x order by case coalesce(x ->> 'difficulty', 'medium')
+                                            when 'easy' then 1 when 'hard' then 3 else 2 end, ord), '[]'::jsonb)
+      into qs
+      from jsonb_array_elements(qs) with ordinality as t(x, ord);
+
     loop
         tries := tries + 1;
         new_code := private.battle_new_code();
@@ -211,6 +217,12 @@ begin
     if jsonb_array_length(qs) = 0 then
         raise exception 'مفيش أسئلة صالحة في البنك للاختيار ده. جرّب درس تاني أو فعّل «مع الأسئلة تحت المراجعة».' using errcode = '22023';
     end if;
+
+    -- تدرّج الصعوبة: الأسئلة بتتخزن من الأسهل للأصعب
+    select coalesce(jsonb_agg(x order by case coalesce(x ->> 'difficulty', 'medium')
+                                            when 'easy' then 1 when 'hard' then 3 else 2 end, ord), '[]'::jsonb)
+      into qs
+      from jsonb_array_elements(qs) with ordinality as t(x, ord);
 
     loop
         tries := tries + 1;
