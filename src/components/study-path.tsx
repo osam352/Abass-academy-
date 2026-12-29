@@ -21,6 +21,7 @@ export default function StudyPath({ lessonId }: { lessonId: string }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, Result>>({});
   const [checking, setChecking] = useState(false);
+  const [notice, setNotice] = useState('');
   const [passed, setPassed] = useState<Record<string, boolean>>({});
   const [mode, setMode] = useState<'path' | 'mistakes' | 'retry' | 'done'>('path');
   const [retryIds, setRetryIds] = useState<string[]>([]);
@@ -75,7 +76,8 @@ export default function StudyPath({ lessonId }: { lessonId: string }) {
         body: JSON.stringify({ answers: payload }),
       });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !Array.isArray(body?.results)) { setError(String(body?.error ?? 'تعذر التصحيح.')); return; }
+      if (!response.ok || !Array.isArray(body?.results)) { setNotice(String(body?.error ?? 'تعذر التصحيح. اختر إجابة واحدة على الأقل.')); return; }
+      setNotice('');
       const next: Record<string, Result> = { ...results };
       const nextPassed = { ...passed };
       for (const result of body.results as Result[]) {
@@ -159,6 +161,8 @@ export default function StudyPath({ lessonId }: { lessonId: string }) {
           <p className="text-sm font-bold text-navy">أنت في مرحلة «{stage.title}» ({stageIndex + 1} من {data.stages.length})</p>
         )}
       </section>
+
+      {notice && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-900">{notice}</p>}
 
       {mode === 'path' && (
         <>
