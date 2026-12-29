@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { session } from '@/lib/auth';
+import { db } from '@/lib/supabase';
 import { isActive } from '@/lib/roles';
 import { buildStages, type StudyQuestion, type StudyType } from '@/lib/study/path';
 import { serverClient } from '@/lib/study/server';
@@ -17,8 +18,10 @@ export async function GET(_request: Request, { params }: { params: { lessonId: s
   const lessonId = String(params.lessonId || '').trim();
   if (!/^[0-9a-f-]{36}$/i.test(lessonId)) return json({ error: 'درس غير صالح.' }, 400);
 
-  const s = serverClient();
-  if (!s) return json({ error: 'السيرفر غير مضبوط: مفتاح الخدمة غير موجود.' }, 503);
+  // مفتاح الخدمة على السيرفر بيدي الطالب أسئلة الدرس بدون الإجابات.
+  // لو المفتاح مش مضبوط في البيئة (زي بعض نسخ المعاينة) بنقرأ بجلسة المستخدم:
+  // المعلم بيشوف الأسئلة، والطالب بيحصله ٠ لحد ما المفتاح يتظبط أو تُطبَّق دالة study_questions.
+  const s = serverClient() ?? db();
 
   const { data: lesson } = await s.from('lessons').select('id,title,body,description,status').eq('id', lessonId).maybeSingle();
   if (!lesson || String(lesson.status) !== 'published') return json({ error: 'الدرس غير متاح.' }, 404);

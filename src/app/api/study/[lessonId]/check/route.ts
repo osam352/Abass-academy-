@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { session } from '@/lib/auth';
 import { isActive } from '@/lib/roles';
+import { db } from '@/lib/supabase';
 import { checkAnswers, type AnswerKey, type StudyType } from '@/lib/study/path';
 import { serverClient } from '@/lib/study/server';
 
@@ -28,8 +29,7 @@ export async function POST(request: Request, { params }: { params: { lessonId: s
   const ids = Object.keys(answers).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200);
   if (!ids.length) return json({ error: 'لا توجد إجابات لتصحيحها.' }, 400);
 
-  const s = serverClient();
-  if (!s) return json({ error: 'السيرفر غير مضبوط: مفتاح الخدمة غير موجود.' }, 503);
+  const s = serverClient() ?? db();
 
   const { data, error } = await s
     .from('question_bank')
