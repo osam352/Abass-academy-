@@ -88,7 +88,7 @@ describe('صانع الألعاب — تحدي الوقت الفردي', () => {
     expect(j.j.kind).toBe('solo');
     expect(j.j.total).toBe(4);
     const st = await one(`select public.game_solo_state($1, $2) as j`, [code, token]);
-    expect(st.j.phase).toBe('playing');
+    expect(st.j.phase).toBe('question');
     expect(st.j.score).toBe(0);
     expect(st.j.question.prompt).toBe(QUESTIONS[0].prompt);
     expect(st.j.question.correct).toBeUndefined();

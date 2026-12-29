@@ -1,3 +1,13 @@
+set check_function_bodies = off;
+
+-- لو 0031 مش متطبق، اوقف برسالة واضحة بدل أخطاء متتالية
+do $$
+begin
+    if to_regclass('public.battle_rooms') is null then
+        raise exception 'شغّل 0031_battle_of_iraab.sql الأول، وبعدها الملف ده.';
+    end if;
+end $$;
+
 -- ABASS ACADEMY — صانع الألعاب التفاعلية (0032)
 -- يبني على طبقة الغرف اللحظية في 0031: نفس الكود، نفس التوكن، نفس الأمان.
 -- بيضيف: أنواع الألعاب (فرق / فردي بوقت / عجلة)، أسئلة مخصّصة، وطبقة تعليمية
@@ -10,32 +20,11 @@ alter table public.battle_rooms
 alter table public.battle_rooms
     add column if not exists settings jsonb not null default '{}'::jsonb;
 
-do $$
-begin
-    if not exists (
-        select 1 from pg_constraint
-         where conname = 'battle_rooms_kind_check' and conrelid = 'public.battle_rooms'::regclass
-    ) then
-        alter table public.battle_rooms
-            add constraint battle_rooms_kind_check check (kind in ('team', 'solo', 'wheel'));
-    end if;
-end $$;
+alter table public.battle_rooms drop constraint if exists battle_rooms_kind_check;
+alter table public.battle_rooms
+    add constraint battle_rooms_kind_check check (kind in ('team', 'solo', 'wheel'));
 
--- مراحل جديدة: 'playing' للفردي، 'spinning' للعجلة
-do $$
-declare
-    def text;
-begin
-    select pg_get_constraintdef(oid) into def
-      from pg_constraint
-     where conname = 'battle_rooms_phase_check' and conrelid = 'public.battle_rooms'::regclass;
-    if def is not null and def not like '%playing%' then
-        alter table public.battle_rooms drop constraint battle_rooms_phase_check;
-        alter table public.battle_rooms
-            add constraint battle_rooms_phase_check
-            check (phase in ('lobby', 'question', 'reveal', 'playing', 'spinning', 'ended'));
-    end if;
-end $$;
+-- المراحل المستخدمة: lobby → question → reveal → ended (نفس 0031، بدون تغيير القيد)
 
 -- ٢) حالة اللاعب الفردي: طابور أسئلته، موضعه، ووقت بداية سؤاله
 alter table public.battle_players add column if not exists queue jsonb not null default '[]'::jsonb;
@@ -299,7 +288,7 @@ begin
       ) s;
 
     update public.battle_rooms
-       set phase = 'playing', settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('started_at', now())
+       set phase = 'question', settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('started_at', now())
      where id = room.id and phase = 'lobby';
 
     update public.battle_players
@@ -804,3 +793,5 @@ end $$;
 
 revoke all on function public.game_solo_board(text) from public, anon;
 grant execute on function public.game_solo_board(text) to authenticated;
+
+reset check_function_bodies;
