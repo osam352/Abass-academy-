@@ -722,3 +722,73 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
         )
     )
 $$;
+
+-- ١٦) بحث سريع بالكود: نوع اللعبة وحالتها (للزائر قبل الدخول)
+create or replace function public.game_lookup(p_code text)
+returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public, private, auth as $$
+declare
+    room public.battle_rooms;
+begin
+    select * into room from public.battle_rooms where code = upper(btrim(coalesce(p_code, '')));
+    if not found then
+        raise exception 'الكود غير صحيح. اتأكد من الكود اللي على السبورة.' using errcode = '22023';
+    end if;
+    return jsonb_build_object(
+        'code', room.code,
+        'kind', room.kind,
+        'title', room.title,
+        'phase', room.phase,
+        'rounds_total', jsonb_array_length(room.questions),
+        'question_seconds', room.question_seconds
+    );
+end $$;
+
+revoke all on function public.game_lookup(text) from public;
+grant execute on function public.game_lookup(text) to anon, authenticated;
+
+-- ١٧) لوحة متابعة التحدي الفردي (المعلم): مين وصل فين وكام نقطة
+create or replace function public.game_solo_board(p_code text)
+returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public, private, auth as $$
+declare
+    room public.battle_rooms;
+    out jsonb;
+begin
+    if not private.is_staff() then
+        raise exception 'المتابعة للمعلمين والإدارة فقط.' using errcode = '42501';
+    end if;
+    select * into room from public.battle_rooms where code = upper(btrim(coalesce(p_code, '')));
+    if not found then
+        raise exception 'اللعبة مش موجودة.' using errcode = '22023';
+    end if;
+
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'name', p.name,
+               'score', coalesce(s.score, 0),
+               'answered', coalesce(s.answered, 0),
+               'step', p.pos,
+               'total', jsonb_array_length(p.queue),
+               'finished', p.pos >= jsonb_array_length(p.queue)
+           ) order by coalesce(s.score, 0) desc, p.joined_at), '[]'::jsonb) into out
+      from public.battle_players p
+      left join (
+          select player_id, sum(points)::int as score, count(*)::int as answered
+            from public.battle_answers
+           where room_id = room.id
+           group by player_id
+      ) s on s.player_id = p.id
+     where p.room_id = room.id;
+
+    return jsonb_build_object(
+        'code', room.code,
+        'title', room.title,
+        'kind', room.kind,
+        'phase', room.phase,
+        'total', jsonb_array_length(room.questions),
+        'players', out
+    );
+end $$;
+
+revoke all on function public.game_solo_board(text) from public, anon;
+grant execute on function public.game_solo_board(text) to authenticated;
