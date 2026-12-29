@@ -298,7 +298,7 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
             when p_room.phase = 'question' and (select at_ts from deadline) is not null
                 then now() >= (select at_ts from deadline)
             else false end,
-        'question', (select case when q.raw is null then null else jsonb_strip_nulls(jsonb_build_object(
+        'question', case when p_room.phase = 'lobby' then null else (select case when q.raw is null then null else jsonb_strip_nulls(jsonb_build_object(
             'index', p_room.round_index,
             'prompt', q.raw -> 'prompt',
             'options', q.raw -> 'options',
@@ -306,7 +306,7 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
             'correct', case when (select is_revealed from reveal) then q.raw -> 'correct' else null end,
             'explanation', case when (select is_revealed from reveal) then q.raw -> 'explanation' else null end,
             'distribution', case when (select is_revealed from reveal) then (select json from dist) else null end
-        )) end from q),
+        )) end from q) end,
         'me', (select json from me),
         'players', coalesce((select list from players), '[]'::jsonb),
         'player_count', coalesce((select total from players), 0),

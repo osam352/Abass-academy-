@@ -108,6 +108,7 @@ describe('معركة الإعراب — إنشاء الغرفة', () => {
 
 describe('معركة الإعراب — دخول الطلبة بالكود', () => {
   let code = '';
+  let saraToken = '';
   beforeAll(async () => {
     await as('teacher');
     code = (await one(`select public.battle_create(array[$1]::uuid[], 3, 30, 'معركة', false, '') as j`, [lessonId])).j.code;
@@ -117,6 +118,7 @@ describe('معركة الإعراب — دخول الطلبة بالكود', () 
     await as(null);
     expect(await fails(`select public.battle_join('ZZZZZZ', 'سارة', 'a')`)).toBe(true);
     const p = await one(`select public.battle_join($1, 'سارة', 'a') as j`, [code]);
+    saraToken = p.j.token;
     expect(p.j.token).toHaveLength(64);
     expect(p.j.team).toBe('a');
     ids['sara'] = p.j.player_id;
@@ -156,7 +158,7 @@ describe('معركة الإعراب — دخول الطلبة بالكود', () 
     await as('teacher');
     await db.query(`select public.battle_advance($1, 'start')`, [code]);
     await as(null);
-    const s = await one(`select public.battle_state($1, (select token from battle_players where id = $2)) as j`, [code, ids['sara']]);
+    const s = await one(`select public.battle_state($1, $2) as j`, [code, saraToken]);
     expect(s.j.phase).toBe('question');
     expect(s.j.round_index).toBe(0);
     expect(s.j.question.prompt).toBeTruthy();
