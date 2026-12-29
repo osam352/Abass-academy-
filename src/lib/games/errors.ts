@@ -18,7 +18,8 @@ export function isMissingFunctionError(message?: string | null): boolean {
 /** رد موحّد: خطأ عادي برسالته، أو رسالة «لسه بتتجهز» لو الدوال ناقصة. */
 export function gameError(message?: string | null, status = 400) {
   if (isMissingFunctionError(message)) {
-    return NextResponse.json({ ok: false, notReady: true, error: GAMES_NOT_READY }, { status: 503 });
+    // حالة متوقعة مش خطأ: بنرجّع 200 عشان كونسول المتصفح يفضل نضيف للطالب.
+    return NextResponse.json({ ok: false, notReady: true, error: GAMES_NOT_READY });
   }
   return NextResponse.json({ ok: false, error: message || 'حصل خطأ، جرّب تاني.' }, { status });
 }
