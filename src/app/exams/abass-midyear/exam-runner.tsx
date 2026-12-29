@@ -279,27 +279,6 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
             </span>
           </div>
 
-          {exam.sections.map((section, si) => (
-            <section key={si} className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0f2347] px-4 py-2 text-white">
-                <h2 className="text-[15px] font-black">{section.title}</h2>
-                <span className="text-[11px] text-white/70">{ar(itemCount(section))} سؤالًا</span>
-              </div>
-              {section.hint && <p className="font-bold text-[#0f2347]">{section.hint}</p>}
-              {section.blocks.map((b, bi) => renderBlock(b, si, bi))}
-            </section>
-          ))}
-
-          {!submitted && (
-            <button
-              type="button"
-              onClick={() => { setSubmitted(true); setStarted(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className="w-full rounded-2xl bg-[#c9a24b] px-8 py-4 text-base font-black text-[#0f2347] shadow hover:bg-[#a8832f] hover:text-white"
-            >
-              سلّم الامتحان
-            </button>
-          )}
-
           {submitted && (
             <section className="space-y-4 rounded-3xl border-2 border-[#0f2347] bg-white p-6 shadow-lg">
               <h2 className="text-xl font-black text-[#0f2347]">نتيجتك في الأسئلة المصححة آليًا</h2>
@@ -325,6 +304,28 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
               </button>
             </section>
           )}
+
+          {exam.sections.map((section, si) => (
+            <section key={si} className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0f2347] px-4 py-2 text-white">
+                <h2 className="text-[15px] font-black">{section.title}</h2>
+                <span className="text-[11px] text-white/70">{ar(itemCount(section))} سؤالًا</span>
+              </div>
+              {section.hint && <p className="font-bold text-[#0f2347]">{section.hint}</p>}
+              {section.blocks.map((b, bi) => renderBlock(b, si, bi))}
+            </section>
+          ))}
+
+          {!submitted && (
+            <button
+              type="button"
+              onClick={() => { setSubmitted(true); setStarted(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              className="w-full rounded-2xl bg-[#c9a24b] px-8 py-4 text-base font-black text-[#0f2347] shadow hover:bg-[#a8832f] hover:text-white"
+            >
+              سلّم الامتحان
+            </button>
+          )}
+
         </>
       )}
     </div>
