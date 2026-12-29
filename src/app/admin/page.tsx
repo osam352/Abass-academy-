@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
+import { createClient } from '@supabase/supabase-js';
 import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
@@ -45,9 +47,13 @@ async function courseSummaries(s: any, cs: any[]) {
     }
   }));
 }
-export default async function A() {
-  const { profile } = await requireStaff();
-  const s = db();
+// أرقام الصفحة الرئيسية بتتجمّع مرة واحدة كل ٣٠ ثانية بدل ما تتجاب مع كل فتحة.
+const loadStats = unstable_cache(async (accessToken: string) => {
+  const s = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    { global: { headers: { Authorization: 'Bearer ' + accessToken } }, auth: { persistSession: false, autoRefreshToken: false } }
+  );
   const cnt = async (t: string) => (await s.from(t).select('id', { count: 'exact', head: true })).count ?? 0;
   const [courses, lessonRows, quizzes, att, studs, pending, csRes] = await Promise.all([
     cnt('courses'),
@@ -58,17 +64,28 @@ export default async function A() {
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false),
     s.from('courses').select('id,title,status').order('created_at', { ascending: false }).limit(5)
   ]);
-  const pendingCount = pending.count ?? 0;
   const lessonStats = lessonRows.data ?? [];
-  const lessons = lessonStats.length;
-  const publishedLessons = lessonStats.filter((lesson: any) => lesson.status === 'published').length;
-  const lessonsWithVideo = lessonStats.filter((lesson: any) =>
-    lesson.status === 'published' && (String(lesson.video_url ?? '').trim() || String(lesson.video_path ?? '').trim())
-  ).length;
-  const publishedWithoutVideo = Math.max(0, publishedLessons - lessonsWithVideo);
   const pcts = (att.data ?? []).map((x: any) => Number(x.pct));
-  const avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
-  const per = await courseSummaries(s, csRes.data ?? []);
+  const publishedStats = lessonStats.filter((lesson: any) => lesson.status === 'published');
+  const withVideo = publishedStats.filter((lesson: any) => String(lesson.video_url ?? '').trim() || String(lesson.video_path ?? '').trim()).length;
+  return {
+    courses,
+    quizzes,
+    students: studs.count,
+    pendingCount: pending.count ?? 0,
+    lessons: lessonStats.length,
+    publishedLessons: publishedStats.length,
+    publishedWithoutVideo: Math.max(0, publishedStats.length - withVideo),
+    avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null,
+    per: await courseSummaries(s, csRes.data ?? [])
+  };
+}, ['admin-dashboard-stats'], { revalidate: 30 });
+
+export default async function A() {
+  const { profile } = await requireStaff();
+  const { data: sess } = await db().auth.getSession();
+  const stats = await loadStats(sess?.session?.access_token ?? '');
+  const { courses, quizzes, students: studs, pendingCount, lessons, publishedLessons, publishedWithoutVideo, avg, per } = stats;
   const box = (title: string, value: any, note: string, href: string) => <Link href={href} className="card block transition hover:-translate-y-0.5 hover:shadow-md"><div className="text-sm font-semibold text-slate-600">{title}</div><div className="mt-2 text-3xl font-extrabold text-navy">{value ?? '—'}</div><div className="mt-1 text-xs text-slate-500">{note}</div></Link>;
   const shortcuts = [
     { href: '/admin/courses', title: 'الصفوف والكورسات', desc: 'إضافة الكورسات وترتيبها حسب الصف والفرع.', icon: '📚' },
@@ -97,7 +114,7 @@ export default async function A() {
       {box('الدروس المنشورة', publishedLessons, 'متاحة للطلاب', '/admin/courses')}
       {box('دروس بلا فيديو', publishedWithoutVideo, 'من إجمالي الدروس المنشورة', '/admin/courses')}
       {box('الاختبارات', quizzes, 'الاختبارات المنشأة', '/admin/questions')}
-      {box('الطلاب', studs.count, 'حسابات الطلاب', profile.role === 'admin' ? '/admin/students' : '/admin')}
+      {box('الطلاب', studs, 'حسابات الطلاب', profile.role === 'admin' ? '/admin/students' : '/admin')}
       {box('متوسط النتائج', avg != null ? avg + '%' : null, 'للمحاولات المسلّمة', profile.role === 'admin' ? '/admin/reports' : '/admin')}
     </section>
     <section><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-xl font-extrabold text-navy">الوصول السريع</h3><span className="text-xs text-slate-500">اختر القسم المطلوب</span></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
