@@ -96,6 +96,16 @@ describe('صانع الألعاب — تحدي الوقت الفردي', () => {
     expect(st.j.seconds_left).toBeGreaterThan(0);
   });
 
+  it('طالب تاني بيدخل نفس التحدي بعد ما اللعبة بدأت', async () => {
+    await as(null);
+    const second = await one(`select public.game_solo_join($1, 'محمد') as j`, [code]);
+    expect(second.j.token).toHaveLength(64);
+    const st = await one(`select public.game_solo_state($1, $2) as j`, [code, second.j.token]);
+    expect(st.j.step).toBe(0);
+    expect(st.j.score).toBe(0);
+    expect(st.j.question).toBeTruthy();
+  });
+
   it('التلميح بييجي من السؤال', async () => {
     await as(null);
     const h = await one(`select public.game_solo_hint($1, $2) as j`, [code, token]);

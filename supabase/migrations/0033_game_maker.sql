@@ -148,9 +148,10 @@ language sql stable set search_path = pg_catalog, public, private as $$
     with pool as (
         select b.id, b.prompt, b.explanation, b.lesson_title, b.correct_option_position,
                b.difficulty, b.branch, b.skill,
-               (select array_agg(o.label order by o.position)
-                  from public.question_bank_options o
-                 where o.question_id = b.id) as options
+               (select array_agg(o.label order by o.position) from public.question_bank_options o where o.question_id = b.id) as options,
+               (select count(*)::int from public.question_bank_options o where o.question_id = b.id) as option_count,
+               (select min(o.position) from public.question_bank_options o where o.question_id = b.id) as min_position,
+               (select max(o.position) from public.question_bank_options o where o.question_id = b.id) as max_position
           from public.question_bank b
          where b.type in ('mcq', 'true_false')
            and b.correct_option_position is not null
@@ -159,9 +160,9 @@ language sql stable set search_path = pg_catalog, public, private as $$
            and (coalesce(p_grade, '') = '' or b.grade = p_grade)
     ), picked as (
         select * from pool
-         where options is not null
-           and array_length(options, 1) between 2 and 8
-           and correct_option_position <= array_length(options, 1)
+         where options is not null and option_count between 2 and 8
+           and min_position = 1 and max_position = option_count
+           and correct_option_position between 1 and option_count
          order by random()
          limit greatest(1, least(coalesce(p_count, 10), 40))
     )
@@ -260,8 +261,9 @@ returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public, private, auth as $$
 declare
     room public.battle_rooms;
-    joined jsonb;
     player public.battle_players;
+    clean_name text := btrim(coalesce(p_name, ''));
+    token text;
     order_list jsonb;
 begin
     select * into room from public.battle_rooms where code = upper(btrim(coalesce(p_code, '')));
@@ -274,28 +276,45 @@ begin
     if room.phase = 'ended' then
         raise exception 'اللعبة دي خلصت.' using errcode = '22023';
     end if;
+    if char_length(clean_name) < 2 then
+        raise exception 'اكتب اسمك (حرفين على الأقل).' using errcode = '22023';
+    end if;
+    if char_length(clean_name) > 24 then
+        raise exception 'الاسم طويل، اكتبه في ٢٤ حرف.' using errcode = '22023';
+    end if;
+    if (select count(*) from public.battle_players where room_id = room.id) >= 80 then
+        raise exception 'الغرفة اتملت (٨٠ لاعب).' using errcode = '22023';
+    end if;
+    if exists (select 1 from public.battle_players where room_id = room.id and lower(btrim(name)) = lower(clean_name)) then
+        raise exception 'الاسم ده مستخدم، اكتب اسم تاني.' using errcode = '23505';
+    end if;
 
-    joined := public.battle_join(p_code, p_name, 'a');
-    select * into player from public.battle_players where id = (joined ->> 'player_id')::uuid;
-
-    -- ترتيب الأسئلة من الأسهل للأصعب
-    select coalesce(jsonb_agg(idx order by rank_order), '[]'::jsonb) into order_list
+    select coalesce(jsonb_agg(idx order by rank_order, idx), '[]'::jsonb) into order_list
       from (
           select (ordinality - 1) as idx,
-                 case coalesce(q ->> 'difficulty', 'medium') when 'easy' then 1 when 'hard' then 3 else 2 end as rank_order,
-                 ordinality
+                 case coalesce(q ->> 'difficulty', 'medium') when 'easy' then 1 when 'hard' then 3 else 2 end as rank_order
             from jsonb_array_elements(room.questions) with ordinality as t(q, ordinality)
       ) s;
+
+    token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+    insert into public.battle_players (room_id, token, name, team, queue, pos, question_started_at)
+    values (room.id, token, clean_name, 'a', order_list, 0, now())
+    returning * into player;
 
     update public.battle_rooms
        set phase = 'question', settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('started_at', now())
      where id = room.id and phase = 'lobby';
 
-    update public.battle_players
-       set queue = order_list, pos = 0, question_started_at = now()
-     where id = player.id;
-
-    return joined || jsonb_build_object('kind', room.kind, 'total', jsonb_array_length(order_list));
+    return jsonb_build_object(
+        'token', player.token,
+        'player_id', player.id,
+        'name', player.name,
+        'team', player.team,
+        'code', room.code,
+        'phase', room.phase,
+        'kind', room.kind,
+        'total', jsonb_array_length(order_list)
+    );
 end $$;
 
 -- ٨) حالة اللاعب الفردي

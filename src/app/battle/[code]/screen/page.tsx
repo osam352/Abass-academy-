@@ -31,7 +31,7 @@ export default function ClassScreen({ params }: { params: { code: string } }) {
 
   const question = state?.question ?? null;
   const timeRatio = state && state.question_seconds > 0 ? Math.max(0, Math.min(100, (state.seconds_left / state.question_seconds) * 100)) : 0;
-  const top = state ? [...state.players].sort((a, b) => b.score - a.score).slice(0, 5) : [];
+  const top = state ? [...(state.players ?? [])].sort((a, b) => b.score - a.score).slice(0, 5) : [];
 
   return (
     <div dir="rtl" className="fixed inset-0 z-50 overflow-auto bg-[#0b1830] text-white">

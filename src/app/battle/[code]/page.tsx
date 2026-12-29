@@ -196,7 +196,7 @@ export default function PlayBattle({ params }: { params: { code: string } }) {
         <div className="card">
           <p className="mb-2 text-xs font-extrabold text-navy/50">ترتيب الفصل</p>
           <div className="space-y-1">
-            {[...state.players].sort((a, b) => b.score - a.score).slice(0, 6).map((player, index) => (
+            {[...(state.players ?? [])].sort((a, b) => b.score - a.score).slice(0, 6).map((player, index) => (
               <div key={player.name} className="flex items-center gap-2 text-sm">
                 <span className="w-4 text-navy/40">{index + 1}</span>
                 <span className={`h-2 w-2 rounded-full ${player.team === 'a' ? 'bg-red-500' : 'bg-blue-500'}`} />

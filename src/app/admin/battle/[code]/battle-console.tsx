@@ -64,7 +64,7 @@ export default function BattleConsole({ code }: { code: string }) {
     }
   }
 
-  const top = useMemo(() => (state ? [...state.players].sort((x, y) => y.score - x.score).slice(0, 8) : []), [state]);
+  const top = useMemo(() => (state ? [...(state.players ?? [])].sort((x, y) => y.score - x.score).slice(0, 8) : []), [state]);
   const answeredRatio = state && state.player_count > 0 ? Math.round((state.answered_count / state.player_count) * 100) : 0;
   const timeRatio = state && state.question_seconds > 0 ? Math.max(0, Math.min(100, (state.seconds_left / state.question_seconds) * 100)) : 0;
 
