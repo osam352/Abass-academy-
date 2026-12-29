@@ -4,7 +4,8 @@ import { GAME_KINDS } from '@/lib/games/types';
 
 export const dynamic = 'force-dynamic';
 
-export default function GamesEntryPage() {
+export default function GamesEntryPage({ searchParams }: { searchParams?: { code?: string } }) {
+  const initialCode = String(searchParams?.code ?? '').trim().toUpperCase();
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div className="rounded-2xl bg-navy p-5 text-center text-white">
@@ -12,7 +13,7 @@ export default function GamesEntryPage() {
         <h1 className="mt-1 text-2xl font-extrabold">🎮 تعلّم باللعب</h1>
         <p className="mt-1 text-sm text-white/80">اكتب الكود اللي على السبورة وادخل اللعبة.</p>
       </div>
-      <GameJoinForm />
+      <GameJoinForm initialCode={initialCode} />
       <div className="grid grid-cols-3 gap-2 text-center text-xs">
         {(['team', 'solo', 'wheel'] as const).map((kind) => (
           <div key={kind} className="rounded-xl border border-navy/10 bg-white p-2">

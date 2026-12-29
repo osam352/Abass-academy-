@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db, hasEnv } from '@/lib/supabase';
 import { session } from '@/lib/auth';
 import { isStaffProfile } from '@/lib/roles';
+import { gameError } from '@/lib/games/errors';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
         p_grade: grade,
         p_settings: {},
       });
-      if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+      if (error) return gameError(error.message);
       return NextResponse.json({ ok: true, game: data });
     }
 
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
       p_grade: grade,
       p_settings: {},
     });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error) return gameError(error.message);
     return NextResponse.json({ ok: true, game: data });
   }
 
@@ -58,13 +59,13 @@ export async function POST(req: Request) {
 
   if (action === 'spin') {
     const { data, error } = await db().rpc('game_wheel_spin', { p_code: code });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error) return gameError(error.message);
     return NextResponse.json({ ok: true, spin: data });
   }
 
   if (action === 'reveal-wheel') {
     const { data, error } = await db().rpc('game_wheel_reveal', { p_code: code });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error) return gameError(error.message);
     return NextResponse.json({ ok: true, game: data });
   }
 
@@ -74,19 +75,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: 'أمر غير معروف.' }, { status: 400 });
     }
     const { data, error } = await db().rpc('battle_advance', { p_code: code, p_action: step });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error) return gameError(error.message);
     return NextResponse.json({ ok: true, game: data });
   }
 
   if (action === 'review') {
     const { data, error } = await db().rpc('game_team_review', { p_code: code });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error) return gameError(error.message);
     return NextResponse.json({ ok: true, review: data });
   }
 
   if (action === 'solo-board') {
     const { data, error } = await db().rpc('game_solo_board', { p_code: code });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+    if (error) return gameError(error.message);
     return NextResponse.json({ ok: true, board: data });
   }
 

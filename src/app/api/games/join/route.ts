@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, hasEnv } from '@/lib/supabase';
+import { gameError } from '@/lib/games/errors';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,13 +15,13 @@ export async function POST(req: Request) {
   if (name.length < 2) return NextResponse.json({ ok: false, error: 'اكتب اسمك (حرفين على الأقل).' }, { status: 400 });
 
   const lookup = await db().rpc('game_lookup', { p_code: code });
-  if (lookup.error) return NextResponse.json({ ok: false, error: lookup.error.message }, { status: 400 });
+  if (lookup.error) return gameError(lookup.error.message);
   const kind = String((lookup.data as any)?.kind ?? 'team');
 
   const joined = kind === 'solo'
     ? await db().rpc('game_solo_join', { p_code: code, p_name: name })
     : await db().rpc('battle_join', { p_code: code, p_name: name, p_team: team });
-  if (joined.error) return NextResponse.json({ ok: false, error: joined.error.message }, { status: 400 });
+  if (joined.error) return gameError(joined.error.message);
 
   return NextResponse.json({ ok: true, player: joined.data, kind });
 }

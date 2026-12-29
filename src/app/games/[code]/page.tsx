@@ -11,6 +11,7 @@ export default function GameEntry({ params }: { params: { code: string } }) {
   const router = useRouter();
   const [kind, setKind] = useState<GameKind | null>(null);
   const [error, setError] = useState('');
+  const [notReady, setNotReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -18,7 +19,10 @@ export default function GameEntry({ params }: { params: { code: string } }) {
       .then((res) => res.json())
       .then((json) => {
         if (!alive) return;
-        if (!json.ok) { setError(json.error ?? 'اللعبة مش موجودة.'); return; }
+        if (!json.ok) {
+          if (json.notReady) { setNotReady(true); setError(json.error ?? 'الألعاب لسه بتتجهز، جرّب تاني قريب.'); return; }
+          setError(json.error ?? 'اللعبة مش موجودة.'); return;
+        }
         const found = String(json.game.kind) as GameKind;
         if (found === 'team') { router.replace(`/battle/${code}`); return; }
         setKind(found);
@@ -31,8 +35,9 @@ export default function GameEntry({ params }: { params: { code: string } }) {
     return (
       <div className="mx-auto max-w-md">
         <div className="card text-center">
-          <p className="text-lg font-extrabold text-red-700">{error}</p>
-          <Link href="/games" className="btn-gold mt-3">جرّب كود تاني</Link>
+          {notReady && <p className="text-4xl">🎮</p>}
+          <p className={`text-lg font-extrabold ${notReady ? 'text-navy' : 'text-red-700'}`}>{error}</p>
+          <Link href="/games" className="btn-gold mt-3">{notReady ? 'رجوع لصفحة الألعاب' : 'جرّب كود تاني'}</Link>
         </div>
       </div>
     );

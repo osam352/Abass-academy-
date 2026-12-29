@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, hasEnv } from '@/lib/supabase';
+import { gameError } from '@/lib/games/errors';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,6 @@ export async function GET(req: Request) {
     : kind === 'wheel'
       ? await db().rpc('game_wheel_state', { p_code: room })
       : await db().rpc('battle_state', { p_code: room, p_token: token });
-  if (call.error) return NextResponse.json({ ok: false, error: call.error.message }, { status: 400 });
+  if (call.error) return gameError(call.error.message);
   return NextResponse.json({ ok: true, state: call.data }, { headers: { 'Cache-Control': 'no-store' } });
 }

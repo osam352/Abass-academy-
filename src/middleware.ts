@@ -7,7 +7,10 @@ export async function middleware(req: NextRequest) {
   // روابط Supabase (تأكيد البريد/استعادة كلمة المرور) ممكن ترجع على جذر الموقع بكود لمرة واحدة.
   // نودّيه على /auth/callback بدل ما يضيع الكود في صفحة عادية.
   const code = req.nextUrl.searchParams.get('code');
-  if (code && !req.nextUrl.pathname.startsWith('/auth/') && !req.nextUrl.pathname.startsWith('/api/')) {
+  const path = req.nextUrl.pathname;
+  // صفحات المعركة والألعاب بتستخدم ?code= لكود الغرفة، فمش رابط تأكيد بريد.
+  const isGamePath = path === '/battle' || path.startsWith('/battle/') || path === '/games' || path.startsWith('/games/');
+  if (code && !isGamePath && !path.startsWith('/auth/') && !path.startsWith('/api/')) {
     const target = new URL('/auth/callback', req.url);
     target.searchParams.set('code', code);
     const next = req.nextUrl.searchParams.get('next');
@@ -25,7 +28,7 @@ export async function middleware(req: NextRequest) {
       },
     });
     const { data: { user } } = await s.auth.getUser();
-    const p = req.nextUrl.pathname;
+    const p = path;
     if (!user && (p.startsWith('/dashboard') || p.startsWith('/admin'))) return NextResponse.redirect(new URL('/login', req.url));
   } catch (e) { console.error('middleware: Supabase session check skipped:', e); }
   return res;

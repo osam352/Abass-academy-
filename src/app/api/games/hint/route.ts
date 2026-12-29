@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, hasEnv } from '@/lib/supabase';
+import { gameError } from '@/lib/games/errors';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,6 @@ export async function POST(req: Request) {
   const token = String(body?.token ?? '').trim();
   if (!code || !token) return NextResponse.json({ ok: false, error: 'ناقص الكود أو التوكن.' }, { status: 400 });
   const { data, error } = await db().rpc('game_solo_hint', { p_code: code, p_token: token });
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 400 });
+  if (error) return gameError(error.message);
   return NextResponse.json({ ok: true, hint: data }, { headers: { 'Cache-Control': 'no-store' } });
 }
