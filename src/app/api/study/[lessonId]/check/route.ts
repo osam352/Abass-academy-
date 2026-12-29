@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { session } from '@/lib/auth';
 import { isActive } from '@/lib/roles';
 import { checkAnswers, type AnswerKey, type StudyType } from '@/lib/study/path';
-import { serverClient } from '../route';
+import { serverClient } from '@/lib/study/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
