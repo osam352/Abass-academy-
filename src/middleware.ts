@@ -7,7 +7,7 @@ export async function middleware(req: NextRequest) {
   // روابط Supabase (تأكيد البريد/استعادة كلمة المرور) ممكن ترجع على جذر الموقع بكود لمرة واحدة.
   // نودّيه على /auth/callback بدل ما يضيع الكود في صفحة عادية.
   const code = req.nextUrl.searchParams.get('code');
-  if (code && !req.nextUrl.pathname.startsWith('/auth/')) {
+  if (code && !req.nextUrl.pathname.startsWith('/auth/') && !req.nextUrl.pathname.startsWith('/api/')) {
     const target = new URL('/auth/callback', req.url);
     target.searchParams.set('code', code);
     const next = req.nextUrl.searchParams.get('next');

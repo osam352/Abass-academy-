@@ -26,7 +26,7 @@ export default function PlayBattle({ params }: { params: { code: string } }) {
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch(`/api/battle/state?code=${encodeURIComponent(code)}&token=${encodeURIComponent(token)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/battle/state?room=${encodeURIComponent(code)}&token=${encodeURIComponent(token)}`, { cache: 'no-store' });
       const json = await res.json();
       if (!res.ok || !json.ok) {
         setError(json.error ?? 'تعذر تحديث الحالة.');

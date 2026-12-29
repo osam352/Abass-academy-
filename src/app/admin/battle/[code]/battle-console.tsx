@@ -28,7 +28,7 @@ export default function BattleConsole({ code }: { code: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/battle/board?code=${encodeURIComponent(code)}`, { cache: 'no-store' });
+      const res = await fetch(`/api/battle/board?room=${encodeURIComponent(code)}`, { cache: 'no-store' });
       const json = await res.json();
       if (!mounted.current) return;
       if (!res.ok || !json.ok) { setError(json.error ?? 'تعذر تحديث الحالة.'); return; }

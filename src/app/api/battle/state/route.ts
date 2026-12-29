@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   if (!hasEnv()) return NextResponse.json({ ok: false, error: 'قاعدة البيانات مش مربوطة.' }, { status: 503 });
   const url = new URL(req.url);
-  const code = String(url.searchParams.get('code') ?? '').trim();
+  const code = String(url.searchParams.get('room') ?? '').trim();
   const token = String(url.searchParams.get('token') ?? '').trim();
   if (!code || !token) return NextResponse.json({ ok: false, error: 'ناقص الكود أو التوكن.' }, { status: 400 });
 
