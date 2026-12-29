@@ -27,9 +27,12 @@ export async function middleware(req: NextRequest) {
         setAll: (list) => { list.forEach(({ name, value }) => req.cookies.set(name, value)); res = NextResponse.next({ request: req }); list.forEach(({ name, value, options }) => res.cookies.set(name, value, options)); },
       },
     });
-    const { data: { user } } = await s.auth.getUser();
     const p = path;
-    if (!user && (p.startsWith('/dashboard') || p.startsWith('/admin'))) return NextResponse.redirect(new URL('/login', req.url));
+    const needsAuth = p.startsWith('/dashboard') || p.startsWith('/admin');
+    if (needsAuth) {
+      const { data: { user } } = await s.auth.getUser();
+      if (!user) return NextResponse.redirect(new URL('/login', req.url));
+    }
   } catch (e) { console.error('middleware: Supabase session check skipped:', e); }
   return res;
 }
