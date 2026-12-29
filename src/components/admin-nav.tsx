@@ -7,6 +7,7 @@ const groups = [
     { href: '/admin/worksheets', label: 'ورقتي جاهزة', hint: 'توليد أوراق العمل والاختبارات' },
     { href: '/admin/courses', label: 'الصفوف والكورسات', hint: 'تنظيم المواد والمراحل' },
     { href: '/admin/question-bank', label: 'بنك الأسئلة', hint: 'المصدر المركزي للأسئلة والمراجعة' },
+    { href: '/admin/battle', label: 'معركة الإعراب', hint: 'مسابقة حية في الفصل بكود على السبورة' },
     { href: '/admin/questions', label: 'أسئلة الاختبارات', hint: 'تعديل أسئلة كل اختبار' },
     { href: '/admin/library', label: 'المكتبة التعليمية', hint: 'الملفات والمصادر' },
     { href: '/admin/motion-studio', label: 'استوديو موشن جرافيك', hint: 'تحويل الدروس إلى فيديوهات' },
