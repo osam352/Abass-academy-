@@ -233,7 +233,7 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
         select a.player_id, coalesce(sum(a.points), 0)::int as score,
                coalesce(bool_or(a.round_index = p_room.round_index), false) as answered_this_round,
                max(a.choice) filter (where a.round_index = p_room.round_index) as choice_this_round,
-               max(a.is_correct) filter (where a.round_index = p_room.round_index) as correct_this_round,
+               bool_or(a.is_correct) filter (where a.round_index = p_room.round_index) as correct_this_round,
                max(a.points) filter (where a.round_index = p_room.round_index) as points_this_round
           from public.battle_answers a
          where a.room_id = p_room.id
@@ -274,7 +274,8 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
         select coalesce(jsonb_agg(cnt order by pos), '[]'::jsonb) as json
           from (
               select o.pos, count(a.player_id)::int as cnt
-                from generate_series(1, coalesce(jsonb_array_length(q.raw -> 'options'), 0)) as o(pos)
+                from q
+                cross join generate_series(1, coalesce(jsonb_array_length(q.raw -> 'options'), 0)) as o(pos)
                 left join public.battle_answers a
                        on a.room_id = p_room.id
                       and a.round_index = p_room.round_index
@@ -297,7 +298,7 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
             when p_room.phase = 'question' and (select at_ts from deadline) is not null
                 then now() >= (select at_ts from deadline)
             else false end,
-        'question', case when q.raw is null then null else jsonb_strip_nulls(jsonb_build_object(
+        'question', (select case when q.raw is null then null else jsonb_strip_nulls(jsonb_build_object(
             'index', p_room.round_index,
             'prompt', q.raw -> 'prompt',
             'options', q.raw -> 'options',
@@ -305,7 +306,7 @@ language sql stable set search_path = pg_catalog, public, private, auth as $$
             'correct', case when (select is_revealed from reveal) then q.raw -> 'correct' else null end,
             'explanation', case when (select is_revealed from reveal) then q.raw -> 'explanation' else null end,
             'distribution', case when (select is_revealed from reveal) then (select json from dist) else null end
-        )) end,
+        )) end from q),
         'me', (select json from me),
         'players', coalesce((select list from players), '[]'::jsonb),
         'player_count', coalesce((select total from players), 0),
