@@ -97,17 +97,19 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
   await requireAdmin();
   const s = db();
   const filter = searchParams.status === 'pending' ? 'pending' : searchParams.status === 'active' ? 'active' : '';
-  let listQuery = s.from('profiles').select('*').order('created_at', { ascending: false });
+  let listQuery = s.from('profiles').select('id,full_name,email,phone,grade,role,is_active,created_at').order('created_at', { ascending: false });
   if (filter === 'pending') listQuery = listQuery.eq('is_active', false);
   if (filter === 'active') listQuery = listQuery.eq('is_active', true);
-  const [{ data }, pendingCount, activeCount] = await Promise.all([
+  const [{ data }, pendingCount, activeCount, modeRes, delRes] = await Promise.all([
     listQuery,
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false),
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    s.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle(),
+    s.from('account_deletions').select('full_name,email,grade,deleted_at,deleted_by_email').order('deleted_at', { ascending: false }).limit(5),
   ]);
   const pending = pendingCount.count ?? 0;
-  const { data: modeRow } = await s.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle();
-  const { data: deletions } = await s.from('account_deletions').select('full_name,email,grade,deleted_at,deleted_by_email').order('deleted_at', { ascending: false }).limit(5);
+  const modeRow = modeRes.data;
+  const deletions = delRes.data;
   const autoMode = String((modeRow as any)?.value ?? 'true') !== 'false';
   const activeTotal = activeCount.count ?? 0;
   const tab = (label: string, href: string, on: boolean, badge?: number) => <Link href={href} className={`rounded-full px-4 py-1.5 text-sm font-bold ${on ? 'bg-navy text-white' : 'bg-slate-100 text-navy hover:bg-slate-200'}`}>{label}{badge ? ` (${badge})` : ''}</Link>;
