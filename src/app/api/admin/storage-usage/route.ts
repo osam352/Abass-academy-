@@ -8,34 +8,36 @@ export const dynamic = 'force-dynamic';
 
 const BUCKETS = ['lesson-media', 'lesson-audio', 'resources'];
 
-type Acc = { files: number; bytes: number };
-
 async function listAll(s: any, bucket: string, prefix: string) {
-  const { data } = await s.storage.from(bucket).list(prefix, { limit: 1000 });
-  return data || [];
+  const res = await s.storage.from(bucket).list(prefix, { limit: 1000 });
+  return (res && res.data) || [];
 }
 
 async function measureBucket(s: any, bucket: string) {
-  const acc: Acc = { files: 0, bytes: 0 };
+  let files = 0;
+  let bytes = 0;
   const root = await listAll(s, bucket, '');
   const folders: string[] = [];
-  for (const entry of root) {
-    const size = Number((entry as any).metadata?.size || 0);
-    if (size > 0) { acc.files += 1; acc.bytes += size; }
-    else if (!(entry as any).metadata) folders.push(entry.name);
+  for (const entry of root as any[]) {
+    const isFolder = entry.id === null || entry.id === undefined;
+    if (isFolder) folders.push(entry.name);
+    else { files += 1; bytes += Number(entry.metadata?.size || 0); }
   }
-  const chunks: string[][] = [];
-  for (let i = 0; i < folders.length; i += 12) chunks.push(folders.slice(i, i + 12));
-  for (const chunk of chunks) {
-    const results = await Promise.all(chunk.map(async (folder) => {
-      const files = await listAll(s, bucket, folder);
-      let bytes = 0; let count = 0;
-      for (const f of files) { const sz = Number((f as any).metadata?.size || 0); if (sz > 0) { bytes += sz; count += 1; } }
-      return { bytes, count };
+  for (let i = 0; i < folders.length; i += 12) {
+    const chunk = folders.slice(i, i + 12);
+    const parts = await Promise.all(chunk.map(async (folder) => {
+      const inner = await listAll(s, bucket, folder);
+      let b = 0;
+      let c = 0;
+      for (const f of inner as any[]) {
+        const isF = f.id === null || f.id === undefined;
+        if (!isF) { b += Number(f.metadata?.size || 0); c += 1; }
+      }
+      return { b, c };
     }));
-    for (const r of results) { acc.bytes += r.bytes; acc.files += r.count; }
+    for (const part of parts) { bytes += part.b; files += part.c; }
   }
-  return { files: acc.files, mb: Math.round((acc.bytes / (1024 * 1024)) * 100) / 100, bytes: acc.bytes };
+  return { files, bytes };
 }
 
 export async function GET(request: Request) {
@@ -50,7 +52,7 @@ export async function GET(request: Request) {
     let totalBytes = 0;
     for (const bucket of buckets) {
       const r = await measureBucket(s, bucket);
-      out[bucket] = { files: r.files, mb: r.mb };
+      out[bucket] = { files: r.files, mb: Math.round((r.bytes / (1024 * 1024)) * 100) / 100 };
       totalBytes += r.bytes;
     }
     return NextResponse.json({ buckets: out, totalMb: Math.round((totalBytes / (1024 * 1024)) * 100) / 100 });
