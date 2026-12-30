@@ -3,6 +3,7 @@ import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
 import { Empty } from '@/components';
 import { RKIND, normAr } from '@/lib/ar';
+import { downloadName, withDownload } from '@/lib/download';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export default async function Lib() {
     const { data: signed, error: signedError } = await s.storage
       .from('resources')
       .createSignedUrl(r.file_path, 3600);
-    return { ...r, url: signedError ? null : signed?.signedUrl ?? null };
+    return { ...r, url: signedError ? null : withDownload(signed?.signedUrl, downloadName(r.title, r.file_path)) };
   }));
 
   return (
@@ -60,8 +61,8 @@ export default async function Lib() {
                   عرض الورقة وطباعتها
                 </Link>
               ) : r.url ? (
-                <a href={r.url} className="btn w-full text-center" target="_blank" rel="noopener noreferrer">
-                  فتح / تحميل الملف
+                <a href={r.url} className="btn w-full text-center" download>
+                  تنزيل الملف
                 </a>
               ) : (
                 <span className="rounded-lg bg-amber-50 px-3 py-2 text-center text-sm text-amber-800">

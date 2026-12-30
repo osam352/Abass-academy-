@@ -1,31 +1,91 @@
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
+import { createClient } from '@supabase/supabase-js';
 import { db } from '@/lib/supabase';
 import { requireStaff } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
-export default async function A() {
-  const { profile } = await requireStaff();
-  const s = db();
+
+// ملخص كل كورس: بنجمعه بثلاث استعلامات مجمّعة بدل نداء course_analytics لكل كورس.
+async function courseSummaries(s: any, cs: any[]) {
+  const ids = cs.map((c: any) => c.id);
+  if (!ids.length) return [] as { c: any; r: any }[];
+  const [enr, prog, atts] = await Promise.all([
+    s.from('course_enrollments').select('course_id').in('course_id', ids),
+    s.from('lesson_progress').select('completed, lessons!inner(course_id)').eq('completed', true).in('lessons.course_id', ids),
+    s.from('quiz_attempts').select('pct, quizzes!inner(id,title,course_id)').eq('status', 'submitted').in('quizzes.course_id', ids)
+  ]);
+  if (enr.error || prog.error || atts.error) {
+    return Promise.all(cs.map(async (c: any) => ({ c, r: (await s.rpc('course_analytics', { cid: c.id })).data as any })));
+  }
+  const students = new Map<string, number>();
+  for (const row of enr.data ?? []) students.set(row.course_id, (students.get(row.course_id) ?? 0) + 1);
+  const completed = new Map<string, number>();
+  for (const row of prog.data ?? []) {
+    const cid = (row as any).lessons?.course_id;
+    if (cid) completed.set(cid, (completed.get(cid) ?? 0) + 1);
+  }
+  const quizzesByCourse = new Map<string, Map<string, { title: string; attempts: number; sum: number }>>();
+  for (const row of atts.data ?? []) {
+    const q = (row as any).quizzes;
+    if (!q?.course_id) continue;
+    const bucket = quizzesByCourse.get(q.course_id) ?? new Map();
+    const entry = bucket.get(q.id) ?? { title: q.title, attempts: 0, sum: 0 };
+    entry.attempts += 1;
+    if (row.pct != null) entry.sum += Number(row.pct);
+    bucket.set(q.id, entry);
+    quizzesByCourse.set(q.course_id, bucket);
+  }
+  return cs.map((c: any) => ({
+    c,
+    r: {
+      students: students.get(c.id) ?? 0,
+      lessons_completed: completed.get(c.id) ?? 0,
+      quizzes: [...(quizzesByCourse.get(c.id)?.entries() ?? [])].map(([quiz_id, v]) => ({
+        quiz_id, title: v.title, attempts: v.attempts,
+        average_pct: v.attempts ? Math.round((v.sum / v.attempts) * 10) / 10 : null
+      }))
+    }
+  }));
+}
+// أرقام الصفحة الرئيسية بتتجمّع مرة واحدة كل ٣٠ ثانية بدل ما تتجاب مع كل فتحة.
+const loadStats = unstable_cache(async (accessToken: string) => {
+  const s = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    { global: { headers: { Authorization: 'Bearer ' + accessToken } }, auth: { persistSession: false, autoRefreshToken: false } }
+  );
   const cnt = async (t: string) => (await s.from(t).select('id', { count: 'exact', head: true })).count ?? 0;
-  const [courses, lessonRows, quizzes, att, studs, pending] = await Promise.all([
+  const [courses, lessonRows, quizzes, att, studs, pending, csRes] = await Promise.all([
     cnt('courses'),
     s.from('lessons').select('status,video_url,video_path'),
     cnt('quizzes'),
     s.from('quiz_attempts').select('pct').eq('status', 'submitted'),
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
-    s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false)
+    s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false),
+    s.from('courses').select('id,title,status').order('created_at', { ascending: false }).limit(5)
   ]);
-  const pendingCount = pending.count ?? 0;
   const lessonStats = lessonRows.data ?? [];
-  const lessons = lessonStats.length;
-  const publishedLessons = lessonStats.filter((lesson: any) => lesson.status === 'published').length;
-  const lessonsWithVideo = lessonStats.filter((lesson: any) =>
-    lesson.status === 'published' && (String(lesson.video_url ?? '').trim() || String(lesson.video_path ?? '').trim())
-  ).length;
-  const publishedWithoutVideo = Math.max(0, publishedLessons - lessonsWithVideo);
   const pcts = (att.data ?? []).map((x: any) => Number(x.pct));
-  const avg = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
-  const { data: cs } = await s.from('courses').select('id,title,status').order('created_at', { ascending: false }).limit(5);
-  const per = await Promise.all((cs ?? []).map(async (c: any) => ({ c, r: (await s.rpc('course_analytics', { cid: c.id })).data as any })));
+  const publishedStats = lessonStats.filter((lesson: any) => lesson.status === 'published');
+  const withVideo = publishedStats.filter((lesson: any) => String(lesson.video_url ?? '').trim() || String(lesson.video_path ?? '').trim()).length;
+  return {
+    courses,
+    quizzes,
+    students: studs.count,
+    pendingCount: pending.count ?? 0,
+    lessons: lessonStats.length,
+    publishedLessons: publishedStats.length,
+    publishedWithoutVideo: Math.max(0, publishedStats.length - withVideo),
+    avg: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null,
+    per: await courseSummaries(s, csRes.data ?? [])
+  };
+}, ['admin-dashboard-stats'], { revalidate: 30 });
+
+export default async function A() {
+  const { profile } = await requireStaff();
+  const { data: sess } = await db().auth.getSession();
+  const stats = await loadStats(sess?.session?.access_token ?? '');
+  const { courses, quizzes, students: studs, pendingCount, lessons, publishedLessons, publishedWithoutVideo, avg, per } = stats;
   const box = (title: string, value: any, note: string, href: string) => <Link href={href} className="card block transition hover:-translate-y-0.5 hover:shadow-md"><div className="text-sm font-semibold text-slate-600">{title}</div><div className="mt-2 text-3xl font-extrabold text-navy">{value ?? '—'}</div><div className="mt-1 text-xs text-slate-500">{note}</div></Link>;
   const shortcuts = [
     { href: '/admin/courses', title: 'الصفوف والكورسات', desc: 'إضافة الكورسات وترتيبها حسب الصف والفرع.', icon: '📚' },
@@ -54,7 +114,7 @@ export default async function A() {
       {box('الدروس المنشورة', publishedLessons, 'متاحة للطلاب', '/admin/courses')}
       {box('دروس بلا فيديو', publishedWithoutVideo, 'من إجمالي الدروس المنشورة', '/admin/courses')}
       {box('الاختبارات', quizzes, 'الاختبارات المنشأة', '/admin/questions')}
-      {box('الطلاب', studs.count, 'حسابات الطلاب', profile.role === 'admin' ? '/admin/students' : '/admin')}
+      {box('الطلاب', studs, 'حسابات الطلاب', profile.role === 'admin' ? '/admin/students' : '/admin')}
       {box('متوسط النتائج', avg != null ? avg + '%' : null, 'للمحاولات المسلّمة', profile.role === 'admin' ? '/admin/reports' : '/admin')}
     </section>
     <section><div className="mb-3 flex items-center justify-between gap-2"><h3 className="text-xl font-extrabold text-navy">الوصول السريع</h3><span className="text-xs text-slate-500">اختر القسم المطلوب</span></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

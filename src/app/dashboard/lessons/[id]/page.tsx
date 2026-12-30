@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
+import { downloadName, withDownload } from '@/lib/download';
 import { requireUser } from '@/lib/auth';
 import { isStaffProfile } from '@/lib/roles';
 import { LessonContent } from './lesson-content';
@@ -50,7 +51,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   const attachments = await Promise.all((resources ?? []).map(async (resource: any) => {
     if (!resource.file_path) return { ...resource, fileUrl: null };
     const { data: signed } = await s.storage.from('resources').createSignedUrl(resource.file_path, 3600);
-    return { ...resource, fileUrl: signed?.signedUrl ?? null };
+    return { ...resource, fileUrl: withDownload(signed?.signedUrl, downloadName(resource.title, resource.file_path)) };
   }));
   return (<div dir="rtl" className={`lesson-page space-y-5 ${isFirstPrimary ? 'first-primary-page' : ''}`}>
     <header className="lesson-hero">
@@ -62,7 +63,7 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
     <LessonAudioButton title={l.title ?? ''} text={[l.description, l.body, l.rule_text].filter(Boolean).join('. ')} audioUrl={audio} hasVideo={Boolean(video)} />
     {video ? <section id="lesson-video" className="lesson-video"><h2 className="mb-3 text-lg font-extrabold text-slate-800">🎬 شرح الدرس بالفيديو</h2>{embedUrl(video) ? <div className="relative w-full overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: '16 / 9' }}><iframe src={embedUrl(video) as string} title={l.title ?? 'شرح الدرس'} className="absolute inset-0 h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" /></div> : <video src={video} controls playsInline preload="metadata" poster="/lesson-cover.jpg" className="w-full rounded-2xl bg-black" />}</section> : <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-900">🎥 سيتم إضافة فيديو شرح هذا الدرس قريبًا.</div>}
     {String(l.title ?? '').trim() === 'المعرب والمبني من الأسماء والحروف' && <MurabMabniSlides />}
-    {attachments.length > 0 && <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3"><h2 className="text-lg font-extrabold text-sky-950">📎 مرفقات الدرس</h2>{attachments.map((item: any) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div className="min-w-0"><div className="font-bold">{item.title}</div>{item.description && <p className="text-sm text-slate-600">{item.description}</p>}</div>{item.fileUrl ? <a href={item.fileUrl} target="_blank" rel="noopener noreferrer" className="btn">فتح / تحميل الملف</a> : <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span>}</div>)}</section>}
+    {attachments.length > 0 && <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-3"><h2 className="text-lg font-extrabold text-sky-950">📎 مرفقات الدرس</h2>{attachments.map((item: any) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div className="min-w-0"><div className="font-bold">{item.title}</div>{item.description && <p className="text-sm text-slate-600">{item.description}</p>}</div>{item.fileUrl ? <a href={item.fileUrl} download className="btn">تنزيل الملف</a> : <span className="text-sm text-amber-700">تعذر تجهيز رابط الملف</span>}</div>)}</section>}
     {isFirstPrimary ? <KidsLessonContent body={l.body ?? ''} title={l.title ?? ''} /> : <LessonContent body={l.body ?? ''} title={l.title ?? ''} />}
     {staticLesson && (
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
