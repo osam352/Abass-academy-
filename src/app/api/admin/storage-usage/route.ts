@@ -21,9 +21,8 @@ async function measureBucket(s: any, bucket: string) {
   const folders: string[] = [];
   for (const entry of root) {
     const size = Number((entry as any).metadata?.size || 0);
-    const isFolder = (entry as any).id === null || (entry as any).id === undefined;
-    if (isFolder) folders.push(entry.name);
-    else { acc.files += 1; acc.bytes += size; }
+    if (size > 0) { acc.files += 1; acc.bytes += size; }
+    else if (!(entry as any).metadata) folders.push(entry.name);
   }
   const chunks: string[][] = [];
   for (let i = 0; i < folders.length; i += 12) chunks.push(folders.slice(i, i + 12));
@@ -31,7 +30,7 @@ async function measureBucket(s: any, bucket: string) {
     const results = await Promise.all(chunk.map(async (folder) => {
       const files = await listAll(s, bucket, folder);
       let bytes = 0; let count = 0;
-      for (const f of files) { const isF = (f as any).id === null || (f as any).id === undefined; if (!isF) { bytes += Number((f as any).metadata?.size || 0); count += 1; } }
+      for (const f of files) { const sz = Number((f as any).metadata?.size || 0); if (sz > 0) { bytes += sz; count += 1; } }
       return { bytes, count };
     }));
     for (const r of results) { acc.bytes += r.bytes; acc.files += r.count; }
@@ -44,12 +43,6 @@ export async function GET(request: Request) {
     const { user, profile } = await session();
     if (!user || !profile || !isActive(profile)) return NextResponse.json({ error: 'سجّل الدخول بحساب نشط أولًا.' }, { status: 401 });
     if (!isStaffProfile(profile)) return NextResponse.json({ error: 'ليس لديك صلاحية الوصول.' }, { status: 403 });
-    const prefix = new URL(request.url).searchParams.get('prefix');
-    if (prefix) {
-      const s0 = db();
-      const files = await listAll(s0, 'lesson-media', prefix);
-      return NextResponse.json({ prefix, files: files.map((f: any) => ({ name: f.name, size: Number(f.metadata?.size || 0) })) });
-    }
     const only = new URL(request.url).searchParams.get('bucket');
     const buckets = only ? [only] : BUCKETS;
     const s = db();
