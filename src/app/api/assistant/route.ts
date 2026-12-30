@@ -96,8 +96,10 @@ export async function POST(request: Request) {
     const performance = await buildPerformance(profile?.id, teacherMode);
 
     // وضع الحوار السقراطي: لازم يقرأ الدرس الحالي للطالب من القاعدة ويبني عليه، مش على معلومات عامة.
-    const currentLesson = tutorCommand === 'socratic' ? await buildCurrentLesson(profile?.id, grade, teacherMode) : '';
+    const lessonInfo = tutorCommand === 'socratic' ? await buildCurrentLesson(profile?.id, grade, teacherMode) : { text: '', debug: '' };
+    const currentLesson = lessonInfo.text;
     const lessonHeader = encodeURIComponent((currentLesson.split('\n')[0] || '').replace('العنوان: ', '')).slice(0, 240);
+    const lessonDebug = String(lessonInfo.debug || '').replace(/[^\x20-\x7E]+/g, ' ').slice(0, 200);
 
     if (tutorCommand === 'exam' && !teacherMode) {
       const exam = await startTutorExam(profile?.id, grade, latestQuestion);
@@ -221,7 +223,7 @@ export async function POST(request: Request) {
     let aiFailure = '';
     try {
       const { reply } = await callGeminiChat(systemPrompt, messages);
-      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini', ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}) });
+      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini', ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}), ...(lessonDebug ? { 'X-Assistant-Lesson-Debug': lessonDebug } : {}) });
     } catch (error) {
       aiFailure = error instanceof Error ? error.message : String(error);
       console.error('[assistant-ai] gemini failed:', aiFailure);
@@ -267,7 +269,7 @@ export async function POST(request: Request) {
     if (tutorCommand) {
       const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
       if (tutorReply) {
-        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240), ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}) });
+        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240), ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}), ...(lessonDebug ? { 'X-Assistant-Lesson-Debug': lessonDebug } : {}) });
       }
     }
     const notice = '⚠️ نموذج الذكاء الاصطناعي مش متاح حاليًا، فالإجابة دي من محتوى الأكاديمية نفسه مش من المساعد الذكي.\n\n';
@@ -473,51 +475,61 @@ const SOCRATIC_INSTRUCTIONS = [
 
 // الدرس الحالي = آخر درس فتحه الطالب (lesson_progress)، وإلا أول درس منشور في صفه.
 async function buildCurrentLesson(userId: string | undefined, grade: string, teacherMode: boolean) {
-  if (!userId) return '';
+  const debug: string[] = [];
+  if (!userId) return { text: '', debug: 'no-user' };
   const client = db();
-  const shape = (row: any) => {
+
+  const toLesson = (row: any) => {
     const lesson = Array.isArray(row?.lessons) ? row.lessons[0] : row?.lessons;
     if (!lesson) return null;
     const course = Array.isArray(lesson.courses) ? lesson.courses[0] : lesson.courses;
     if (String(lesson.status ?? '') !== 'published') return null;
     if (String(course?.status ?? '') !== 'published') return null;
-    if (!teacherMode && grade && String(course?.grade ?? '') !== grade) return null;
     return { lesson, course };
   };
+  const gradeMatches = (item: any) => !grade || String(item?.course?.grade ?? '') === grade;
 
   const recent = await client
     .from('lesson_progress')
-    .select('updated_at, lessons!inner(id,title,description,body,rule_text,status,courses!inner(grade,status,title))')
+    .select('updated_at, lessons!inner(title, description, body, rule_text, status, courses!inner(grade, status, title))')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false })
     .limit(8);
-  if (recent.error) console.error('[assistant-ai] lesson_progress lookup failed', recent.error.message);
+  if (recent.error) debug.push(`progress-err:${recent.error.message}`);
+  const progressRows = (recent.data ?? []).map(toLesson).filter(Boolean) as any[];
+  debug.push(`progress:${progressRows.length}`);
 
-  let picked = (recent.data ?? []).map(shape).find(Boolean) ?? null;
+  let picked = progressRows.find(gradeMatches) ?? progressRows[0] ?? null;
 
   if (!picked) {
-    // نفس شكل الاستعلام اللي شغال في استرجاع المصادر (مجرب على نفس الجداول والـRLS).
     let fallback = client
       .from('lessons')
-      .select('title, description, body, rule_text, courses!inner(title, grade, status)')
+      .select('status, title, description, body, rule_text, courses!inner(title, grade, status)')
       .eq('status', 'published')
       .eq('courses.status', 'published')
-      .limit(20);
+      .limit(40);
     if (!teacherMode && grade) fallback = fallback.eq('courses.grade', grade);
     const first = await fallback;
-    if (first.error) console.error('[assistant-ai] lesson fallback lookup failed', first.error.message);
-    picked = (first.data ?? []).map(shape).find(Boolean) ?? null;
+    if (first.error) debug.push(`fallback-err:${first.error.message}`);
+    const rows = (first.data ?? []).map((row: any) => {
+      const lesson = { ...row, status: row.status };
+      const course = Array.isArray(row.courses) ? row.courses[0] : row.courses;
+      return lesson && course ? { lesson, course } : null;
+    }).filter(Boolean) as any[];
+    debug.push(`fallback:${rows.length}`);
+    picked = rows.find(gradeMatches) ?? rows[0] ?? null;
   }
 
-  if (!picked) return '';
-  const { lesson, course } = picked as any;
-  return [
+  if (!picked) return { text: '', debug: debug.join(' | ') };
+  const { lesson, course } = picked;
+  const text = [
     `العنوان: ${lesson.title ?? ''}`,
     `الصف والكورس: ${course?.grade ?? ''} — ${course?.title ?? ''}`,
     lesson.description ? `وصف الدرس: ${lesson.description}` : '',
     lesson.rule_text ? `القاعدة: ${lesson.rule_text}` : '',
     lesson.body ? `نص الدرس:\n${String(lesson.body).slice(0, 6000)}` : ''
   ].filter(Boolean).join('\n');
+  return { text, debug: debug.join(' | ') };
 }
 
 async function callGeminiChat(system: string, messages: ChatMessage[], maxTokens = 1400) {
