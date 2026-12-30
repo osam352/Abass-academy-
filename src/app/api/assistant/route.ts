@@ -256,16 +256,16 @@ export async function POST(request: Request) {
     if (tutorCommand) {
       const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
       if (tutorReply) {
-        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.slice(0, 300) });
+        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240) });
       }
     }
     const notice = '⚠️ نموذج الذكاء الاصطناعي مش متاح حاليًا، فالإجابة دي من محتوى الأكاديمية نفسه مش من المساعد الذكي.\n\n';
-    return streamAnswer(notice + localFallback(latestQuestion, ranked), { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.slice(0, 300) });
+    return streamAnswer(notice + localFallback(latestQuestion, ranked), { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240) });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
     const detail = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown';
     console.error('[assistant-ai] request failed', detail);
-    return NextResponse.json({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.', debug: detail.slice(0, 400) }, { status: 500 });
+    return NextResponse.json({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }, { status: 500 });
   }
 }
 
