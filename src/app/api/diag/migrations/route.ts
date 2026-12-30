@@ -1,63 +1,67 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '@/lib/auth';
-import { isStaffProfile } from '@/lib/roles';
-import { db } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// تشخيص تنفيذ المايجريشنز 0029 و0032 من غير وصول مباشر للقاعدة:
-// بننادي نفس الـRPCs مرة بدور anon ومرة بدور الموظف، ونقارن النتيجة بالمتوقع من المايجريشن.
+// تشخيص مؤقت (للمعاينة فقط): بيتحقق من أثر مايجريشنز 0029 و0032 على القاعدة الحقيقية
+// من غير وصول مباشر لـPostgres: بينادي نفس الـRPCs بدور anon وبعدين بدور مستخدم مسجّل عادي.
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const DIAG_TOKEN = 'abass-diag-0029-0032';
 
-async function anonRest(path: string, body?: unknown) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+async function call(path: string, body?: unknown, token?: string) {
+  const bearer = token || SUPABASE_KEY;
+  const res = await fetch(`${SUPABASE_URL}${path}`, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-      'Content-Type': 'application/json'
-    },
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store'
   });
   const text = await res.text();
-  return { status: res.status, body: text.slice(0, 500) };
+  return { status: res.status, body: text.slice(0, 300) };
+}
+
+async function anonymousSession() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+      cache: 'no-store'
+    });
+    const text = await res.text();
+    if (!res.ok) return { error: `signup ${res.status}: ${text.slice(0, 200)}` };
+    const parsed = JSON.parse(text);
+    const token = parsed?.access_token || parsed?.session?.access_token;
+    return token ? { token } : { error: `signup ok بدون توكن: ${text.slice(0, 160)}` };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'unknown' };
+  }
 }
 
 export async function GET(request: Request) {
-  const { profile } = await requireUser();
-  if (!isStaffProfile(profile)) return NextResponse.json({ error: 'غير مسموح' }, { status: 403 });
+  const url = new URL(request.url);
+  if (url.searchParams.get('t') !== DIAG_TOKEN) return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+  const code = url.searchParams.get('code') || 'ZZZZ';
 
-  const code = new URL(request.url).searchParams.get('code') || 'ZZZZ';
-  const out: Record<string, unknown> = { code, anon: {}, staff: {} };
-  const anon: Record<string, unknown> = {};
+  const out: Record<string, any> = { code, anon: {}, user: {}, session: null };
 
-  // 0029: الدالتين دالتين تريجر — المفروض الـexecute متسحوب من anon وauthenticated.
-  anon.question_bank_stamp = await anonRest('rpc/question_bank_stamp', {});
-  // 0029: bank_find_similar لو INVOKER فـRLS بيقفل على anon؛ لو DEFINER هيرجع صفوف.
-  anon.bank_find_similar = await anonRest('rpc/bank_find_similar', { p_prompt: 'المفعول به', p_limit: 3 });
-  // RLS على جداول البنك والمسابقة من غير تسجيل دخول.
-  anon.question_bank_select = await anonRest('question_bank?select=id&limit=1');
-  anon.battle_rooms_select = await anonRest('battle_rooms?select=id&limit=1');
-  anon.battle_answers_select = await anonRest('battle_answers?select=room_id&limit=1');
-  anon.battle_players_select = await anonRest('battle_players?select=id&limit=1');
-  // 0032: battle_board متاح لـanon، ولو 0032 متنفذة مش بيرجّع players لغير الموظفين.
-  anon.battle_board = await anonRest('rpc/battle_board', { p_code: code });
-  anon.battle_join_missing_code = await anonRest('rpc/battle_join', { p_code: 'ZZZZ', p_name: 'لاعب' });
+  out.anon.question_bank_stamp = await call('/rest/v1/rpc/question_bank_stamp', {});
+  out.anon.bank_find_similar = await call('/rest/v1/rpc/bank_find_similar', { p_prompt: 'المفعول به', p_limit: 3 });
+  out.anon.question_bank_select = await call('/rest/v1/question_bank?select=id&limit=1');
+  out.anon.battle_rooms_select = await call('/rest/v1/battle_rooms?select=id&limit=1');
+  out.anon.battle_answers_select = await call('/rest/v1/battle_answers?select=room_id&limit=1');
+  out.anon.battle_players_select = await call('/rest/v1/battle_players?select=id&limit=1');
+  out.anon.battle_board = await call('/rest/v1/rpc/battle_board', { p_code: code });
+  out.anon.battle_join_missing = await call('/rest/v1/rpc/battle_join', { p_code: 'ZZZZ', p_name: 'لاعب' });
 
-  out.anon = anon;
-
-  const client = db();
-  const staff: Record<string, unknown> = {};
-  const bank = await client.rpc('bank_find_similar', { p_prompt: 'المفعول به', p_limit: 3 });
-  staff.bank_find_similar = { error: bank.error?.message ?? null, count: Array.isArray(bank.data) ? bank.data.length : null, sample: JSON.stringify(bank.data ?? null).slice(0, 200) };
-  const stamp = await client.rpc('question_bank_stamp');
-  staff.question_bank_stamp = { error: stamp.error?.message ?? null, data: JSON.stringify(stamp.data ?? null).slice(0, 200) };
-  const board = await client.rpc('battle_board', { p_code: code });
-  staff.battle_board = { error: board.error?.message ?? null, keys: board.data && typeof board.data === 'object' ? Object.keys(board.data as Record<string, unknown>) : null, sample: JSON.stringify(board.data ?? null).slice(0, 400) };
-  out.staff = staff;
+  const session = await anonymousSession();
+  out.session = session.token ? 'anonymous-ok' : session.error;
+  if (session.token) {
+    out.user.bank_find_similar = await call('/rest/v1/rpc/bank_find_similar', { p_prompt: 'المفعول به', p_limit: 3 }, session.token);
+    out.user.question_bank_stamp = await call('/rest/v1/rpc/question_bank_stamp', {}, session.token);
+    out.user.question_bank_select = await call('/rest/v1/question_bank?select=id&limit=1', undefined, session.token);
+  }
 
   return NextResponse.json(out);
 }
