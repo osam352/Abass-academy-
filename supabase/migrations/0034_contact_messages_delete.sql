@@ -4,7 +4,7 @@ create or replace function public.admin_delete_contact_message(target uuid)
 returns void
 language plpgsql
 security definer
-set search_path = pg_catalog, public, auth
+set search_path = pg_catalog, public, private, auth
 as $$
 begin
   if not is_admin() then
