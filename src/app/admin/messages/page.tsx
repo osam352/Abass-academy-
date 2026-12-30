@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
 import { requireAdmin } from '@/lib/auth';
 import { Empty, fmt } from '@/components';
+import DeleteMessageForm from './delete-message-form';
 
 async function del(fd: FormData) {
   'use server';
@@ -25,7 +26,7 @@ export default async function M({ searchParams }: { searchParams: { error?: stri
     {(data ?? []).length ? data!.map((m: any) => <div key={m.id} className="card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0"><b>{m.name}</b> · <span dir="ltr">{m.contact}</span> <span className="text-xs">{fmt(m.created_at)}</span><p className="mt-1">{m.message}</p></div>
-        <form action={del}><input type="hidden" name="id" value={m.id} /><button className="btn-ghost text-red-700">حذف الرسالة</button></form>
+        <DeleteMessageForm messageId={m.id} action={del} />
       </div>
     </div>) : <Empty>لا رسائل.</Empty>}
   </div>);
