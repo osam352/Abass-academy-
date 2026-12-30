@@ -8,32 +8,52 @@ export const dynamic = 'force-dynamic';
 
 const BUCKETS = ['lesson-media', 'lesson-audio', 'resources'];
 
-async function walk(s: any, bucket: string, prefix: string, depth: number, acc: { files: number; bytes: number }) {
-  const { data, error } = await s.storage.from(bucket).list(prefix, { limit: 1000 });
-  if (error || !data) return;
-  for (const entry of data) {
-    const size = Number((entry as any).metadata?.size || 0);
-    const isFolder = !(entry as any).metadata && !size;
-    if (isFolder && depth > 0) await walk(s, bucket, prefix ? prefix + '/' + entry.name : entry.name, depth - 1, acc);
-    else if (size > 0) { acc.files += 1; acc.bytes += size; }
-  }
+type Acc = { files: number; bytes: number };
+
+async function listAll(s: any, bucket: string, prefix: string) {
+  const { data } = await s.storage.from(bucket).list(prefix, { limit: 1000 });
+  return data || [];
 }
 
-export async function GET() {
+async function measureBucket(s: any, bucket: string) {
+  const acc: Acc = { files: 0, bytes: 0 };
+  const root = await listAll(s, bucket, '');
+  const folders: string[] = [];
+  for (const entry of root) {
+    const size = Number((entry as any).metadata?.size || 0);
+    if (size > 0) { acc.files += 1; acc.bytes += size; }
+    else if (!(entry as any).metadata) folders.push(entry.name);
+  }
+  const chunks: string[][] = [];
+  for (let i = 0; i < folders.length; i += 12) chunks.push(folders.slice(i, i + 12));
+  for (const chunk of chunks) {
+    const results = await Promise.all(chunk.map(async (folder) => {
+      const files = await listAll(s, bucket, folder);
+      let bytes = 0; let count = 0;
+      for (const f of files) { const sz = Number((f as any).metadata?.size || 0); if (sz > 0) { bytes += sz; count += 1; } }
+      return { bytes, count };
+    }));
+    for (const r of results) { acc.bytes += r.bytes; acc.files += r.count; }
+  }
+  return { files: acc.files, mb: Math.round((acc.bytes / (1024 * 1024)) * 100) / 100, bytes: acc.bytes };
+}
+
+export async function GET(request: Request) {
   try {
     const { user, profile } = await session();
     if (!user || !profile || !isActive(profile)) return NextResponse.json({ error: 'سجّل الدخول بحساب نشط أولًا.' }, { status: 401 });
     if (!isStaffProfile(profile)) return NextResponse.json({ error: 'ليس لديك صلاحية الوصول.' }, { status: 403 });
+    const only = new URL(request.url).searchParams.get('bucket');
+    const buckets = only ? [only] : BUCKETS;
     const s = db();
     const out: Record<string, any> = {};
-    let total = 0;
-    for (const bucket of BUCKETS) {
-      const acc = { files: 0, bytes: 0 };
-      await walk(s, bucket, '', 4, acc);
-      out[bucket] = { files: acc.files, mb: Math.round((acc.bytes / (1024 * 1024)) * 100) / 100 };
-      total += acc.bytes;
+    let totalBytes = 0;
+    for (const bucket of buckets) {
+      const r = await measureBucket(s, bucket);
+      out[bucket] = { files: r.files, mb: r.mb };
+      totalBytes += r.bytes;
     }
-    return NextResponse.json({ buckets: out, totalMb: Math.round((total / (1024 * 1024)) * 100) / 100 });
+    return NextResponse.json({ buckets: out, totalMb: Math.round((totalBytes / (1024 * 1024)) * 100) / 100 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'خطأ غير متوقع.' }, { status: 500 });
   }
