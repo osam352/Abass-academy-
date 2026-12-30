@@ -29,7 +29,7 @@ function getKeywords(value: string): string[] {
   return [...new Set(normalizeArabic(value).split(' ').filter(word => word.length > 2 && !ignored.has(word)))];
 }
 
-function streamAnswer(answer: string): Response {
+function streamAnswer(answer: string, extraHeaders: Record<string, string> = {}): Response {
   const encoder = new TextEncoder();
   const pieces = Array.from(answer.match(/.{1,110}/gu) ?? [answer]);
   const body = new ReadableStream<Uint8Array>({
@@ -47,7 +47,8 @@ function streamAnswer(answer: string): Response {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no'
+      'X-Accel-Buffering': 'no',
+      ...extraHeaders
     }
   });
 }
@@ -201,79 +202,65 @@ export async function POST(request: Request) {
       bankSources ? `أسئلة البنك المركزي المعتمدة والموثقة (للمعلم فقط):\n<approved_question_bank>\n${bankSources}\n</approved_question_bank>` : ''
     ].filter(Boolean).join('\n\n');
 
+    const transcript = messages
+      .map((message) => `${message.role === 'user' ? 'الطالب' : 'المساعد'}: ${message.content}`)
+      .join('\n');
+
+    // ١) Gemini مباشرة
+    let aiFailure = '';
+    try {
+      const { reply } = await callGeminiChat(systemPrompt, messages);
+      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini' });
+    } catch (error) {
+      aiFailure = error instanceof Error ? error.message : String(error);
+      console.error('[assistant-ai] gemini failed:', aiFailure);
+    }
+
+    // ٢) بوابة Vercel كبديل
     const gatewayToken = process.env.AI_GATEWAY_API_KEY
       || request.headers.get('x-vercel-oidc-token')
       || process.env.VERCEL_OIDC_TOKEN;
-    if (!gatewayToken) {
-      if (aiConfigured()) {
-        try {
-          const transcript = messages
-            .map((message) => `${message.role === 'user' ? 'الطالب' : 'المساعد'}: ${message.content}`)
-            .join('\n');
-          const { text } = await callWorksheetModel({ system: systemPrompt, userText: transcript, maxTokens: 1200, temperature: 0.35 });
-          if (text && text.trim()) return streamAnswer(text.trim());
-        } catch (error) {
-          console.error('[assistant-ai] gemini fallback failed', error instanceof Error ? error.name : 'unknown');
+    if (gatewayToken) {
+      const configuredModel = process.env.GEMINI_MODEL || 'google/gemini-2.5-flash';
+      const model = configuredModel.includes('/') ? configuredModel : `google/${configuredModel}`;
+      try {
+        const upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${gatewayToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model, stream: false, temperature: 0.35, max_tokens: 1400,
+            messages: [{ role: 'system', content: systemPrompt }, ...messages.map(m => ({ role: m.role, content: m.content }))]
+          }),
+          signal: AbortSignal.timeout(45000),
+          cache: 'no-store'
+        });
+        const detail = await upstream.text().catch(() => '');
+        if (upstream.ok) {
+          let reply = '';
+          try { reply = String(JSON.parse(detail)?.choices?.[0]?.message?.content ?? '').trim(); } catch { /* ignore */ }
+          if (reply) return streamAnswer(reply);
+          aiFailure += ` | gateway رد فاضي: ${detail.slice(0, 300)}`;
+        } else {
+          aiFailure += ` | gateway ${upstream.status}: ${detail.slice(0, 500)}`;
         }
+        console.error('[assistant-ai] gateway failed:', upstream.status, detail.slice(0, 500));
+      } catch (error) {
+        const message = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown';
+        aiFailure += ` | gateway: ${message}`;
+        console.error('[assistant-ai] gateway exception:', message);
       }
-      if (tutorCommand) {
-        const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
-        if (tutorReply) return streamAnswer(tutorReply);
-      }
-      return streamAnswer(localFallback(latestQuestion, ranked));
     }
 
-    const configuredModel = process.env.GEMINI_MODEL || 'google/gemini-3-flash';
-    const model = configuredModel.includes('/') ? configuredModel : `google/${configuredModel}`;
-    let upstream: Response;
-    try {
-      upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${gatewayToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model,
-          stream: true,
-          temperature: 0.35,
-          max_tokens: 1200,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...messages.map(message => ({ role: message.role, content: message.content }))
-          ]
-        }),
-        signal: AbortSignal.timeout(45000),
-        cache: 'no-store'
-      });
-    } catch (error) {
-      console.error('[assistant-ai] gateway connection failed', error instanceof Error ? error.name : 'unknown');
-      if (tutorCommand) {
-        const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
-        if (tutorReply) return streamAnswer(tutorReply);
-      }
-      return streamAnswer(localFallback(latestQuestion, ranked));
-    }
+    console.error('[assistant-ai] كل مسارات الذكاء الاصطناعي فشلت — رجوع للمحتوى المحلي:', aiFailure.slice(0, 800));
 
-    if (!upstream.ok || !upstream.body) {
-      const detail = await upstream.text().catch(() => '');
-      console.error('[assistant-ai] gateway returned an error', upstream.status, detail.slice(0, 500));
-      if (tutorCommand) {
-        const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
-        if (tutorReply) return streamAnswer(tutorReply);
+    if (tutorCommand) {
+      const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
+      if (tutorReply) {
+        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.slice(0, 300) });
       }
-      return streamAnswer(localFallback(latestQuestion, ranked));
     }
-
-    return new Response(upstream.body, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no'
-      }
-    });
+    const notice = '⚠️ نموذج الذكاء الاصطناعي مش متاح حاليًا، فالإجابة دي من محتوى الأكاديمية نفسه مش من المساعد الذكي.\n\n';
+    return streamAnswer(notice + localFallback(latestQuestion, ranked), { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.slice(0, 300) });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
     console.error('[assistant-ai] request failed', error instanceof Error ? error.name : 'unknown');
@@ -450,4 +437,34 @@ async function deterministicTutorReply(userId: string | undefined, command: stri
     console.error('[assistant-ai] deterministic tutor failed', error instanceof Error ? error.name : 'unknown');
     return '';
   }
+}
+
+// نداء Gemini المباشر للشات (نص حر، مش JSON زي أوراق العمل). بيرجّع النص أو بيرمي بخطأ كامل.
+async function callGeminiChat(system: string, messages: ChatMessage[], maxTokens = 1400) {
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
+  if (!key) throw new Error('GEMINI_API_KEY غير موجود');
+  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').replace('google/', '').trim();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { role: 'system', parts: [{ text: system }] },
+      contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { temperature: 0.35, maxOutputTokens: maxTokens }
+    }),
+    signal: AbortSignal.timeout(45000),
+    cache: 'no-store'
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    const err: any = new Error(`Gemini ${res.status}: ${text.slice(0, 600)}`);
+    err.status = res.status;
+    throw err;
+  }
+  let reply = '';
+  try {
+    reply = (JSON.parse(text)?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('').trim();
+  } catch { /* ignore */ }
+  if (!reply) throw new Error(`Gemini رد فاضي: ${text.slice(0, 300)}`);
+  return { reply, model };
 }
