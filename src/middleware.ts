@@ -9,7 +9,7 @@ export async function middleware(req: NextRequest) {
   const code = req.nextUrl.searchParams.get('code');
   const path = req.nextUrl.pathname;
   // صفحات المعركة والألعاب بتستخدم ?code= لكود الغرفة، فمش رابط تأكيد بريد.
-  const isGamePath = path === '/battle' || path.startsWith('/battle/') || path === '/games' || path.startsWith('/games/');
+  const isGamePath = path === '/battle' || path.startsWith('/battle/');
   if (code && !isGamePath && !path.startsWith('/auth/') && !path.startsWith('/api/')) {
     const target = new URL('/auth/callback', req.url);
     target.searchParams.set('code', code);

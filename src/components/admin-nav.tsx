@@ -8,7 +8,6 @@ const groups = [
     { href: '/admin/courses', label: 'الصفوف والكورسات', hint: 'تنظيم المواد والمراحل' },
     { href: '/admin/question-bank', label: 'بنك الأسئلة', hint: 'المصدر المركزي للأسئلة والمراجعة' },
     { href: '/admin/battle', label: 'معركة الإعراب', hint: 'مسابقة حية في الفصل بكود على السبورة' },
-    { href: '/admin/games', label: 'صانع الألعاب', hint: 'مسابقة فرق، تحدي وقت، وعجلة أسئلة من أي مجموعة أسئلة' },
     { href: '/admin/questions', label: 'أسئلة الاختبارات', hint: 'تعديل أسئلة كل اختبار' },
     { href: '/admin/library', label: 'المكتبة التعليمية', hint: 'الملفات والمصادر' },
     { href: '/admin/motion-studio', label: 'استوديو موشن جرافيك', hint: 'تحويل الدروس إلى فيديوهات' },
