@@ -68,6 +68,28 @@ export default function VideoUploader({ lessonId, hasVideo }: { lessonId: string
     }
   }
 
+  const [deleting, setDeleting] = useState(false);
+  async function deleteStorage() {
+    if (!confirm('حذف ملف الفيديو من التخزين نهائيًا؟ لازم يكون الدرس شغال من يوتيوب الأول.')) return;
+    setDeleting(true);
+    setMessage('جارٍ حذف ملف الفيديو من التخزين...');
+    try {
+      const res = await fetch('/api/admin/lesson-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete-storage', lessonId }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'تعذّر حذف الملف من التخزين.');
+      setMessage(result.removed ? 'تم حذف ملف الفيديو من التخزين.' : 'مفيش ملف في التخزين أصلًا.');
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذّر حذف الملف من التخزين.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input ref={inputRef} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="hidden"
@@ -75,6 +97,11 @@ export default function VideoUploader({ lessonId, hasVideo }: { lessonId: string
       <button type="button" className="btn-ghost" disabled={busy} onClick={() => inputRef.current?.click()}>
         {busy ? 'جارٍ الرفع...' : hasVideo ? 'استبدال الفيديو' : 'رفع فيديو من الهاتف'}
       </button>
+      {hasVideo ? (
+        <button type="button" className="btn-ghost text-red-700" disabled={busy || deleting} onClick={deleteStorage}>
+          {deleting ? 'جارٍ الحذف...' : 'احذف ملف الفيديو من التخزين'}
+        </button>
+      ) : null}
       <span className="text-xs text-navy/70">{message || (hasVideo ? 'يوجد فيديو مرتبط' : 'لا يوجد فيديو')}</span>
     </div>
   );
