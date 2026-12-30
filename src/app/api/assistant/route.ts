@@ -97,6 +97,7 @@ export async function POST(request: Request) {
 
     // وضع الحوار السقراطي: لازم يقرأ الدرس الحالي للطالب من القاعدة ويبني عليه، مش على معلومات عامة.
     const currentLesson = tutorCommand === 'socratic' ? await buildCurrentLesson(profile?.id, grade, teacherMode) : '';
+    const lessonHeader = encodeURIComponent((currentLesson.split('\n')[0] || '').replace('العنوان: ', '')).slice(0, 240);
 
     if (tutorCommand === 'exam' && !teacherMode) {
       const exam = await startTutorExam(profile?.id, grade, latestQuestion);
@@ -220,7 +221,7 @@ export async function POST(request: Request) {
     let aiFailure = '';
     try {
       const { reply } = await callGeminiChat(systemPrompt, messages);
-      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini' });
+      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini', ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}) });
     } catch (error) {
       aiFailure = error instanceof Error ? error.message : String(error);
       console.error('[assistant-ai] gemini failed:', aiFailure);
@@ -266,7 +267,7 @@ export async function POST(request: Request) {
     if (tutorCommand) {
       const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
       if (tutorReply) {
-        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240) });
+        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240), ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}) });
       }
     }
     const notice = '⚠️ نموذج الذكاء الاصطناعي مش متاح حاليًا، فالإجابة دي من محتوى الأكاديمية نفسه مش من المساعد الذكي.\n\n';
@@ -495,13 +496,13 @@ async function buildCurrentLesson(userId: string | undefined, grade: string, tea
   let picked = (recent.data ?? []).map(shape).find(Boolean) ?? null;
 
   if (!picked) {
+    // نفس شكل الاستعلام اللي شغال في استرجاع المصادر (مجرب على نفس الجداول والـRLS).
     let fallback = client
       .from('lessons')
-      .select('id,title,description,body,rule_text,status,courses!inner(grade,status,title)')
+      .select('title, description, body, rule_text, courses!inner(title, grade, status)')
       .eq('status', 'published')
       .eq('courses.status', 'published')
-      .order('position', { ascending: true })
-      .limit(1);
+      .limit(20);
     if (!teacherMode && grade) fallback = fallback.eq('courses.grade', grade);
     const first = await fallback;
     if (first.error) console.error('[assistant-ai] lesson fallback lookup failed', first.error.message);
