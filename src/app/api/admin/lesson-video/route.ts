@@ -79,6 +79,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, previousPath: before?.video_path ?? null, previousUrl: before?.video_url ?? null });
     }
 
+    if (action === 'delete-storage') {
+      if (profile.role !== 'admin') return NextResponse.json({ error: 'حذف ملفات التخزين متاح لمدير المنصة فقط.' }, { status: 403 });
+      const { data: current, error: currentError } = await s.from('lessons').select('id,video_path,video_url').eq('id', lessonId).maybeSingle();
+      if (currentError || !current) return NextResponse.json({ error: 'لم يتم العثور على الدرس.' }, { status: 404 });
+      const yt = String(current.video_url || '').trim().match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      if (!yt) return NextResponse.json({ error: 'الدرس لسه مالوش رابط يوتيوب شغال. اربط الفيديو على يوتيوب الأول، وبعد ما تتأكد إنه بيلعب في الدرس ارجع احذف الملف من التخزين.' }, { status: 400 });
+      try {
+        const check = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + yt[1]));
+        if (!check.ok) return NextResponse.json({ error: 'رابط يوتيوب مش شغال أو الفيديو مش متاح للعامة. ما اتحذفش أي حاجة.' }, { status: 400 });
+      } catch {
+        return NextResponse.json({ error: 'تعذّر التأكد من رابط يوتيوب دلوقتي. ما اتحذفش أي حاجة، جرّب تاني.' }, { status: 400 });
+      }
+      const storagePath = String(current.video_path || '');
+      if (!storagePath) return NextResponse.json({ ok: true, removed: null });
+      const { error: removeError } = await s.storage.from('lesson-media').remove([storagePath]);
+      if (removeError) return NextResponse.json({ error: 'تعذّر حذف الملف من التخزين: ' + removeError.message }, { status: 500 });
+      const { error: clearError } = await s.from('lessons').update({ video_path: null }).eq('id', lessonId);
+      if (clearError) return NextResponse.json({ error: 'اتحذف الملف من التخزين لكن تعذّر تحديث الدرس: ' + clearError.message }, { status: 500 });
+      return NextResponse.json({ ok: true, removed: storagePath });
+    }
     if (action === 'unlink') {
       // فكّ ربط الفيديو فقط: الملف القديم يفضل في المخزن ولا يُحذف
       const { data: before } = await s.from('lessons').select('video_path,video_url').eq('id', lessonId).maybeSingle();
