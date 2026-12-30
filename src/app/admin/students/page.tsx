@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { db } from '@/lib/supabase';
+import { unstable_cache, revalidateTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
+import { db } from '@/lib/supabase';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
@@ -41,6 +42,7 @@ async function createStudent(fd: FormData) {
   const { error: profileError } = await s.from('profiles').update({ full_name: fullName, grade, phone, is_active: true }).eq('id', created.user.id);
   if (profileError) redirect('/admin/students?error=' + encodeURIComponent('تم إنشاء الحساب لكن تعذر ضبط بياناته: ' + profileError.message));
   revalidatePath('/admin/students');
+  revalidateTag('admin-students');
   redirect('/admin/students?ok=' + encodeURIComponent('تم إنشاء حساب الطالب بنجاح'));
 }
 
@@ -59,6 +61,7 @@ async function upd(fd: FormData) {
   const { data: before } = await s.from('profiles').select('*').eq('id', id).maybeSingle();
   const { error } = await s.from('profiles').update({ role, grade: grade || null, phone: phone || null, is_active: active }).eq('id', id);
   revalidatePath('/admin/students');
+  revalidateTag('admin-students');
   if (error) redirect('/admin/students?error=' + encodeURIComponent('تعذر التنفيذ: ' + error.message));
   const newlyActive = !before?.is_active && active;
   const mail = String((before as any)?.email ?? '').trim();
@@ -88,30 +91,44 @@ async function setActivationMode(fd: FormData) {
   const mode = String(fd.get('mode') ?? 'auto') === 'manual' ? 'false' : 'true';
   const { error } = await db().from('app_settings').upsert({ key: 'auto_activate_signups', value: mode, updated_at: new Date().toISOString() }, { onConflict: 'key' });
   revalidatePath('/admin/students');
+  revalidateTag('admin-students');
   if (error) redirect('/admin/students?error=' + encodeURIComponent('تعذر حفظ الإعداد: ' + error.message));
   redirect('/admin/students?ok=' + encodeURIComponent(mode === 'true' ? 'الحسابات الجديدة هتتفعّل تلقائيًا' : 'الحسابات الجديدة هتستنى موافقتك'));
 }
 
 export const dynamic = 'force-dynamic';
-export default async function S({ searchParams }: { searchParams: { error?: string; ok?: string; status?: string } }) {
-  await requireAdmin();
-  const s = db();
-  const filter = searchParams.status === 'pending' ? 'pending' : searchParams.status === 'active' ? 'active' : '';
+// قائمة المستخدمين بتتخزن ١٥ ثانية، وأي إضافة/تعديل/حذف بيلغي الكاش فورًا (revalidateTag).
+const loadStudents = unstable_cache(async (accessToken: string, filter: string) => {
+  const s = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    { global: { headers: { Authorization: 'Bearer ' + accessToken } }, auth: { persistSession: false, autoRefreshToken: false } }
+  );
   let listQuery = s.from('profiles').select('id,full_name,email,phone,grade,role,is_active,created_at').order('created_at', { ascending: false });
   if (filter === 'pending') listQuery = listQuery.eq('is_active', false);
   if (filter === 'active') listQuery = listQuery.eq('is_active', true);
-  const [{ data }, pendingCount, activeCount, modeRes, delRes] = await Promise.all([
+  const [list, pendingCount, activeCount, modeRes, delRes] = await Promise.all([
     listQuery,
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', false),
     s.from('profiles').select('id', { count: 'exact', head: true }).eq('is_active', true),
     s.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle(),
     s.from('account_deletions').select('full_name,email,grade,deleted_at,deleted_by_email').order('deleted_at', { ascending: false }).limit(5),
   ]);
-  const pending = pendingCount.count ?? 0;
-  const modeRow = modeRes.data;
-  const deletions = delRes.data;
+  return {
+    data: list.data,
+    pending: pendingCount.count ?? 0,
+    activeTotal: activeCount.count ?? 0,
+    modeRow: modeRes.data,
+    deletions: delRes.data,
+  };
+}, ['admin-students-list'], { revalidate: 15, tags: ['admin-students'] });
+
+export default async function S({ searchParams }: { searchParams: { error?: string; ok?: string; status?: string } }) {
+  await requireAdmin();
+  const filter = searchParams.status === 'pending' ? 'pending' : searchParams.status === 'active' ? 'active' : '';
+  const { data: sess } = await db().auth.getSession();
+  const { data, pending, activeTotal, modeRow, deletions } = await loadStudents(sess?.session?.access_token ?? '', filter);
   const autoMode = String((modeRow as any)?.value ?? 'true') !== 'false';
-  const activeTotal = activeCount.count ?? 0;
   const tab = (label: string, href: string, on: boolean, badge?: number) => <Link href={href} className={`rounded-full px-4 py-1.5 text-sm font-bold ${on ? 'bg-navy text-white' : 'bg-slate-100 text-navy hover:bg-slate-200'}`}>{label}{badge ? ` (${badge})` : ''}</Link>;
   return (<div className="space-y-3"><h1 className="text-2xl font-extrabold">المستخدمون ({(data ?? []).length})</h1><Err sp={searchParams} />
     {(deletions ?? []).length > 0 && <details className="card text-sm"><summary className="cursor-pointer font-bold">سجل آخر عمليات الحذف ({(deletions ?? []).length})</summary>
