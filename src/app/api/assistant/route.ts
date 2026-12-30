@@ -31,7 +31,8 @@ function getKeywords(value: string): string[] {
 
 function streamAnswer(answer: string, extraHeaders: Record<string, string> = {}): Response {
   const encoder = new TextEncoder();
-  const pieces = Array.from(answer.match(/.{1,110}/gu) ?? [answer]);
+  // [\s\S] بدل . عشان أسطر الرد الجديدة تتحفظ أثناء التقسيم (النقطة مبتغطيش \n).
+  const pieces = Array.from(answer.match(/[\s\S]{1,110}/gu) ?? [answer]);
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       for (const piece of pieces) {
