@@ -3,7 +3,7 @@ import { db } from '@/lib/supabase';
 import { requireUser } from '@/lib/auth';
 import { Empty } from '@/components';
 import { RKIND, normAr } from '@/lib/ar';
-import { downloadName } from '@/lib/download';
+import { downloadName, withDownload } from '@/lib/download';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,8 +27,8 @@ export default async function Lib() {
     if (!r.file_path) return { ...r, url: null };
     const { data: signed, error: signedError } = await s.storage
       .from('resources')
-      .createSignedUrl(r.file_path, 3600, { download: downloadName(r.title, r.file_path) });
-    return { ...r, url: signedError ? null : signed?.signedUrl ?? null };
+      .createSignedUrl(r.file_path, 3600);
+    return { ...r, url: signedError ? null : withDownload(signed?.signedUrl, downloadName(r.title, r.file_path)) };
   }));
 
   return (

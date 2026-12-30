@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { db } from '@/lib/supabase';
-import { downloadName } from '@/lib/download';
+import { downloadName, withDownload } from '@/lib/download';
 import { requireUser } from '@/lib/auth';
 import { isStaffProfile } from '@/lib/roles';
 import { LessonContent } from './lesson-content';
@@ -50,8 +50,8 @@ export default async function Lesson({ params, searchParams }: { params: { id: s
   ]);
   const attachments = await Promise.all((resources ?? []).map(async (resource: any) => {
     if (!resource.file_path) return { ...resource, fileUrl: null };
-    const { data: signed } = await s.storage.from('resources').createSignedUrl(resource.file_path, 3600, { download: downloadName(resource.title, resource.file_path) });
-    return { ...resource, fileUrl: signed?.signedUrl ?? null };
+    const { data: signed } = await s.storage.from('resources').createSignedUrl(resource.file_path, 3600);
+    return { ...resource, fileUrl: withDownload(signed?.signedUrl, downloadName(resource.title, resource.file_path)) };
   }));
   return (<div dir="rtl" className={`lesson-page space-y-5 ${isFirstPrimary ? 'first-primary-page' : ''}`}>
     <header className="lesson-hero">
