@@ -6,6 +6,28 @@ import AssistantTeacherTools from './assistant-teacher-tools';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
+// تنسيق بسيط لرد المساعد: العناوين والتعداد والنص العريض بدل ما تظهر رموز الماركداون كما هي.
+function inlineFormat(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4
+      ? <strong key={index} className="font-extrabold text-blue-950">{part.slice(2, -2)}</strong>
+      : <span key={index}>{part}</span>
+  );
+}
+
+function renderAssistantText(text: string) {
+  return text.replace(/\r/g, '').split('\n').map((line, index) => {
+    const trimmed = line.trim();
+    if (!trimmed) return <div key={index} className="h-2" />;
+    if (/^-{3,}$/.test(trimmed)) return <hr key={index} className="my-3 border-blue-200" />;
+    const heading = /^#{1,6}\s*(.+)$/.exec(trimmed);
+    if (heading) return <p key={index} className="mt-2 font-extrabold text-blue-950">{inlineFormat(heading[1])}</p>;
+    const bullet = /^[-*•]\s+(.+)$/.exec(trimmed);
+    if (bullet) return <div key={index} className="flex gap-2"><span className="text-blue-700">•</span><span className="min-w-0">{inlineFormat(bullet[1])}</span></div>;
+    return <p key={index}>{inlineFormat(trimmed)}</p>;
+  });
+}
+
 const studentStarters = [
   'ابحث عن درس منشور في منهجي',
   'ما معنى كلمة الأمانة؟',
@@ -208,7 +230,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
                   <span>{message.role === 'user' ? 'سؤالك' : 'مساعد عباس أكاديمي'}</span>
                   {message.role === 'assistant' && index > 0 && message.content && <button type="button" onClick={() => void copyAnswer(message.content)} className="text-blue-700 underline">نسخ الرد</button>}
                 </div>
-                {message.content || (busy && index === messages.length - 1 ? 'يكتب الآن...' : '')}
+                {message.role === 'assistant' && message.content ? renderAssistantText(message.content) : (message.content || (busy && index === messages.length - 1 ? 'يكتب الآن...' : ''))}
               </div>
             </div>
           ))}
@@ -258,7 +280,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           {busy ? '...' : 'إرسال'}
         </button>
       </form>
-      <p className="text-xs leading-6 text-slate-500">يستخدم المساعد نموذجًا لغويًا عبر Vercel AI Gateway، ويستعين بمحتوى الأكاديمية عند توفره. راجع المعلم في المسائل التي تحتاج اعتمادًا دراسيًا، ولا ترسل بيانات شخصية أو كلمات مرور.</p>
+      <p className="text-xs leading-6 text-slate-500">يستخدم المساعد نموذج Gemini من Google، ويستعين بمحتوى الأكاديمية عند توفره. راجع المعلم في المسائل التي تحتاج اعتمادًا دراسيًا، ولا ترسل بيانات شخصية أو كلمات مرور.</p>
     </section>
   );
 }

@@ -445,27 +445,42 @@ async function callGeminiChat(system: string, messages: ChatMessage[], maxTokens
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
   if (!key) throw new Error('GEMINI_API_KEY غير موجود');
   const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').replace('google/', '').trim();
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      systemInstruction: { role: 'system', parts: [{ text: system }] },
-      contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { temperature: 0.35, maxOutputTokens: maxTokens }
-    }),
-    signal: AbortSignal.timeout(45000),
-    cache: 'no-store'
-  });
-  const text = await res.text();
-  if (!res.ok) {
-    const err: any = new Error(`Gemini ${res.status}: ${text.slice(0, 600)}`);
-    err.status = res.status;
-    throw err;
+  // جوجل بترجع 503 وقت الضغط المؤقت — بنحاول ٣ مرات قبل ما نعتبرها فشل حقيقي.
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { role: 'system', parts: [{ text: system }] },
+        contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { temperature: 0.35, maxOutputTokens: maxTokens }
+      }),
+      signal: AbortSignal.timeout(45000),
+      cache: 'no-store'
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      const err: any = new Error(`Gemini ${res.status} (محاولة ${attempt}/3): ${text.slice(0, 600)}`);
+      err.status = res.status;
+      lastError = err;
+      console.error('[assistant-ai] gemini attempt failed:', res.status, text.slice(0, 400));
+      if ([429, 500, 502, 503, 504].includes(res.status) && attempt < 3) {
+        await new Promise(resolve => setTimeout(resolve, 900 * attempt));
+        continue;
+      }
+      throw err;
+    }
+    let reply = '';
+    try {
+      reply = (JSON.parse(text)?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('').trim();
+    } catch { /* ignore */ }
+    if (!reply) {
+      lastError = new Error(`Gemini رد فاضي (محاولة ${attempt}/3): ${text.slice(0, 300)}`);
+      if (attempt < 3) { await new Promise(resolve => setTimeout(resolve, 900 * attempt)); continue; }
+      throw lastError;
+    }
+    return { reply, model };
   }
-  let reply = '';
-  try {
-    reply = (JSON.parse(text)?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('').trim();
-  } catch { /* ignore */ }
-  if (!reply) throw new Error(`Gemini رد فاضي: ${text.slice(0, 300)}`);
-  return { reply, model };
+  throw lastError ?? new Error('Gemini فشل بدون رسالة');
 }
