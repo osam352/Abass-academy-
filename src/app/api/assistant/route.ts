@@ -79,6 +79,9 @@ export async function POST(request: Request) {
           .filter((message: ChatMessage) => message.content.length > 0)
       : [];
 
+    const command = typeof body?.command === 'string' ? body.command : '';
+    const tutorCommand = ['analyze', 'gaps', 'exam'].includes(command) ? command : '';
+
     const latestQuestion = [...messages].reverse().find(message => message.role === 'user')?.content;
     if (!latestQuestion) {
       return NextResponse.json({ error: 'اكتب سؤالك أولاً.' }, { status: 400 });
@@ -86,6 +89,15 @@ export async function POST(request: Request) {
 
     const grade = typeof profile?.grade === 'string' ? profile.grade : '';
     const teacherMode = ['admin', 'teacher'].includes(String(profile?.role ?? '').toLowerCase());
+
+    // ملف أداء الطالب: محاولاته السابقة ونسبه حسب الموضوع (topic_stats) — ده اللي بيتبني عليه التحليل.
+    const performance = await buildPerformance(profile?.id, teacherMode);
+
+    if (tutorCommand === 'exam' && !teacherMode) {
+      const exam = await startTutorExam(profile?.id, grade, latestQuestion);
+      if (!exam.ok) return NextResponse.json({ error: exam.error }, { status: 400 });
+      return NextResponse.json({ kind: 'exam', ...exam.data });
+    }
 
     // Retrieve only published material visible to this student's grade.
     let lessonQuery = db()
@@ -181,6 +193,9 @@ export async function POST(request: Request) {
       'إذا كان السؤال ملتبسًا، اسأل سؤال توضيح واحدًا. لا تكرر الترحيب في كل رسالة.',
       `وضع الاستخدام: ${teacherMode ? 'المعلم' : 'الطالب'}.`,
       `صف الطالب: ${grade || 'غير محدد'}.`,
+      tutorCommand === 'analyze' ? 'المهمة الحالية: تحليل أخطاء الطالب. عندك ملف أداءه الحقيقي تحت. طلّع نمط الخطأ المتكرر (أنهي مهارات/موضوعات بيرسب فيها أكتر)، واذكر النسب بالأرقام، وفسّر سبب محتمل لكل نمط، وبعدين ادّيه خطة قصيرة من ٣ خطوات. متقولش إنك بتدوّر على درس، ومتخترعش أرقام مش موجودة في الملف.' : '',
+      tutorCommand === 'gaps' ? 'المهمة الحالية: كشف الثغرات. من ملف أداء الطالب ومقتطفات الدرس، حدّد بالتحديد هو ضعيف في إيه (مهارة أو فكرة أو قاعدة)، رتّب الثغرات من الأهم للأقل بالأرقام، وادّي مثال واحد قصير على كل ثغرة. لو مفيش بيانات كفاية قولها صريحة.' : '',
+      performance ? `ملف أداء الطالب من قاعدة البيانات (بيانات حقيقية، مش تخمين):\n<student_performance>\n${performance}\n</student_performance>` : (tutorCommand ? 'لا توجد محاولات سابقة مسجلة لهذا الطالب.' : ''),
       dictionary ? `بيانات القاموس الموثقة عند انطباق السؤال:\n${dictionary}` : '',
       sources ? `مقتطفات الدروس المنشورة ذات الصلة:\n<lesson_sources>\n${sources}\n</lesson_sources>` : 'لا توجد مقتطفات دروس مطابقة للسؤال الحالي.',
       bankSources ? `أسئلة البنك المركزي المعتمدة والموثقة (للمعلم فقط):\n<approved_question_bank>\n${bankSources}\n</approved_question_bank>` : ''
@@ -251,5 +266,121 @@ export async function POST(request: Request) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
     console.error('[assistant-ai] request failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }, { status: 500 });
+  }
+}
+
+// ——— وضع المدرّس: قراءة أداء الطالب وبدء امتحان من الاختبارات المنشورة ———
+
+type PerfAttempt = { pct: number | null; submitted_at: string | null; topic_stats: any; quizzes: any };
+
+async function buildPerformance(userId: string | undefined, teacherMode: boolean) {
+  if (!userId || teacherMode) return '';
+  try {
+    const s = db();
+    const [attemptsRes, examRes] = await Promise.all([
+      s.from('quiz_attempts')
+        .select('pct, submitted_at, topic_stats, quizzes(title)')
+        .eq('user_id', userId)
+        .eq('status', 'submitted')
+        .order('submitted_at', { ascending: false })
+        .limit(8),
+      s.from('exam_attempts')
+        .select('exam_title, pct, submitted_at, topic_stats')
+        .eq('user_id', userId)
+        .order('submitted_at', { ascending: false })
+        .limit(4)
+    ]);
+
+    const attempts = (attemptsRes.data ?? []) as PerfAttempt[];
+    const exams = examRes.data ?? [];
+    if (!attempts.length && !exams.length) return '';
+
+    const topics = new Map<string, { correct: number; total: number }>();
+    const addStats = (stats: any) => {
+      if (!stats || typeof stats !== 'object') return;
+      for (const [key, value] of Object.entries(stats)) {
+        const correct = Number((value as any)?.correct ?? 0);
+        const total = Number((value as any)?.total ?? 0);
+        if (!total || key === 'exam') continue;
+        const entry = topics.get(key) ?? { correct: 0, total: 0 };
+        entry.correct += correct;
+        entry.total += total;
+        topics.set(key, entry);
+      }
+    };
+    attempts.forEach(a => addStats(a.topic_stats));
+    exams.forEach((e: any) => addStats(e.topic_stats));
+
+    const lines: string[] = [];
+    lines.push(`عدد المحاولات المسلّمة: ${attempts.length + exams.length}`);
+    if (attempts.length) {
+      lines.push('آخر المحاولات:');
+      attempts.slice(0, 5).forEach(a => {
+        const title = Array.isArray(a.quizzes) ? a.quizzes[0]?.title : (a.quizzes as any)?.title;
+        lines.push(`- ${title ?? 'اختبار'} — ${a.pct ?? '—'}% — ${a.submitted_at ? String(a.submitted_at).slice(0, 10) : '—'}`);
+      });
+    }
+    if (exams.length) {
+      lines.push('امتحانات مستقلة:');
+      exams.slice(0, 3).forEach((e: any) => lines.push(`- ${e.exam_title ?? 'امتحان'} — ${e.pct ?? '—'}%`));
+    }
+    const topicRows = [...topics.entries()]
+      .map(([topic, v]) => ({ topic, ratio: v.total ? v.correct / v.total : 0, correct: v.correct, total: v.total }))
+      .sort((a, b) => a.ratio - b.ratio);
+    if (topicRows.length) {
+      lines.push('الأداء حسب الموضوع (الأضعف أولًا):');
+      topicRows.slice(0, 12).forEach(t => {
+        lines.push(`- ${t.topic}: ${t.correct}/${t.total} (${Math.round(t.ratio * 100)}%)`);
+      });
+      const weak = topicRows.filter(t => t.ratio < 0.7).slice(0, 5);
+      lines.push(weak.length
+        ? `أضعف الموضوعات: ${weak.map(t => `${t.topic} (${Math.round(t.ratio * 100)}%)`).join(' · ')}`
+        : 'مفيش موضوع تحت ٧٠٪ في المحاولات المسجلة.');
+    }
+    return lines.join('\n').slice(0, 4000);
+  } catch (error) {
+    console.error('[assistant-ai] performance build failed', error instanceof Error ? error.name : 'unknown');
+    return '';
+  }
+}
+
+async function startTutorExam(userId: string | undefined, grade: string, question: string) {
+  if (!userId) return { ok: false as const, error: 'سجّل الدخول أولًا.' };
+  try {
+    const s = db();
+    const { data: quizzes, error } = await s.from('quizzes')
+      .select('id,title,time_limit_minutes,courses!inner(grade,status)')
+      .eq('status', 'published')
+      .eq('courses.status', 'published')
+      .eq('courses.grade', grade)
+      .limit(20);
+    if (error) return { ok: false as const, error: 'تعذر تحميل الاختبارات الآن.' };
+    const list = (quizzes ?? []) as any[];
+    if (!list.length) return { ok: false as const, error: 'مفيش اختبارات منشورة لصفك حاليًا.' };
+
+    const words = getKeywords(question);
+    const scored = list.map(q => {
+      const hay = normalizeArabic(String(q.title ?? ''));
+      return { q, score: words.reduce((t, w) => t + (hay.includes(w) ? 1 : 0), 0) };
+    }).sort((a, b) => b.score - a.score);
+    const chosen = (scored[0]?.score > 0 ? scored[0].q : list[0]) as any;
+
+    const { data: attemptId, error: startError } = await s.rpc('start_quiz_attempt', { qid: chosen.id });
+    if (startError || !attemptId) {
+      return { ok: false as const, error: startError?.message || 'تعذر بدء الامتحان الآن.' };
+    }
+    return {
+      ok: true as const,
+      data: {
+        attemptId: String(attemptId),
+        quizId: String(chosen.id),
+        title: String(chosen.title ?? 'امتحان'),
+        timeLimitMinutes: chosen.time_limit_minutes ?? null,
+        url: `/dashboard/attempts/${attemptId}`
+      }
+    };
+  } catch (error) {
+    console.error('[assistant-ai] exam start failed', error instanceof Error ? error.name : 'unknown');
+    return { ok: false as const, error: 'تعذر بدء الامتحان الآن.' };
   }
 }

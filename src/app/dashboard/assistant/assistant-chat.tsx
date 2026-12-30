@@ -21,17 +21,17 @@ const teacherStarters = [
 
 // أوامر الدراسة السريعة: كل زر بيبعت للمساعد تعليمات ثابتة بدل ما الطالب يكتبها.
 // البداية بتلاتة أوامر بس؛ الباقي متجهّز ومخفي لحد ما نقرر نظهره.
-const studyCommands: { label: string; icon: string; prompt: string; live: boolean }[] = [
-  { label: 'حاكيلي امتحان', icon: '⏱️', prompt: 'اعمل لي امتحان على الدرس الحالي بمؤقت ودرجات، واسألني سؤال ورا سؤال.', live: true },
-  { label: 'حلل أخطائي', icon: '🔍', prompt: 'راجع إجاباتي الغلط في الاختبارات الأخيرة، وطلّع نمط الخطأ المتكرر عندي وسببه.', live: true },
-  { label: 'اكشف الثغرات', icon: '🕳️', prompt: 'قوللي أنا مش فاهم إيه بالظبط في الدرس الحالي، نقطة نقطة، وابدأ بأهم ثغرة.', live: true },
-  { label: 'اسألني', icon: '❓', prompt: 'اسألني أسئلة على الدرس الحالي بدل ما تعطيني الجواب، وسؤال واحد في كل مرة.', live: false },
-  { label: 'اشرح واختبرني', icon: '🧠', prompt: 'اشرح الدرس الحالي بطريقة فاينمان ببساطة، وبعد الشرح اختبر فهمي بأسئلة قصيرة.', live: false },
-  { label: 'ناقضني', icon: '⚖️', prompt: 'ناقش إجابتي على السؤال الأخير واختبر صحتها بدل ما توافقني، وبيّن لو فيها خلل.', live: false },
-  { label: 'قيّمني', icon: '📝', prompt: 'قيّم إجابتي الأخيرة زي مصحح، بدرجة من كام وتوزيع الدرجات وأسباب الخصم.', live: false },
-  { label: 'طبق عليّ', icon: '🎯', prompt: 'هاتلي مسألة جديدة على نفس فكرة الدرس الحالي عشان أحلها بنفسي.', live: false },
-  { label: 'اسألني من ذاكرتي', icon: '🗂️', prompt: 'اختبرني من ذاكرتي على الدرس الحالي من غير ما تعرضلي محتواه.', live: false },
-  { label: 'كمّل لحد ما أتقن', icon: '🏅', prompt: 'فضل تدربني على الدرس الحالي سؤال ورا سؤال لحد ما أوصل لمستوى الإتقان، وقوللي نسبة إتقاني كل مرة.', live: false }
+const studyCommands: { label: string; icon: string; prompt: string; live: boolean; command: string }[] = [
+  { label: 'حاكيلي امتحان', icon: '⏱️', prompt: 'اعمل لي امتحان على الدرس الحالي بمؤقت ودرجات، واسألني سؤال ورا سؤال.', live: true , command: 'exam'},
+  { label: 'حلل أخطائي', icon: '🔍', prompt: 'راجع إجاباتي الغلط في الاختبارات الأخيرة، وطلّع نمط الخطأ المتكرر عندي وسببه.', live: true , command: 'analyze'},
+  { label: 'اكشف الثغرات', icon: '🕳️', prompt: 'قوللي أنا مش فاهم إيه بالظبط في الدرس الحالي، نقطة نقطة، وابدأ بأهم ثغرة.', live: true , command: 'gaps'},
+  { label: 'اسألني', icon: '❓', prompt: 'اسألني أسئلة على الدرس الحالي بدل ما تعطيني الجواب، وسؤال واحد في كل مرة.', live: false, command: '' },
+  { label: 'اشرح واختبرني', icon: '🧠', prompt: 'اشرح الدرس الحالي بطريقة فاينمان ببساطة، وبعد الشرح اختبر فهمي بأسئلة قصيرة.', live: false, command: '' },
+  { label: 'ناقضني', icon: '⚖️', prompt: 'ناقش إجابتي على السؤال الأخير واختبر صحتها بدل ما توافقني، وبيّن لو فيها خلل.', live: false, command: '' },
+  { label: 'قيّمني', icon: '📝', prompt: 'قيّم إجابتي الأخيرة زي مصحح، بدرجة من كام وتوزيع الدرجات وأسباب الخصم.', live: false, command: '' },
+  { label: 'طبق عليّ', icon: '🎯', prompt: 'هاتلي مسألة جديدة على نفس فكرة الدرس الحالي عشان أحلها بنفسي.', live: false, command: '' },
+  { label: 'اسألني من ذاكرتي', icon: '🗂️', prompt: 'اختبرني من ذاكرتي على الدرس الحالي من غير ما تعرضلي محتواه.', live: false, command: '' },
+  { label: 'كمّل لحد ما أتقن', icon: '🏅', prompt: 'فضل تدربني على الدرس الحالي سؤال ورا سؤال لحد ما أوصل لمستوى الإتقان، وقوللي نسبة إتقاني كل مرة.', live: false, command: '' }
 ];
 
 export default function AssistantChat({ grade, isTeacher }: { grade: string; isTeacher: boolean }) {
@@ -42,9 +42,10 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [examCard, setExamCard] = useState<{ attemptId: string; title: string; timeLimitMinutes: number | null; url: string } | null>(null);
   const starters = useMemo(() => isTeacher ? teacherStarters : studentStarters, [isTeacher]);
 
-  async function send(text = input) {
+  async function send(text = input, command = '') {
     const question = text.trim();
     if (!question || busy) return;
     const next: Message[] = [...messages, { role: 'user', content: question }];
@@ -56,11 +57,21 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: next.slice(-10), mode: 'chat' })
+        body: JSON.stringify({ messages: next.slice(-10), mode: 'chat', ...(command ? { command } : {}) })
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data?.error || 'تعذر إرسال السؤال.');
+      }
+      // أمر الامتحان بيرجع JSON فيه بيانات المحاولة بدل الرد المتدفق.
+      if ((response.headers.get('content-type') || '').includes('application/json')) {
+        const data = await response.json().catch(() => null);
+        if (data?.kind === 'exam') {
+          setExamCard({ attemptId: data.attemptId, title: data.title, timeLimitMinutes: data.timeLimitMinutes ?? null, url: data.url });
+          setMessages([...next, { role: 'assistant', content: `جهزت لك امتحان «${data.title}»${data.timeLimitMinutes ? ` بمؤقت ${data.timeLimitMinutes} دقيقة` : ''}. دوس «ابدأ الامتحان» تحت، ولما تخلّص ارجع هنا وقوللي «حلل أخطائي» عشان أشوف نتيجتك.` }]);
+          return;
+        }
+        throw new Error(data?.error || 'تعذر تجهيز الامتحان.');
       }
       if (!response.body) throw new Error('المتصفح لا يدعم استقبال الرد المتدفق.');
       const reader = response.body.getReader();
@@ -170,7 +181,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
             <button
               key={command.label}
               type="button"
-              onClick={() => void send(command.prompt)}
+              onClick={() => void send(command.prompt, command.command)}
               disabled={busy}
               title={command.prompt}
               className="flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-2.5 py-2 text-right text-[13px] font-bold text-slate-800 transition hover:border-amber-400 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
@@ -218,6 +229,24 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
         )}
       </div>
 
+      {examCard && (
+        <div className="rounded-2xl border-2 border-blue-300 bg-blue-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-blue-800">⏱️ امتحان جاهز</div>
+              <div className="mt-1 truncate font-extrabold text-slate-900">{examCard.title}</div>
+              <div className="mt-1 text-xs text-slate-600">
+                {examCard.timeLimitMinutes ? `المؤقت ${examCard.timeLimitMinutes} دقيقة · ` : 'بدون مؤقت · '}
+                التصحيح والدرجة بيتحسبوا تلقائيًا بعد التسليم
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Link href={examCard.url} className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-bold text-white hover:bg-blue-900">ابدأ الامتحان</Link>
+              <button type="button" onClick={() => setExamCard(null)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-600 hover:bg-white">إلغاء</button>
+            </div>
+          </div>
+        </div>
+      )}
       {error && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900" role="alert">{error}</div>}
       <form onSubmit={onSubmit} className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
