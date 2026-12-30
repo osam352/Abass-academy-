@@ -51,11 +51,11 @@ const teacherStarters = [
 
 // أوامر الدراسة السريعة: كل زر بيبعت للمساعد تعليمات ثابتة بدل ما الطالب يكتبها.
 // البداية بتلاتة أوامر بس؛ الباقي متجهّز ومخفي لحد ما نقرر نظهره.
-const studyCommands: { label: string; icon: string; prompt: string; live: boolean; command: string }[] = [
+const studyCommands: { label: string; icon: string; prompt: string; live: boolean; command: string; sticky?: boolean }[] = [
   { label: 'حاكيلي امتحان', icon: '⏱️', prompt: 'اعمل لي امتحان على الدرس الحالي بمؤقت ودرجات، واسألني سؤال ورا سؤال.', live: true , command: 'exam'},
   { label: 'حلل أخطائي', icon: '🔍', prompt: 'راجع إجاباتي الغلط في الاختبارات الأخيرة، وطلّع نمط الخطأ المتكرر عندي وسببه.', live: true , command: 'analyze'},
   { label: 'اكشف الثغرات', icon: '🕳️', prompt: 'قوللي أنا مش فاهم إيه بالظبط في الدرس الحالي، نقطة نقطة، وابدأ بأهم ثغرة.', live: true , command: 'gaps'},
-  { label: 'اسألني', icon: '❓', prompt: 'اسألني أسئلة على الدرس الحالي بدل ما تعطيني الجواب، وسؤال واحد في كل مرة.', live: false, command: '' },
+  { label: 'اسألني', icon: '❓', prompt: 'اسألني أسئلة على الدرس الحالي بدل ما تعطيني الجواب، وسؤال واحد في كل مرة.', live: true, command: 'socratic', sticky: true },
   { label: 'اشرح واختبرني', icon: '🧠', prompt: 'اشرح الدرس الحالي بطريقة فاينمان ببساطة، وبعد الشرح اختبر فهمي بأسئلة قصيرة.', live: false, command: '' },
   { label: 'ناقضني', icon: '⚖️', prompt: 'ناقش إجابتي على السؤال الأخير واختبر صحتها بدل ما توافقني، وبيّن لو فيها خلل.', live: false, command: '' },
   { label: 'قيّمني', icon: '📝', prompt: 'قيّم إجابتي الأخيرة زي مصحح، بدرجة من كام وتوزيع الدرجات وأسباب الخصم.', live: false, command: '' },
@@ -73,11 +73,15 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [examCard, setExamCard] = useState<{ attemptId: string; title: string; timeLimitMinutes: number | null; url: string } | null>(null);
+  // الوضع اللاصق: بعد «اسألني» كل ردود الطالب تفضل جزء من نفس الحوار السقراطي.
+  const [stickyCommand, setStickyCommand] = useState('');
   const starters = useMemo(() => isTeacher ? teacherStarters : studentStarters, [isTeacher]);
 
   async function send(text = input, command = '') {
     const question = text.trim();
     if (!question || busy) return;
+    const activeCommand = command || stickyCommand;
+    if (command === 'socratic') setStickyCommand('socratic');
     const next: Message[] = [...messages, { role: 'user', content: question }];
     setMessages([...next, { role: 'assistant', content: '' }]);
     setInput('');
@@ -87,7 +91,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
       const response = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: next.slice(-10), mode: 'chat', ...(command ? { command } : {}) })
+        body: JSON.stringify({ messages: next.slice(-10), mode: 'chat', ...(activeCommand ? { command: activeCommand } : {}) })
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -161,6 +165,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
     setMessages([{ role: 'assistant', content: welcome }]);
     setError('');
     setInput('');
+    setStickyCommand('');
   }
 
   async function copyAnswer(content: string) {
@@ -225,7 +230,11 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div><h2 className="font-extrabold text-slate-900">محادثتك التعليمية</h2><p className="mt-1 text-xs text-slate-500">يمكنك طرح سؤال جديد في أي وقت</p></div>
+          <div>
+            <h2 className="font-extrabold text-slate-900">محادثتك التعليمية</h2>
+            <p className="mt-1 text-xs text-slate-500">يمكنك طرح سؤال جديد في أي وقت</p>
+            {stickyCommand === 'socratic' && <p className="mt-1 text-xs font-bold text-emerald-700">❓ وضع الحوار السقراطي شغال على الدرس الحالي — دوس «محادثة جديدة» للخروج منه</p>}
+          </div>
           <button type="button" onClick={resetChat} disabled={busy} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">محادثة جديدة</button>
         </div>
         <div className="min-h-[340px] space-y-4 sm:min-h-[420px]" aria-live="polite">

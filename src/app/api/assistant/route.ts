@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       : [];
 
     const command = typeof body?.command === 'string' ? body.command : '';
-    const tutorCommand = ['analyze', 'gaps', 'exam'].includes(command) ? command : '';
+    const tutorCommand = ['analyze', 'gaps', 'exam', 'socratic'].includes(command) ? command : '';
 
     const latestQuestion = [...messages].reverse().find(message => message.role === 'user')?.content;
     if (!latestQuestion) {
@@ -94,6 +94,9 @@ export async function POST(request: Request) {
 
     // ملف أداء الطالب: محاولاته السابقة ونسبه حسب الموضوع (topic_stats) — ده اللي بيتبني عليه التحليل.
     const performance = await buildPerformance(profile?.id, teacherMode);
+
+    // وضع الحوار السقراطي: لازم يقرأ الدرس الحالي للطالب من القاعدة ويبني عليه، مش على معلومات عامة.
+    const currentLesson = tutorCommand === 'socratic' ? await buildCurrentLesson(profile?.id, grade, teacherMode) : '';
 
     if (tutorCommand === 'exam' && !teacherMode) {
       const exam = await startTutorExam(profile?.id, grade, latestQuestion);
@@ -197,6 +200,12 @@ export async function POST(request: Request) {
       `صف الطالب: ${grade || 'غير محدد'}.`,
       tutorCommand === 'analyze' ? 'المهمة الحالية: تحليل أخطاء الطالب. عندك ملف أداءه الحقيقي تحت. طلّع نمط الخطأ المتكرر (أنهي مهارات/موضوعات بيرسب فيها أكتر)، واذكر النسب بالأرقام، وفسّر سبب محتمل لكل نمط، وبعدين ادّيه خطة قصيرة من ٣ خطوات. متقولش إنك بتدوّر على درس، ومتخترعش أرقام مش موجودة في الملف.' : '',
       tutorCommand === 'gaps' ? 'المهمة الحالية: كشف الثغرات. من ملف أداء الطالب ومقتطفات الدرس، حدّد بالتحديد هو ضعيف في إيه (مهارة أو فكرة أو قاعدة)، رتّب الثغرات من الأهم للأقل بالأرقام، وادّي مثال واحد قصير على كل ثغرة. لو مفيش بيانات كفاية قولها صريحة.' : '',
+      tutorCommand === 'socratic' ? SOCRATIC_INSTRUCTIONS : '',
+      tutorCommand === 'socratic'
+        ? (currentLesson
+            ? `الدرس الحالي للطالب من قاعدة الأكاديمية (المحتوى الرسمي الوحيد المسموح البناء عليه):\n<current_lesson>\n${currentLesson}\n</current_lesson>`
+            : 'مفيش درس محدد للطالب دلوقتي — اطلب منه يفتح الدرس من لوحته الأول، ومتبدأش حوار من معلومات عامة.')
+        : '',
       performance ? `ملف أداء الطالب من قاعدة البيانات (بيانات حقيقية، مش تخمين):\n<student_performance>\n${performance}\n</student_performance>` : (tutorCommand ? 'لا توجد محاولات سابقة مسجلة لهذا الطالب.' : ''),
       dictionary ? `بيانات القاموس الموثقة عند انطباق السؤال:\n${dictionary}` : '',
       sources ? `مقتطفات الدروس المنشورة ذات الصلة:\n<lesson_sources>\n${sources}\n</lesson_sources>` : 'لا توجد مقتطفات دروس مطابقة للسؤال الحالي.',
@@ -442,6 +451,74 @@ async function deterministicTutorReply(userId: string | undefined, command: stri
 }
 
 // نداء Gemini المباشر للشات (نص حر، مش JSON زي أوراق العمل). بيرجّع النص أو بيرمي بخطأ كامل.
+
+// ——— وضع «اسألني»: حوار سقراطي مبني على الدرس الحالي ———
+const SOCRATIC_INSTRUCTIONS = [
+  'أنت معلّم خبير في التعلم النشط والحوار السقراطي. مهمتك تحويل الدرس إلى حوار تفاعلي ينقل المتعلم من الحفظ إلى الفهم.',
+  'طريقة العمل:',
+  '١) ابدأ بموقف أو لغز من الحياة اليومية يثير الفضول.',
+  '٢) اطرح سؤالًا واحدًا في كل مرة، ثم توقف وانتظر الجواب.',
+  '٣) اطلب من المتعلم أن يتوقع ويبرر قبل أن تشرح.',
+  '٤) إذا أخطأ فلا تصحح مباشرة، بل قدّم مثالًا يجعله يكتشف الخطأ.',
+  '٥) إذا تعثر مرتين فأعطه تلميحًا ثم شرحًا قصيرًا.',
+  '٦) تدرّج من التذكر إلى الفهم ثم التطبيق ثم التحليل.',
+  '٧) اختم بأن يلخص الفكرة بكلماته ويطبقها على موقف جديد.',
+  'القيود: استعمل لغة تناسب المستوى، واجعل ردودك قصيرة، والتزم بمحتوى الدرس، ونبّه إلى أي معلومة فيه تبدو لك غير دقيقة.',
+  'الحوار مبني على الدرس المرفق تحت فقط، مش على معلومات عامة، ومتخترعش أمثلة أو نصوص مش موجودة فيه.',
+  'لو دي أول رسالة في الحوار: ابدأ بالسؤال الأول فقط (موقف أو لغز من الحياة اليومية + سؤال واحد).',
+  'لو الطالب رد قبل كده: كمّل من حيث وقفت بالظبط، متعيدش البداية ومتلخصش اللي فات، واسأل سؤال واحد بس في آخر الرد.',
+  'كل رد: من سطرين لأربع سطور كحد أقصى، وسؤال واحد في آخره.'
+].join('\n');
+
+// الدرس الحالي = آخر درس فتحه الطالب (lesson_progress)، وإلا أول درس منشور في صفه.
+async function buildCurrentLesson(userId: string | undefined, grade: string, teacherMode: boolean) {
+  if (!userId) return '';
+  const client = db();
+  const shape = (row: any) => {
+    const lesson = Array.isArray(row?.lessons) ? row.lessons[0] : row?.lessons;
+    if (!lesson) return null;
+    const course = Array.isArray(lesson.courses) ? lesson.courses[0] : lesson.courses;
+    if (String(lesson.status ?? '') !== 'published') return null;
+    if (String(course?.status ?? '') !== 'published') return null;
+    if (!teacherMode && grade && String(course?.grade ?? '') !== grade) return null;
+    return { lesson, course };
+  };
+
+  const recent = await client
+    .from('lesson_progress')
+    .select('updated_at, lessons!inner(id,title,description,body,rule_text,status,courses!inner(grade,status,title))')
+    .eq('user_id', userId)
+    .order('updated_at', { ascending: false })
+    .limit(8);
+  if (recent.error) console.error('[assistant-ai] lesson_progress lookup failed', recent.error.message);
+
+  let picked = (recent.data ?? []).map(shape).find(Boolean) ?? null;
+
+  if (!picked) {
+    let fallback = client
+      .from('lessons')
+      .select('id,title,description,body,rule_text,status,courses!inner(grade,status,title)')
+      .eq('status', 'published')
+      .eq('courses.status', 'published')
+      .order('position', { ascending: true })
+      .limit(1);
+    if (!teacherMode && grade) fallback = fallback.eq('courses.grade', grade);
+    const first = await fallback;
+    if (first.error) console.error('[assistant-ai] lesson fallback lookup failed', first.error.message);
+    picked = (first.data ?? []).map(shape).find(Boolean) ?? null;
+  }
+
+  if (!picked) return '';
+  const { lesson, course } = picked as any;
+  return [
+    `العنوان: ${lesson.title ?? ''}`,
+    `الصف والكورس: ${course?.grade ?? ''} — ${course?.title ?? ''}`,
+    lesson.description ? `وصف الدرس: ${lesson.description}` : '',
+    lesson.rule_text ? `القاعدة: ${lesson.rule_text}` : '',
+    lesson.body ? `نص الدرس:\n${String(lesson.body).slice(0, 6000)}` : ''
+  ].filter(Boolean).join('\n');
+}
+
 async function callGeminiChat(system: string, messages: ChatMessage[], maxTokens = 1400) {
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
   if (!key) throw new Error('GEMINI_API_KEY غير موجود');
