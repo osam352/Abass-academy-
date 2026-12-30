@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     // Retrieve only published material visible to this student's grade.
     let lessonQuery = db()
       .from('lessons')
-      .select('title, description, body, rule_text, courses!inner(title, grade, status)')
+      .select('status, title, description, body, rule_text, courses!inner(title, grade, status)')
       .eq('status', 'published')
       .eq('courses.status', 'published')
       .limit(100);
