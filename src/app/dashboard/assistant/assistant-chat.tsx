@@ -16,7 +16,15 @@ function inlineFormat(text: string) {
 }
 
 function renderAssistantText(text: string) {
-  return text.replace(/\r/g, '').split('\n').map((line, index) => {
+  const lines = text.replace(/\r/g, '').split('\n');
+  // بعض الردود بتجيب علامة التعداد لوحدها في سطر والمحتوى في السطر اللي بعده — بنلحمهم.
+  for (let index = 0; index < lines.length - 1; index += 1) {
+    if (/^[-*•]$/.test(lines[index].trim()) && lines[index + 1].trim()) {
+      lines[index] = `• ${lines[index + 1].trim()}`;
+      lines[index + 1] = '';
+    }
+  }
+  return lines.map((line, index) => {
     const trimmed = line.trim();
     if (!trimmed) return <div key={index} className="h-2" />;
     if (/^-{3,}$/.test(trimmed)) return <hr key={index} className="my-3 border-blue-200" />;
