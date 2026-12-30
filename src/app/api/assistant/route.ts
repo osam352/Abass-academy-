@@ -263,8 +263,9 @@ export async function POST(request: Request) {
     return streamAnswer(notice + localFallback(latestQuestion, ranked), { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.slice(0, 300) });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
-    console.error('[assistant-ai] request failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.' }, { status: 500 });
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown';
+    console.error('[assistant-ai] request failed', detail);
+    return NextResponse.json({ error: 'حدث خطأ غير متوقع. حاول مرة أخرى.', debug: detail.slice(0, 400) }, { status: 500 });
   }
 }
 
