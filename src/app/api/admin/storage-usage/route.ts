@@ -44,6 +44,12 @@ export async function GET(request: Request) {
     const { user, profile } = await session();
     if (!user || !profile || !isActive(profile)) return NextResponse.json({ error: 'سجّل الدخول بحساب نشط أولًا.' }, { status: 401 });
     if (!isStaffProfile(profile)) return NextResponse.json({ error: 'ليس لديك صلاحية الوصول.' }, { status: 403 });
+    const prefix = new URL(request.url).searchParams.get('prefix');
+    if (prefix) {
+      const s0 = db();
+      const files = await listAll(s0, 'lesson-media', prefix);
+      return NextResponse.json({ prefix, files: files.map((f: any) => ({ name: f.name, size: Number(f.metadata?.size || 0) })) });
+    }
     const only = new URL(request.url).searchParams.get('bucket');
     const buckets = only ? [only] : BUCKETS;
     const s = db();
