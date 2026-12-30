@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
+import { db } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,23 +23,6 @@ async function call(path: string, body?: unknown, token?: string) {
   return { status: res.status, body: text.slice(0, 300) };
 }
 
-async function anonymousSession() {
-  try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-      cache: 'no-store'
-    });
-    const text = await res.text();
-    if (!res.ok) return { error: `signup ${res.status}: ${text.slice(0, 200)}` };
-    const parsed = JSON.parse(text);
-    const token = parsed?.access_token || parsed?.session?.access_token;
-    return token ? { token } : { error: `signup ok بدون توكن: ${text.slice(0, 160)}` };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : 'unknown' };
-  }
-}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -55,13 +40,16 @@ export async function GET(request: Request) {
   out.anon.battle_board = await call('/rest/v1/rpc/battle_board', { p_code: code });
   out.anon.battle_join_missing = await call('/rest/v1/rpc/battle_join', { p_code: 'ZZZZ', p_name: 'لاعب' });
 
-  const session = await anonymousSession();
-  out.session = session.token ? 'anonymous-ok' : session.error;
-  if (session.token) {
-    out.user.bank_find_similar = await call('/rest/v1/rpc/bank_find_similar', { p_prompt: 'المفعول به', p_limit: 3 }, session.token);
-    out.user.question_bank_stamp = await call('/rest/v1/rpc/question_bank_stamp', {}, session.token);
-    out.user.question_bank_select = await call('/rest/v1/question_bank?select=id&limit=1', undefined, session.token);
-  }
+  // نفس الفحوص لكن بجلسة المستخدم اللي بينادي المسار (طالب عادي = غير موظف).
+  const { profile } = await requireUser();
+  out.session = { role: profile?.role ?? null };
+  const client = db();
+  const bank = await client.rpc('bank_find_similar', { p_prompt: 'المفعول به', p_limit: 3 });
+  out.user.bank_find_similar = { error: bank.error?.message ?? null, count: Array.isArray(bank.data) ? bank.data.length : null };
+  const stamp = await client.rpc('question_bank_stamp');
+  out.user.question_bank_stamp = { error: stamp.error?.message ?? null, data: stamp.data ?? null };
+  const bankRows = await client.from('question_bank').select('id').limit(1);
+  out.user.question_bank_select = { error: bankRows.error?.message ?? null, count: bankRows.data?.length ?? null };
 
   return NextResponse.json(out);
 }
