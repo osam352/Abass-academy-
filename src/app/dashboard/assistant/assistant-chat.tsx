@@ -19,6 +19,20 @@ const teacherStarters = [
   'ما المفرد أو الجمع لكلمة موثقة؟'
 ];
 
+// أوامر الدراسة السريعة: كل زر بيبعت للمساعد تعليمات ثابتة بدل ما الطالب يكتبها.
+const studyCommands: { label: string; icon: string; prompt: string }[] = [
+  { label: 'اسألني', icon: '❓', prompt: 'اسألني أسئلة على الدرس الحالي بدل ما تعطيني الجواب، وسؤال واحد في كل مرة.' },
+  { label: 'اشرح واختبرني', icon: '🧠', prompt: 'اشرح الدرس الحالي بطريقة فاينمان ببساطة، وبعد الشرح اختبر فهمي بأسئلة قصيرة.' },
+  { label: 'حلل أخطائي', icon: '🔍', prompt: 'راجع إجاباتي الغلط في الاختبارات الأخيرة، وطلّع نمط الخطأ المتكرر عندي وسببه.' },
+  { label: 'ناقضني', icon: '⚖️', prompt: 'ناقش إجابتي على السؤال الأخير واختبر صحتها بدل ما توافقني، وبيّن لو فيها خلل.' },
+  { label: 'حاكيلي امتحان', icon: '⏱️', prompt: 'اعمل لي امتحان على الدرس الحالي بمؤقت ودرجات، واسألني سؤال ورا سؤال.' },
+  { label: 'قيّمني', icon: '📝', prompt: 'قيّم إجابتي الأخيرة زي مصحح، بدرجة من كام وتوزيع الدرجات وأسباب الخصم.' },
+  { label: 'اكشف الثغرات', icon: '🕳️', prompt: 'قوللي أنا مش فاهم إيه بالظبط في الدرس الحالي، نقطة نقطة، وابدأ بأهم ثغرة.' },
+  { label: 'طبق عليّ', icon: '🎯', prompt: 'هاتلي مسألة جديدة على نفس فكرة الدرس الحالي عشان أحلها بنفسي.' },
+  { label: 'اسألني من ذاكرتي', icon: '🗂️', prompt: 'اختبرني من ذاكرتي على الدرس الحالي من غير ما تعرضلي محتواه.' },
+  { label: 'كمّل لحد ما أتقن', icon: '🏅', prompt: 'فضل تدربني على الدرس الحالي سؤال ورا سؤال لحد ما أوصل لمستوى الإتقان، وقوللي نسبة إتقاني كل مرة.' }
+];
+
 export default function AssistantChat({ grade, isTeacher }: { grade: string; isTeacher: boolean }) {
   const welcome = isTeacher
     ? 'أهلاً بك في مساعد عباس أكاديمي 🌟\nأساعدك في البحث داخل الدروس المنشورة والقاموس العربي، وأعرض المحتوى الموثق دون اختلاق معلومات.'
@@ -144,6 +158,28 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
       )}
 
       {isTeacher && <AssistantTeacherTools />}
+
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3 sm:p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-amber-950">⚡ أوامر الدراسة السريعة</h2>
+          <p className="text-[11px] text-amber-800">دوس على الأمر والمساعد يبدأ على طول</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {studyCommands.map((command, index) => (
+            <button
+              key={command.label}
+              type="button"
+              onClick={() => void send(command.prompt)}
+              disabled={busy}
+              title={command.prompt}
+              className="flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-2.5 py-2 text-right text-[13px] font-bold text-slate-800 transition hover:border-amber-400 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-amber-100 text-[11px] font-extrabold text-amber-900">{index + 1}</span>
+              <span className="min-w-0 truncate">{command.icon} {command.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
