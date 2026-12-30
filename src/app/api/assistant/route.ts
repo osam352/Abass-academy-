@@ -216,6 +216,10 @@ export async function POST(request: Request) {
           console.error('[assistant-ai] gemini fallback failed', error instanceof Error ? error.name : 'unknown');
         }
       }
+      if (tutorCommand) {
+        const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
+        if (tutorReply) return streamAnswer(tutorReply);
+      }
       return streamAnswer(localFallback(latestQuestion, ranked));
     }
 
@@ -244,12 +248,20 @@ export async function POST(request: Request) {
       });
     } catch (error) {
       console.error('[assistant-ai] gateway connection failed', error instanceof Error ? error.name : 'unknown');
+      if (tutorCommand) {
+        const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
+        if (tutorReply) return streamAnswer(tutorReply);
+      }
       return streamAnswer(localFallback(latestQuestion, ranked));
     }
 
     if (!upstream.ok || !upstream.body) {
       const detail = await upstream.text().catch(() => '');
       console.error('[assistant-ai] gateway returned an error', upstream.status, detail.slice(0, 500));
+      if (tutorCommand) {
+        const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
+        if (tutorReply) return streamAnswer(tutorReply);
+      }
       return streamAnswer(localFallback(latestQuestion, ranked));
     }
 
@@ -382,5 +394,60 @@ async function startTutorExam(userId: string | undefined, grade: string, questio
   } catch (error) {
     console.error('[assistant-ai] exam start failed', error instanceof Error ? error.name : 'unknown');
     return { ok: false as const, error: 'تعذر بدء الامتحان الآن.' };
+  }
+}
+
+// تحليل حتمي من بيانات الطالب (بدون نموذج لغوي): بيتستخدم لو مفيش مفتاح AI متاح.
+async function deterministicTutorReply(userId: string | undefined, command: string) {
+  if (!userId) return '';
+  try {
+    const s = db();
+    const [attemptsRes, examRes] = await Promise.all([
+      s.from('quiz_attempts').select('pct, submitted_at, topic_stats, quizzes(title)').eq('user_id', userId).eq('status', 'submitted').order('submitted_at', { ascending: false }).limit(10),
+      s.from('exam_attempts').select('exam_title, pct, submitted_at, topic_stats').eq('user_id', userId).order('submitted_at', { ascending: false }).limit(5)
+    ]);
+    const attempts = attemptsRes.data ?? [];
+    const exams = examRes.data ?? [];
+    if (!attempts.length && !exams.length) {
+      return command === 'analyze'
+        ? 'لسه مفيش محاولات مسجلة ليك، فمفيش أخطاء أحللها. حل امتحان واحد من «الاختبارات الذكية» وارجع دوس «حلل أخطائي» تاني.'
+        : 'لسه مفيش بيانات كفاية عن أدائك عشان أحدد ثغراتك. ابدأ بامتحان قصير من «الاختبارات الذكية» وبعدها ارجع لي.';
+    }
+    const topics = new Map<string, { correct: number; total: number }>();
+    const add = (stats: any) => {
+      if (!stats || typeof stats !== 'object') return;
+      for (const [key, value] of Object.entries(stats)) {
+        const correct = Number((value as any)?.correct ?? 0);
+        const total = Number((value as any)?.total ?? 0);
+        if (!total || key === 'exam') continue;
+        const entry = topics.get(key) ?? { correct: 0, total: 0 };
+        entry.correct += correct; entry.total += total; topics.set(key, entry);
+      }
+    };
+    attempts.forEach((a: any) => add(a.topic_stats));
+    exams.forEach((e: any) => add(e.topic_stats));
+    const rows = [...topics.entries()]
+      .map(([topic, v]) => ({ topic, pct: Math.round((v.correct / v.total) * 100), correct: v.correct, total: v.total }))
+      .sort((a, b) => a.pct - b.pct);
+    const weak = rows.filter(r => r.pct < 70);
+    const pcts = [...attempts.map((a: any) => Number(a.pct ?? 0)), ...exams.map((e: any) => Number(e.pct ?? 0))].filter(n => !Number.isNaN(n));
+    const avg = pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null;
+    const lines: string[] = [];
+    lines.push(`شفت ${pcts.length} محاولة مسلّمة${avg != null ? ` · متوسطك ${avg}%` : ''}.`);
+    if (weak.length) {
+      lines.push('نمط الخطأ المتكرر عندك:');
+      weak.slice(0, 5).forEach((w, i) => lines.push(`${i + 1}. ${w.topic} — ${w.pct}% (${w.correct}/${w.total}). راجع القاعدة والأمثلة في الموضوع ده الأول.`));
+    } else {
+      lines.push('مفيش موضوع تحت ٧٠٪ — مستواك ثابت في اللي حلته.');
+    }
+    const strong = rows.filter(r => r.pct >= 70).slice(-3).reverse();
+    if (strong.length) lines.push(`اللي أنت كويس فيه: ${strong.map(r => `${r.topic} (${r.pct}%)`).join(' · ')}.`);
+    lines.push(command === 'gaps'
+      ? 'خطوتك الجاية: خد أضعف موضوع فوق، ذاكر قاعدته من الدرس، وبعدها دوس «حاكيلي امتحان» عشان نتأكد إن الثغرة اتقفلت.'
+      : 'خطوتك الجاية: ذاكر أضعف موضوع، وحل امتحان قصير عليه، وبعدها دوس «حلل أخطائي» تاني عشان نقارن.');
+    return lines.join('\n');
+  } catch (error) {
+    console.error('[assistant-ai] deterministic tutor failed', error instanceof Error ? error.name : 'unknown');
+    return '';
   }
 }
