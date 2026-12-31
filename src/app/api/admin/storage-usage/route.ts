@@ -40,6 +40,25 @@ async function measureBucket(s: any, bucket: string) {
   return { files, bytes };
 }
 
+async function listFiles(s: any, bucket: string) {
+ const root = await listAll(s, bucket, '');
+ const out: { path: string; bytes: number }[] = [];
+ const folders: string[] = [];
+ for (const entry of root as any[]) {
+  const isFolder = entry.id === null || entry.id === undefined;
+  if (isFolder) folders.push(entry.name);
+  else out.push({ path: entry.name, bytes: Number(entry.metadata?.size || 0) });
+ }
+ for (let i = 0; i < folders.length; i += 12) {
+  const chunk = folders.slice(i, i + 12);
+  const parts = await Promise.all(chunk.map(async (folder) => {
+   const inner = await listAll(s, bucket, folder);
+   return (inner as any[]).filter((f: any) => !(f.id === null || f.id === undefined)).map((f: any) => ({ path: folder + '/' + f.name, bytes: Number(f.metadata?.size || 0) }));
+  }));
+  for (const part of parts) out.push(...part);
+ }
+ return out;
+}
 export async function GET(request: Request) {
   try {
     const { user, profile } = await session();
@@ -48,6 +67,8 @@ export async function GET(request: Request) {
     const only = new URL(request.url).searchParams.get('bucket');
     const buckets = only ? [only] : BUCKETS;
     const s = db();
+  if (new URL(request.url).searchParams.get('paths') === '1') { const bp = only || 'lesson-audio'; const fs2 = await listFiles(s, bp); const tb = fs2.reduce((a: number, f: any) => a + f.bytes, 0); return NextResponse.json({ bucket: bp, count: fs2.length, mb: Math.round((tb / (1024 * 1024)) * 100) / 100, files: fs2 }); }
+
     const out: Record<string, any> = {};
     let totalBytes = 0;
     for (const bucket of buckets) {
