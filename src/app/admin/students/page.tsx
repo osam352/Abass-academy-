@@ -53,7 +53,8 @@ async function upd(fd: FormData) {
   const role = str(fd, 'role');
   const grade = str(fd, 'grade');
   const phone = str(fd, 'phone');
-  const active = fd.get('active') === 'on';
+  const intent = str(fd, 'intent');
+  const active = intent === 'approve' ? true : intent === 'suspend' ? false : fd.get('active') === 'on';
   if (phone && !/^[0-9]{8,15}$/.test(phone)) redirect('/admin/students?error=' + encodeURIComponent('رقم الهاتف يجب أن يتكون من 8 إلى 15 رقمًا.'));
   if (!['student', 'teacher', 'admin'].includes(role) || (grade && !GRADES.includes(grade as typeof GRADES[number]))) redirect('/admin/students?error=' + encodeURIComponent('الدور أو الصف الدراسي غير صحيح'));
   if (id === user.id) await done(Promise.resolve({ error: { message: 'لا يمكنك تعديل حسابك' } }), '/admin/students');
@@ -65,8 +66,10 @@ async function upd(fd: FormData) {
   if (error) redirect('/admin/students?error=' + encodeURIComponent('تعذر التنفيذ: ' + error.message));
   const newlyActive = !before?.is_active && active;
   const mail = String((before as any)?.email ?? '').trim();
+  // حسابات الفون بريدها داخلي (مش بريد حقيقي) — مفيش داعي نبعت عليه تفعيل.
+  const mailIsReal = Boolean(mail) && !mail.toLowerCase().endsWith('@students.abass-academy.app');
   let activationMailSent = false;
-  if (newlyActive && mail) {
+  if (newlyActive && mailIsReal) {
     const link = siteUrl() + '/login';
     activationMailSent = await sendEmail({
       to: mail,
@@ -167,5 +170,5 @@ export default async function S({ searchParams }: { searchParams: { error?: stri
     {(data ?? []).map((p: any) => <form key={p.id} action={upd} className="card flex flex-wrap items-center gap-3"><input type="hidden" name="id" value={p.id} />
       <span className="min-w-40 font-bold">{p.full_name || '(بدون اسم)'}</span>{p.email ? <span className="text-xs text-slate-500" dir="ltr">{p.email}</span> : null}{!p.is_active && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">بانتظار التفعيل</span>}<span className="text-sm">{fmt(p.created_at)}</span><label className="flex items-center gap-2">الهاتف<input name="phone" defaultValue={p.phone ?? ''} type="tel" inputMode="tel" className="input w-36" placeholder="رقم الطالب" dir="ltr" /></label><label className="flex items-center gap-2">الصف<select name="grade" defaultValue={p.grade ?? ''} className="input w-44"><option value="">غير محدد</option>{GRADES.map((g) => <option key={g} value={g}>{g}</option>)}</select></label><span className="flex-1" />
       <select name="role" defaultValue={p.role} className="input w-32"><option value="student">طالب</option><option value="teacher">معلم</option><option value="admin">مدير</option></select>
-      <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button><Link href={'/admin/students/' + p.id} className="text-sm font-bold text-blue-700 underline">متابعة الطالب</Link></form>)}</div>);
+      <label className="flex gap-1"><input type="checkbox" name="active" defaultChecked={p.is_active} /> نشط</label><button className="btn-ghost">حفظ</button>{!p.is_active && <button name="intent" value="approve" className="btn">موافقة</button>}{p.is_active && <button name="intent" value="suspend" className="btn-ghost">إيقاف</button>}<Link href={'/admin/students/' + p.id} className="text-sm font-bold text-blue-700 underline">متابعة الطالب</Link></form>)}</div>);
 }

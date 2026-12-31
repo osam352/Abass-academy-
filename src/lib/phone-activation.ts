@@ -2,15 +2,25 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import { isValidPhone, normalizePhone, PHONE_EMAIL_DOMAIN } from '@/lib/phone-auth';
 
 /**
- * تفعيل حساب الطالب اللي سجّل برقم الفون — من السيرفر بمفتاح الخدمة.
- * الشروط: الحساب اتعمل بمسجّل الفون (phone_signup) ورقمه مصري صح، والحساب لسه مش مفعّل،
- * والتسجيل حصل خلال آخر ٥ دقايق. مفيش أي طريقة لتفعيل حساب حد تاني من هنا.
+ * حالة تفعيل حساب الطالب اللي سجّل بنفسه — من السيرفر بمفتاح الخدمة.
+ *
+ * الوضع بيجي من إعداد المنصة app_settings.auto_activate_signups (اللي بيتحكم فيه من لوحة الإدارة):
+ *  - 'true'  = دخول مباشر: الحساب بيتفعّل على طول بعد التسجيل.
+ *  - 'false' = بانتظار موافقة: الحساب بيفضل موقوف لحد ما الأدمن يدوس «موافقة».
+ *
+ * الشروط الأمنية: الحساب لازم يكون تسجيل فون (phone_signup) ورقمه مصري صح، والتسجيل حصل
+ * خلال آخر ٥ دقايق، ومفيش أي باراميتر بيحدد الحساب — الحساب هو صاحب التوكن بس.
  */
 
-/** المساحة الزمنية المسموح فيها بالتفعيل الذاتي بعد التسجيل. */
 export const SIGNUP_WINDOW_MS = 5 * 60 * 1000;
 
-export type ActivationResult = { ok: boolean; already?: boolean; reason?: string; status?: number };
+export type ActivationResult = {
+  ok: boolean;
+  already?: boolean;
+  pending?: boolean;
+  reason?: string;
+  status?: number;
+};
 
 /** عميل بمفتاح الخدمة (سيرفر فقط). بيرجّع null لو المفتاح مش مضبوط على السيرفر. */
 export function serviceClient(): SupabaseClient | null {
@@ -20,7 +30,13 @@ export function serviceClient(): SupabaseClient | null {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-export async function activatePhoneSignup(s: SupabaseClient, user: User | null | undefined): Promise<ActivationResult> {
+/** وضع التفعيل من إعدادات المنصة: true = دخول مباشر، false = بانتظار موافقة. */
+export async function autoActivateEnabled(s: SupabaseClient): Promise<boolean> {
+  const { data } = await s.from('app_settings').select('value').eq('key', 'auto_activate_signups').maybeSingle();
+  return String((data as any)?.value ?? 'true').trim().toLowerCase() !== 'false';
+}
+
+export async function applySignupActivation(s: SupabaseClient, user: User | null | undefined): Promise<ActivationResult> {
   if (!user?.id) return { ok: false, reason: 'الحساب غير معروف.', status: 401 };
 
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
@@ -34,7 +50,7 @@ export async function activatePhoneSignup(s: SupabaseClient, user: User | null |
 
   const createdAt = Date.parse(String(user.created_at ?? ''));
   if (!Number.isFinite(createdAt) || Date.now() - createdAt > SIGNUP_WINDOW_MS) {
-    return { ok: false, reason: 'التفعيل الذاتي متاح في أول ٥ دقايق من التسجيل بس. كلّم الإدارة.', status: 403 };
+    return { ok: false, reason: 'تظبيط التفعيل متاح في أول ٥ دقايق من التسجيل بس. كلّم الإدارة.', status: 403 };
   }
 
   const { data: profile, error: readError } = await s
@@ -50,7 +66,20 @@ export async function activatePhoneSignup(s: SupabaseClient, user: User | null |
   if (!isValidPhone(profilePhone) || profilePhone !== phone) {
     return { ok: false, reason: 'رقم الفون في الحساب مش مطابق.', status: 403 };
   }
-  if ((profile as any).is_active === true) return { ok: true, already: true };
+
+  const auto = await autoActivateEnabled(s);
+  const active = (profile as any).is_active === true;
+
+  if (!auto) {
+    // وضع الموافقة اليدوية: الحساب لازم يفضل موقوف مهما كان، والأدمن هو اللي يفعّله.
+    if (active) {
+      const { error } = await s.from('profiles').update({ is_active: false }).eq('id', user.id);
+      if (error) return { ok: false, reason: 'تعذر ضبط حالة الحساب.', status: 500 };
+    }
+    return { ok: false, pending: true, reason: 'حسابك مستني موافقة الإدارة.' };
+  }
+
+  if (active) return { ok: true, already: true };
 
   const { error: updateError } = await s
     .from('profiles')

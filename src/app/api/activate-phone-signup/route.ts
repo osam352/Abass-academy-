@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { activatePhoneSignup, serviceClient } from '@/lib/phone-activation';
+import { applySignupActivation, serviceClient } from '@/lib/phone-activation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,8 @@ function rateLimited(key: string): boolean {
 
 /**
  * POST /api/activate-phone-signup
- * بيفعّل حساب الطالب اللي سجّل برقم الفون من غير تدخّل الإدارة.
+ * بيظبّط تفعيل حساب الطالب اللي سجّل برقم الفون حسب إعداد المنصة:
+ * دخول مباشر = يتفعّل على طول، وبانتظار موافقة = يفضل موقوف.
  * لازم توكن المستخدم نفسه (Authorization: Bearer) — مفيش أي باراميتر بيحدد الحساب،
  * فمفيش طريقة لتفعيل حساب حد تاني. الشروط التفصيلية في lib/phone-activation.
  */
@@ -44,7 +45,8 @@ export async function POST(request: Request) {
   const { data, error } = await s.auth.getUser(token);
   if (error || !data?.user) return json({ error: 'غير مصرح: توكن غير صالح.' }, 401);
 
-  const result = await activatePhoneSignup(s, data.user);
+  const result = await applySignupActivation(s, data.user);
+  if (result.pending) return json({ activated: false, pending: true, message: 'حسابك مستني موافقة الإدارة.' }, 200);
   if (!result.ok) return json({ error: result.reason ?? 'تعذر التفعيل.' }, result.status ?? 400);
   return json({ activated: true, already: Boolean(result.already) });
 }
