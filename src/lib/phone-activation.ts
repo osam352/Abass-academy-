@@ -1,0 +1,63 @@
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { isValidPhone, normalizePhone, PHONE_EMAIL_DOMAIN } from '@/lib/phone-auth';
+
+/**
+ * تفعيل حساب الطالب اللي سجّل برقم الفون — من السيرفر بمفتاح الخدمة.
+ * الشروط: الحساب اتعمل بمسجّل الفون (phone_signup) ورقمه مصري صح، والحساب لسه مش مفعّل،
+ * والتسجيل حصل خلال آخر ٥ دقايق. مفيش أي طريقة لتفعيل حساب حد تاني من هنا.
+ */
+
+/** المساحة الزمنية المسموح فيها بالتفعيل الذاتي بعد التسجيل. */
+export const SIGNUP_WINDOW_MS = 5 * 60 * 1000;
+
+export type ActivationResult = { ok: boolean; already?: boolean; reason?: string; status?: number };
+
+/** عميل بمفتاح الخدمة (سيرفر فقط). بيرجّع null لو المفتاح مش مضبوط على السيرفر. */
+export function serviceClient(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+export async function activatePhoneSignup(s: SupabaseClient, user: User | null | undefined): Promise<ActivationResult> {
+  if (!user?.id) return { ok: false, reason: 'الحساب غير معروف.', status: 401 };
+
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const phone = normalizePhone(meta.phone);
+  const isPhoneSignup = String(meta.phone_signup ?? '').toLowerCase() === 'true';
+  const email = String(user.email ?? '').toLowerCase();
+
+  if (!isPhoneSignup || !isValidPhone(phone) || !email.endsWith('@' + PHONE_EMAIL_DOMAIN)) {
+    return { ok: false, reason: 'الحساب ده مش تسجيل طالب برقم فون.', status: 403 };
+  }
+
+  const createdAt = Date.parse(String(user.created_at ?? ''));
+  if (!Number.isFinite(createdAt) || Date.now() - createdAt > SIGNUP_WINDOW_MS) {
+    return { ok: false, reason: 'التفعيل الذاتي متاح في أول ٥ دقايق من التسجيل بس. كلّم الإدارة.', status: 403 };
+  }
+
+  const { data: profile, error: readError } = await s
+    .from('profiles')
+    .select('id, phone, is_active')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (readError) return { ok: false, reason: 'تعذر قراءة بيانات الحساب.', status: 500 };
+  if (!profile) return { ok: false, reason: 'ملف الطالب مش موجود.', status: 404 };
+
+  const profilePhone = normalizePhone((profile as any).phone);
+  if (!isValidPhone(profilePhone) || profilePhone !== phone) {
+    return { ok: false, reason: 'رقم الفون في الحساب مش مطابق.', status: 403 };
+  }
+  if ((profile as any).is_active === true) return { ok: true, already: true };
+
+  const { error: updateError } = await s
+    .from('profiles')
+    .update({ is_active: true })
+    .eq('id', user.id)
+    .eq('is_active', false);
+
+  if (updateError) return { ok: false, reason: 'تعذر تفعيل الحساب.', status: 500 };
+  return { ok: true };
+}
