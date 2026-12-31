@@ -28,7 +28,7 @@ export default function MobileNav({ items, adminLabel, signedIn }: { items: Mobi
         onClick={() => setOpen((v) => !v)}
         className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/25 text-white"
       >
-        <span className="text-xl leading-none">{open ? '✕' : '☰'}</span>
+        <span className="text-xl leading-none">☰</span>
       </button>
 
       {open && (
