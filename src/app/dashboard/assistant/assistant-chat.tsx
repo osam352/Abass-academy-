@@ -130,6 +130,7 @@ export default function AssistantChat({ grade, isTeacher }: { grade: string; isT
           <span className="rounded-lg bg-amber-300 px-3 py-2 font-bold text-slate-950">المساعد التعليمي</span>
           <Link href="/dashboard/dictionary" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">📖 افتح القاموس العربي</Link>
           <Link href="/dashboard/irab" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">🧩 أعرب الجملة</Link>
+          <Link href="/dashboard/flashcards" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">🃏 بطاقات عباس</Link>
           <span className="rounded-lg bg-white/10 px-3 py-2">شرح مبسط</span>
           <span className="rounded-lg bg-white/10 px-3 py-2">أمثلة محلولة</span>
           <span className="rounded-lg bg-white/10 px-3 py-2">تدريبات تفاعلية</span>
