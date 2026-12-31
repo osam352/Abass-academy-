@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth';
 import { Err, Field } from '@/components';
 import { done, str } from '@/lib/admin';
 import { RKIND, GRADES } from '@/lib/ar';
+import { downloadName, withDownload } from '@/lib/download';
 
 async function upload(fd: FormData) {
   'use server';
@@ -126,7 +127,7 @@ export default async function L({ searchParams }: { searchParams: { error?: stri
   const items = await Promise.all((data ?? []).map(async (r: any) => {
     if (!r.file_path) return { ...r, fileUrl: null };
     const { data: signed } = await s.storage.from('resources').createSignedUrl(r.file_path, 60 * 60);
-    return { ...r, fileUrl: signed?.signedUrl ?? null };
+    return { ...r, fileUrl: withDownload(signed?.signedUrl, downloadName(r.title, r.file_path)) };
   }));
   return (<div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-extrabold">المكتبة التعليمية</h1><span className="rounded-full bg-slate-100 px-3 py-1 text-sm">عدد الملفات: {total} · صفحة {page} من {totalPages}</span></div><Err sp={searchParams} />
     {listError ? <div className="card border border-red-300 text-red-700">تعذر تحميل ملفات المكتبة من قاعدة البيانات: {listError.message}</div> : null}
