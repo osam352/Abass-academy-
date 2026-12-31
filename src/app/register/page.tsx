@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { db, hasEnv } from '@/lib/supabase';
 import { Err, Field } from '@/components';
 import { isValidPhone, normalizePhone, phoneToEmail } from '@/lib/phone-auth';
+import { activatePhoneSignup, serviceClient } from '@/lib/phone-activation';
 
 async function register(fd: FormData) {
   'use server';
@@ -34,6 +35,12 @@ async function register(fd: FormData) {
         ? 'التسجيل مقفول حاليًا في إعدادات المنصة. جرّب تاني بعد شوية أو كلّم الإدارة.'
         : 'تعذر إنشاء الحساب. راجع الرقم وكلمة السر وجرّب تاني.';
     redirect('/register?error=' + encodeURIComponent(message));
+  }
+
+  // تفعيل الحساب من السيرفر بمفتاح الخدمة: تسجيل الفون بيدخل على طول، والإيميل القديم زي ما هو.
+  const service = serviceClient();
+  if (service) {
+    try { await activatePhoneSignup(service, data.user); } catch { /* لو فشل التفعيل بنكمّل ونقول الحالة الحقيقية */ }
   }
 
   // بنشوف حالة التفعيل الحقيقية بعد الإنشاء: لو مفعّل بندخّله على طول، ولو مستني موافقة بنقولها بصراحة.
