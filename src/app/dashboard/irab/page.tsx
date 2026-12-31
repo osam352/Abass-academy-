@@ -18,6 +18,7 @@ export default async function IrabPage() {
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <Link href="/dashboard/assistant" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">المساعد الذكي</Link>
           <Link href="/dashboard/quizzes" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">الاختبارات</Link>
+          <Link href="/dashboard/flashcards" className="rounded-lg bg-white/10 px-3 py-2 transition hover:bg-white/20">🃏 بطاقات عباس</Link>
         </div>
       </div>
       <IrabClient />
