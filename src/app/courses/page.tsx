@@ -12,7 +12,9 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
   const staff = Boolean(user && isStaffProfile(profile));
   const isStudent = Boolean(user && !staff);
   const validGrades = GRADE_GROUPS.flatMap((group) => [...group.grades]);
-  const selectedGrade = isStudent ? (validGrades.includes(profile?.grade as any) ? profile?.grade : undefined) : (validGrades.includes(searchParams.grade as any) ? searchParams.grade : undefined);
+  // طالب لسه ما حددش صفه (حساب جديد برقم فون) بيشوف شبكة الصفوف ويختار، بدل صفحة فاضية.
+  const studentGrade = isStudent && validGrades.includes(profile?.grade as any) ? String(profile?.grade) : '';
+  const selectedGrade = studentGrade || (validGrades.includes(searchParams.grade as any) ? String(searchParams.grade) : undefined);
   const allCourses: Course[] = hasEnv() ? ((await db().from('courses').select('id,grade,subject,branch,title').eq('status', 'published').order('created_at')).data ?? []) as Course[] : [];
   const gradeCourses = selectedGrade ? allCourses.filter((course) => course.grade === selectedGrade) : [];
   const arabicCourses = gradeCourses.filter((course) => (course.subject || 'اللغة العربية') === 'اللغة العربية');
@@ -20,7 +22,7 @@ export default async function Courses({ searchParams }: { searchParams: { grade?
   // أخفِ فروع اللغة العربية التي لا يوجد لها كورس منشور في هذا الصف (بدل رسالة «ستظهر الدروس هنا عند نشرها»)
   const visibleBranches = ARABIC_BRANCHES.filter((branch) => arabicCourses.some((course) => course.branch === branch));
   const lessonRows: Lesson[] = user && courseIds.length ? (((await db().from('lessons').select('id,title,course_id,position').in('course_id', courseIds).eq('status', 'published').order('position')).data ?? []) as Lesson[]) : [];
-  const visibleGroups = isStudent ? GRADE_GROUPS.map((group) => ({ ...group, grades: group.grades.filter((grade) => grade === selectedGrade) })).filter((group) => group.grades.length) : GRADE_GROUPS;
+  const visibleGroups = studentGrade ? GRADE_GROUPS.map((group) => ({ ...group, grades: group.grades.filter((grade) => grade === studentGrade) })).filter((group) => group.grades.length) : GRADE_GROUPS;
   return <div className="space-y-7" dir="rtl"><Setup /><header><p className="text-sm font-bold text-gold-700">ABASS ACADEMY · اللغة العربية</p><h1 className="mt-1 text-3xl font-extrabold text-navy">{selectedGrade ? `دروس ${selectedGrade}` : 'الصفوف الدراسية'}</h1><p className="mt-2 text-sm leading-7 text-navy/65">{isStudent ? 'تظهر لك دروس صفك المسجل فقط.' : 'اختر الصف لعرض فروع اللغة العربية وأسماء الدروس.'}</p></header>
     {!selectedGrade && visibleGroups.map((group) => <section key={group.label} aria-label={group.label} className="space-y-3"><div className="flex items-center gap-3"><h2 className="text-lg font-black text-navy">{group.label}</h2><span className="h-px flex-1 bg-gold/40" /></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{group.grades.map((grade,index) => <Link key={grade} href={`/courses?grade=${encodeURIComponent(grade)}`} className="card flex min-h-24 flex-col justify-between gap-3 border border-navy/10 font-extrabold hover:border-gold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-gold/15 text-sm text-navy">{index+1}</span><span className="text-sm leading-6 text-navy">{grade}</span></Link>)}</div></section>)}
     {selectedGrade && <><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-[#fffaf0] p-4"><div><p className="text-xs font-bold text-gold-700">الصف المختار</p><h2 className="text-xl font-black text-navy">{selectedGrade}</h2></div>{!isStudent && <Link href="/courses" className="text-sm font-bold underline decoration-gold underline-offset-4">تغيير الصف</Link>}</div>
