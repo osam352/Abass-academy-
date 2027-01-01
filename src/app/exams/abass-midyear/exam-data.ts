@@ -23,7 +23,13 @@ export type ExamBlock =
   | { kind: 'divider'; text: string }
   | { kind: 'note'; text: string };
 
-export type ExamSection = { title: string; hint: string; blocks: ExamBlock[] };
+export type ExamSection = {
+  title: string;
+  hint: string;
+  blocks: ExamBlock[];
+  pending?: boolean;
+  pendingNote?: string;
+};
 
 export type Exam = {
   slug: string;
@@ -38,6 +44,8 @@ export type Exam = {
   autoMarks: number;
   manualCount: number;
   manualMarks: number;
+  pendingCount: number;
+  pendingMarks: number;
   totalMarks: number;
 };
 
@@ -100,7 +108,9 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
             model: "يعتمد على نص الاستماع: يسأل زيد متعجبًا كيف يستطيع هو تحقيق حلمه، والإجابة أن الطريق يبدأ بالاجتهاد والمثابرة والعمل خطوة بخطوة. (الإجابة النهائية تحتاج نص الاستماع)",
             manual: true
           }
-        ]
+        ],
+        pending: true,
+        pendingNote: "قسم الاستماع معلّق: نص الاستماع مش موجود في الأصل، ومستني يوصلك. القسم ده مش محسوب في الدرجة ومش بيتجاوب عليه دلوقتي."
       },
       {
         title: "ثانياً: التعبير",
@@ -602,9 +612,9 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
             qkind: "fill",
             text: "كلمة (مصر) تعرب:",
             points: 1,
-            model: "مضاف إليه مجرور وعلامة جره الفتحة لأنه ممنوع من الصرف",
+            model: "عطف بيان مجرور وعلامة جره الفتحة نيابة عن الكسرة؛ لأنه ممنوع من الصرف (في: بوطنهم مصر). ويصح: بدل مجرور بالفتحة.",
             manual: false,
-            accept: ["مضاف إليه مجرور", "بدل مجرور", "مضاف إليه مجرور بالفتحة", "مضاف إليه"]
+            accept: ["عطف بيان مجرور", "عطف بيان", "عطف بيان مجرور بالفتحة", "بدل مجرور", "بدل مجرور بالفتحة", "مجرور بالفتحة", "اسم مجرور بالفتحة"]
           },
           {
             kind: "item",
@@ -976,26 +986,18 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
             points: 2,
             model: "عندما يكون في موقف خطر، مثل إنقاذ شخص في خطر.",
             manual: true
-          },
-          {
-            kind: "item",
-            id: "grade4-q68",
-            num: "٣-",
-            qkind: "essay",
-            text: "ما سبب معظم الأخطاء التي نقع فيها؟",
-            points: 2,
-            model: "لأننا لا نتحكم في انفعالاتنا حين نكون مندفعين، ولا نمنح عقولنا وقتًا للتفكير.",
-            manual: true
           }
         ]
       }
     ],
-    itemCount: 68,
-    autoCount: 49,
-    autoMarks: 49,
-    manualCount: 19,
-    manualMarks: 42,
-    totalMarks: 91
+    itemCount: 63,
+    autoCount: 48,
+    autoMarks: 48,
+    manualCount: 15,
+    manualMarks: 34,
+    pendingCount: 4,
+    pendingMarks: 7,
+    totalMarks: 89
   },
   grade2: {
     slug: "grade2",
@@ -1371,6 +1373,8 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
     autoMarks: 24,
     manualCount: 4,
     manualMarks: 6,
+    pendingCount: 0,
+    pendingMarks: 0,
     totalMarks: 30
   }
 };

@@ -1,6 +1,7 @@
 import json, re, io, os
 
-OUT = "/workspace/acad/src/app/exams/abass-midyear/exam-data.ts"
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.normpath(os.path.join(HERE, "..", "src/app/exams/abass-midyear/exam-data.ts"))
 
 def ts(s):
     return json.dumps(s, ensure_ascii=False)
@@ -51,8 +52,13 @@ def build(name, data):
             if b["type"] == "item":
                 idx += 1
                 b["_id"] = f"{name}-q{idx}"
-        sections.append({"title": sec["title"], "hint": sec.get("hint", ""), "blocks": section_blocks(sec)})
-    items = [b for s in sections for b in s["blocks"] if b["kind"] == "item"]
+        entry = {"title": sec["title"], "hint": sec.get("hint", ""), "blocks": section_blocks(sec)}
+        if sec.get("pending"):
+            entry["pending"] = True
+            entry["pendingNote"] = sec.get("pending_note", "")
+        sections.append(entry)
+    items = [b for s in sections if not s.get("pending") for b in s["blocks"] if b["kind"] == "item"]
+    pending = [b for s in sections if s.get("pending") for b in s["blocks"] if b["kind"] == "item"]
     auto = [i for i in items if not i["manual"]]
     return {
         "slug": name,
@@ -67,12 +73,14 @@ def build(name, data):
         "autoMarks": sum(i["points"] for i in auto),
         "manualCount": len(items) - len(auto),
         "manualMarks": sum(i["points"] for i in items if i["manual"]),
-        "totalMarks": sum(i["points"] for i in items),
+        "pendingCount": len(pending),
+        "pendingMarks": sum(i["points"] for i in pending),
+        "totalMarks": sum(i["points"] for i in items + pending),
     }
 
 exams = {}
 for nm in ("grade4", "grade2"):
-    d = json.load(open(f"/workspace/exam/{nm}.json", encoding="utf-8"))
+    d = json.load(open(os.path.join(HERE, f"{nm}.json"), encoding="utf-8"))
     exams[nm] = build(nm, d)
 
 def dump(obj, ind=0):
@@ -125,7 +133,13 @@ export type ExamBlock =
   | { kind: 'divider'; text: string }
   | { kind: 'note'; text: string };
 
-export type ExamSection = { title: string; hint: string; blocks: ExamBlock[] };
+export type ExamSection = {
+  title: string;
+  hint: string;
+  blocks: ExamBlock[];
+  pending?: boolean;
+  pendingNote?: string;
+};
 
 export type Exam = {
   slug: string;
@@ -140,6 +154,8 @@ export type Exam = {
   autoMarks: number;
   manualCount: number;
   manualMarks: number;
+  pendingCount: number;
+  pendingMarks: number;
   totalMarks: number;
 };
 
@@ -152,5 +168,6 @@ with open(OUT, "w", encoding="utf-8") as f:
     f.write(header + body)
 
 for k, e in exams.items():
-    print(k, "items", e["itemCount"], "auto", e["autoCount"], e["autoMarks"], "manual", e["manualCount"], e["manualMarks"], "total", e["totalMarks"])
+    print(k, "items", e["itemCount"], "auto", e["autoCount"], e["autoMarks"], "manual", e["manualCount"], e["manualMarks"],
+          "pending", e["pendingCount"], e["pendingMarks"], "total", e["totalMarks"])
 print("wrote", OUT, os.path.getsize(OUT), "bytes")
