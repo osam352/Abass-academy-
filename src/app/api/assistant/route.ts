@@ -223,7 +223,8 @@ export async function POST(request: Request) {
     let aiFailure = '';
     try {
       const { reply } = await callGeminiChat(systemPrompt, messages);
-      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini', ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}), ...(lessonDebug ? { 'X-Assistant-Lesson-Debug': lessonDebug } : {}) });
+      if (lessonDebug) console.info('[assistant-ai] lesson lookup:', lessonDebug);
+      return streamAnswer(reply, { 'X-Assistant-AI': 'gemini', ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}) });
     } catch (error) {
       aiFailure = error instanceof Error ? error.message : String(error);
       console.error('[assistant-ai] gemini failed:', aiFailure);
@@ -269,11 +270,11 @@ export async function POST(request: Request) {
     if (tutorCommand) {
       const tutorReply = await deterministicTutorReply(profile?.id, tutorCommand);
       if (tutorReply) {
-        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240), ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}), ...(lessonDebug ? { 'X-Assistant-Lesson-Debug': lessonDebug } : {}) });
+        return streamAnswer(tutorReply, { 'X-Assistant-AI': 'fallback', ...(lessonHeader ? { 'X-Assistant-Lesson': lessonHeader } : {}) });
       }
     }
     const notice = '⚠️ نموذج الذكاء الاصطناعي مش متاح حاليًا، فالإجابة دي من محتوى الأكاديمية نفسه مش من المساعد الذكي.\n\n';
-    return streamAnswer(notice + localFallback(latestQuestion, ranked), { 'X-Assistant-AI': 'fallback', 'X-Assistant-AI-Error': aiFailure.replace(/[^\x20-\x7E]+/g, ' ').slice(0, 240) });
+    return streamAnswer(notice + localFallback(latestQuestion, ranked), { 'X-Assistant-AI': 'fallback' });
   } catch (error) {
     if (error instanceof Error && error.message.includes('NEXT_REDIRECT')) throw error;
     const detail = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown';
