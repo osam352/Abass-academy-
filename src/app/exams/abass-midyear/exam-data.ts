@@ -23,13 +23,7 @@ export type ExamBlock =
   | { kind: 'divider'; text: string }
   | { kind: 'note'; text: string };
 
-export type ExamSection = {
-  title: string;
-  hint: string;
-  blocks: ExamBlock[];
-  pending?: boolean;
-  pendingNote?: string;
-};
+export type ExamSection = { title: string; hint: string; blocks: ExamBlock[] };
 
 export type Exam = {
   slug: string;
@@ -44,8 +38,6 @@ export type Exam = {
   autoMarks: number;
   manualCount: number;
   manualMarks: number;
-  pendingCount: number;
-  pendingMarks: number;
   totalMarks: number;
 };
 
@@ -59,66 +51,12 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
     time: "ساعتان ونصف",
     sections: [
       {
-        title: "أولاً: الاستماع",
-        hint: "من نص الاستماع «كل منا له حلم» — استمع للفقرة ثم أجب:",
-        blocks: [
-          {
-            kind: "stem",
-            text: "تخير الصواب مما بين القوسين:"
-          },
-          {
-            kind: "item",
-            id: "grade4-q1",
-            num: "أ)",
-            qkind: "mcq",
-            text: "يمكننا الوصول إلى ما نريد بـ",
-            points: 1,
-            model: "الاجتهاد والمثابرة",
-            manual: false,
-            options: ["الاجتهاد والمثابرة", "بمساعدة الآخرين", "بالصدفة والحظ", "والنوم والراحة"],
-            correct: 0
-          },
-          {
-            kind: "item",
-            id: "grade4-q2",
-            num: "ب)",
-            qkind: "essay",
-            text: "كيف تبدأ خطوات تحقيق الأحلام؟",
-            points: 2,
-            model: "تبدأ بتحديد الحلم والهدف بوضوح، ثم التخطيط له، ثم الاجتهاد والمثابرة، وعدم الخوف من الفشل.",
-            manual: true
-          },
-          {
-            kind: "item",
-            id: "grade4-q3",
-            num: "ج)",
-            qkind: "essay",
-            text: "علل: لا يجب أن نخاف من الفشل.",
-            points: 2,
-            model: "لأن الفشل تجربة نتعلم منها، ويعلمنا كيف نصحح طريقنا ونحاول مرة أخرى حتى ننجح.",
-            manual: true
-          },
-          {
-            kind: "item",
-            id: "grade4-q4",
-            num: "د)",
-            qkind: "essay",
-            text: "ما السؤال الذي طرحه زيد متعجبًا؟ وما الإجابة عنه؟",
-            points: 2,
-            model: "يعتمد على نص الاستماع: يسأل زيد متعجبًا كيف يستطيع هو تحقيق حلمه، والإجابة أن الطريق يبدأ بالاجتهاد والمثابرة والعمل خطوة بخطوة. (الإجابة النهائية تحتاج نص الاستماع)",
-            manual: true
-          }
-        ],
-        pending: true,
-        pendingNote: "قسم الاستماع معلّق: نص الاستماع مش موجود في الأصل، ومستني يوصلك. القسم ده مش محسوب في الدرجة ومش بيتجاوب عليه دلوقتي."
-      },
-      {
         title: "ثانياً: التعبير",
         hint: "اكتب رسالة شخصية إلى صديقك تدعوه فيها لحضور حفل عيد ميلادك العاشر. (عدد الكلمات من 70 إلى 100 كلمة).",
         blocks: [
           {
             kind: "item",
-            id: "grade4-q5",
+            id: "grade4-q1",
             num: "",
             qkind: "essay",
             text: "صديقي العزيز: ......................",
@@ -142,7 +80,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q6",
+            id: "grade4-q2",
             num: "١-",
             qkind: "fill",
             text: "مرادف: التحقتُ بـ ............",
@@ -153,7 +91,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q7",
+            id: "grade4-q3",
             num: "٢-",
             qkind: "fill",
             text: "مضاد: أجمع ............",
@@ -164,7 +102,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q8",
+            id: "grade4-q4",
             num: "٣-",
             qkind: "fill",
             text: "مفرد: الأطفال ............",
@@ -175,7 +113,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q9",
+            id: "grade4-q5",
             num: "ب)",
             qkind: "essay",
             text: "ماذا تعلمت من نص «من أنا»؟",
@@ -189,7 +127,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q10",
+            id: "grade4-q6",
             num: "١-",
             qkind: "tf",
             text: "كان للأبلة فضيلة أخ واحد.",
@@ -201,7 +139,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q11",
+            id: "grade4-q7",
             num: "٢-",
             qkind: "tf",
             text: "كانت الأبلة فضيلة تحلم أن تكون معلمة.",
@@ -213,7 +151,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q12",
+            id: "grade4-q8",
             num: "د)",
             qkind: "essay",
             text: "ماذا تعلمت الأبلة فضيلة لتكون مذيعة؟",
@@ -237,7 +175,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q13",
+            id: "grade4-q9",
             num: "١-",
             qkind: "fill",
             text: "مرادف (كلامه) ............",
@@ -248,7 +186,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q14",
+            id: "grade4-q10",
             num: "٢-",
             qkind: "fill",
             text: "مضاد (باردًا) ............",
@@ -259,7 +197,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q15",
+            id: "grade4-q11",
             num: "٣-",
             qkind: "fill",
             text: "مفرد (أسباب) ............",
@@ -276,7 +214,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
         blocks: [
           {
             kind: "item",
-            id: "grade4-q16",
+            id: "grade4-q12",
             num: "١-",
             qkind: "fill",
             text: "معنى: ترشيد الاستهلاك ............",
@@ -287,7 +225,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q17",
+            id: "grade4-q13",
             num: "٢-",
             qkind: "fill",
             text: "جمع: أمر ............",
@@ -298,7 +236,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q18",
+            id: "grade4-q14",
             num: "٣-",
             qkind: "fill",
             text: "مضاد: بسيط ............",
@@ -309,7 +247,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q19",
+            id: "grade4-q15",
             num: "ب)",
             qkind: "essay",
             text: "كيف يمكننا ترشيد استهلاك المياه؟",
@@ -319,7 +257,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q20",
+            id: "grade4-q16",
             num: "ج)",
             qkind: "essay",
             text: "ماذا تفعل لجمع معلومات عن موضوع يشغلك؟",
@@ -341,7 +279,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q21",
+            id: "grade4-q17",
             num: "١-",
             qkind: "mcq",
             text: "معنى (رغبتُ في):",
@@ -353,7 +291,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q22",
+            id: "grade4-q18",
             num: "٢-",
             qkind: "mcq",
             text: "جمع (فَرَق):",
@@ -365,7 +303,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q23",
+            id: "grade4-q19",
             num: "◄",
             qkind: "fill",
             text: "أكمل: قرّر زيد أن ............ ليعرف المزيد عن موضوع التلوث.",
@@ -390,7 +328,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q24",
+            id: "grade4-q20",
             num: "١-",
             qkind: "mcq",
             text: "دار الحوار بين الأسرة",
@@ -402,7 +340,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q25",
+            id: "grade4-q21",
             num: "٢-",
             qkind: "mcq",
             text: "اقترح الأب لحل مشكلة التلوث",
@@ -414,7 +352,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q26",
+            id: "grade4-q22",
             num: "◄",
             qkind: "fill",
             text: "أكمل: طلب الأب من زيد ............",
@@ -425,7 +363,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q27",
+            id: "grade4-q23",
             num: "◄",
             qkind: "essay",
             text: "أجب: ما سبب الحرارة المرتفعة؟",
@@ -453,7 +391,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q28",
+            id: "grade4-q24",
             num: "١-",
             qkind: "mcq",
             text: "معنى كلمة «الفدا»:",
@@ -465,7 +403,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q29",
+            id: "grade4-q25",
             num: "٢-",
             qkind: "mcq",
             text: "كلمة «تستكينى» تعني:",
@@ -477,7 +415,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q30",
+            id: "grade4-q26",
             num: "ب-",
             qkind: "essay",
             text: "ما الفكرة الرئيسة للأبيات؟",
@@ -487,7 +425,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q31",
+            id: "grade4-q27",
             num: "ج-",
             qkind: "essay",
             text: "وضح الجمال في قول الشاعر (اسلمي يا مصر)",
@@ -514,7 +452,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q32",
+            id: "grade4-q28",
             num: "١-",
             qkind: "mcq",
             text: "معنى (عَزْمِي):",
@@ -526,7 +464,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q33",
+            id: "grade4-q29",
             num: "٢-",
             qkind: "mcq",
             text: "مُضَادُّ (سَلَامًا):",
@@ -538,7 +476,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q34",
+            id: "grade4-q30",
             num: "٣-",
             qkind: "mcq",
             text: "جَمْعُ (الدِّين):",
@@ -554,7 +492,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q35",
+            id: "grade4-q31",
             num: "١-",
             qkind: "fill",
             text: "يدعو الشَّاعِرُ لِمِصْرَ ............",
@@ -565,7 +503,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q36",
+            id: "grade4-q32",
             num: "٢-",
             qkind: "fill",
             text: "«وَلَقَلْبِي أَنْتِ بَعْدَ الدِّينِ دِينْ» تعبيرٌ يدلُّ على ............",
@@ -576,7 +514,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q37",
+            id: "grade4-q33",
             num: "◄",
             qkind: "essay",
             text: "أجب: كَيْفَ سَيُدَافِعُ الشَّاعِرُ عَنْ مِصْرَ لَوْ تَعَرَّضَتْ لِلْخَطَرِ؟",
@@ -596,7 +534,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q38",
+            id: "grade4-q34",
             num: "١-",
             qkind: "fill",
             text: "أكمل: كلمة «معتزون» تعرب:",
@@ -607,7 +545,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q39",
+            id: "grade4-q35",
             num: "٢-",
             qkind: "fill",
             text: "كلمة (مصر) تعرب:",
@@ -618,7 +556,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q40",
+            id: "grade4-q36",
             num: "٣-",
             qkind: "fill",
             text: "استخرج من العبارة: ضميرًا منفصلًا، وبيّن نوعه:",
@@ -629,7 +567,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q41",
+            id: "grade4-q37",
             num: "٤-",
             qkind: "fill",
             text: "ما علامة الاسم في جملة (تعاون التلاميذ)؟",
@@ -640,7 +578,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q42",
+            id: "grade4-q38",
             num: "٥-",
             qkind: "essay",
             text: "استخدم مثنى كلمة (المعلم) في جملة بحيث تكون مبتدأ:",
@@ -650,7 +588,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q43",
+            id: "grade4-q39",
             num: "٦-",
             qkind: "fill",
             text: "الصدق والإخلاص ............ جميلتان. (أكمل بمثنى مناسب)",
@@ -661,7 +599,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q44",
+            id: "grade4-q40",
             num: "٧-",
             qkind: "fill",
             text: "هما رسمتان رائعتان. (حول من المثنى إلى المفرد):",
@@ -672,7 +610,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q45",
+            id: "grade4-q41",
             num: "٨-",
             qkind: "fill",
             text: "(المتميزون) جمع مؤنث سالم. (صوب الخطأ):",
@@ -689,7 +627,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
         blocks: [
           {
             kind: "item",
-            id: "grade4-q46",
+            id: "grade4-q42",
             num: "١-",
             qkind: "fill",
             text: "بلمثابرة يحقق الأبطال الفوز.",
@@ -700,7 +638,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q47",
+            id: "grade4-q43",
             num: "٢-",
             qkind: "fill",
             text: "تحقيق الأحلام يحتاج لالتخطيط الجيد.",
@@ -711,7 +649,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q48",
+            id: "grade4-q44",
             num: "٣-",
             qkind: "fill",
             text: "انطلق الرياضي كليرق في السباق.",
@@ -736,7 +674,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q49",
+            id: "grade4-q45",
             num: "١-",
             qkind: "fill",
             text: "معنى (مقصد) ............",
@@ -747,7 +685,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q50",
+            id: "grade4-q46",
             num: "٢-",
             qkind: "fill",
             text: "جمع (اللافتة) ............",
@@ -762,7 +700,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q51",
+            id: "grade4-q47",
             num: "١-",
             qkind: "fill",
             text: "قرّر الأطفال المحافظة على البيئة بعدما فهموا ............",
@@ -773,7 +711,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q52",
+            id: "grade4-q48",
             num: "٢-",
             qkind: "fill",
             text: "كتب الأطفال لافتات تحث الناس على ............",
@@ -784,7 +722,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q53",
+            id: "grade4-q49",
             num: "◄",
             qkind: "essay",
             text: "أجب: لماذا بدأ الأطفال بتنظيف الحديقة قبل ري الشجرة؟",
@@ -806,7 +744,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q54",
+            id: "grade4-q50",
             num: "١-",
             qkind: "fill",
             text: "معنى (نعطي) ............",
@@ -817,7 +755,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q55",
+            id: "grade4-q51",
             num: "٢-",
             qkind: "fill",
             text: "جمع (الحين) ............",
@@ -832,7 +770,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q56",
+            id: "grade4-q52",
             num: "-",
             qkind: "fill",
             text: "الاندفاع هو ............",
@@ -847,7 +785,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q57",
+            id: "grade4-q53",
             num: "١-",
             qkind: "essay",
             text: "أحيانًا قد يكون الاندفاع مفيدًا. هات مثالًا على ذلك:",
@@ -857,7 +795,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q58",
+            id: "grade4-q54",
             num: "٢-",
             qkind: "essay",
             text: "ما سبب معظم الأخطاء التي نقع فيها؟",
@@ -881,7 +819,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q59",
+            id: "grade4-q55",
             num: "١-",
             qkind: "mcq",
             text: "معنى (توشك):",
@@ -893,7 +831,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q60",
+            id: "grade4-q56",
             num: "٢-",
             qkind: "mcq",
             text: "مفرد (أخطاء):",
@@ -905,7 +843,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q61",
+            id: "grade4-q57",
             num: "٣-",
             qkind: "mcq",
             text: "معنى (الأحيان):",
@@ -921,7 +859,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q62",
+            id: "grade4-q58",
             num: "١-",
             qkind: "fill",
             text: "وظيفة الجهاز السحري هي إيقاف النفس قبل فعل شيء دون ............",
@@ -932,7 +870,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q63",
+            id: "grade4-q59",
             num: "٢-",
             qkind: "fill",
             text: "هذا الجهاز السحري موجود ............",
@@ -943,7 +881,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q64",
+            id: "grade4-q60",
             num: "٣-",
             qkind: "fill",
             text: "الاندفاع معناه أن ............",
@@ -954,7 +892,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q65",
+            id: "grade4-q61",
             num: "٤-",
             qkind: "fill",
             text: "الاندفاع يجعلنا نشعر بـ ............",
@@ -969,7 +907,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q66",
+            id: "grade4-q62",
             num: "١-",
             qkind: "essay",
             text: "لماذا وصف الكاتب الجهاز بأنه (سحري)؟",
@@ -979,7 +917,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
           },
           {
             kind: "item",
-            id: "grade4-q67",
+            id: "grade4-q63",
             num: "٢-",
             qkind: "essay",
             text: "متى يكون الاندفاع مفيدًا؟",
@@ -995,9 +933,7 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
     autoMarks: 48,
     manualCount: 15,
     manualMarks: 34,
-    pendingCount: 4,
-    pendingMarks: 7,
-    totalMarks: 89
+    totalMarks: 82
   },
   grade2: {
     slug: "grade2",
@@ -1373,8 +1309,6 @@ export const exams: Record<'grade4' | 'grade2', Exam> = {
     autoMarks: 24,
     manualCount: 4,
     manualMarks: 6,
-    pendingCount: 0,
-    pendingMarks: 0,
     totalMarks: 30
   }
 };

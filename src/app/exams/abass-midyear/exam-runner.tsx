@@ -56,13 +56,9 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
   }, []);
 
   const items = useMemo(
-    () =>
-      exam.sections
-        .filter(s => !s.pending)
-        .flatMap(s => s.blocks.filter((b): b is ExamItem => b.kind === 'item')),
+    () => exam.sections.flatMap(s => s.blocks.filter((b): b is ExamItem => b.kind === 'item')),
     [exam],
   );
-  const activeMarks = exam.autoMarks + exam.manualMarks;
 
   const autoItems = items.filter(i => !i.manual);
   const manualItems = items.filter(i => i.manual);
@@ -77,7 +73,7 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
     setAnswers(prev => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   }
 
-  function renderBlock(block: ExamBlock, sectionIdx: number, blockIdx: number, locked = false) {
+  function renderBlock(block: ExamBlock, sectionIdx: number, blockIdx: number) {
     const key = `${sectionIdx}-${blockIdx}`;
     switch (block.kind) {
       case 'passage':
@@ -113,13 +109,13 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
       case 'note':
         return <p key={key} className="text-xs text-slate-500">[{block.text}]</p>;
       case 'item':
-        return renderItem(block, locked);
+        return renderItem(block);
       default:
         return null;
     }
   }
 
-  function renderItem(item: ExamItem, locked = false) {
+  function renderItem(item: ExamItem) {
     const answer = answers[item.id];
     const ok = isCorrect(item, answer);
     return (
@@ -130,26 +126,14 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
             {ar(item.points)} درجة
           </span>
-          {locked ? (
-            <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700">
-              معلّق — مش محسوب في الدرجة
+          {item.manual && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+              يُصحح يدويًا بواسطة المعلم
             </span>
-          ) : (
-            item.manual && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                يُصحح يدويًا بواسطة المعلم
-              </span>
-            )
           )}
         </div>
 
-        {locked && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-600">
-            السؤال ده هيتفتح لما يوصل نص الاستماع من المعلم. مش مطلوب منك تجاوب عليه دلوقتي، ودرجته مش محسوبة في النتيجة.
-          </p>
-        )}
-
-        {!locked && (item.qkind === 'mcq' || item.qkind === 'tf') && (
+        {(item.qkind === 'mcq' || item.qkind === 'tf') && (
           <div className={item.qkind === 'tf' ? 'flex gap-2' : 'grid gap-2 sm:grid-cols-2'}>
             {(item.options ?? []).map((opt, i) => {
               const selected = answer?.choice === i;
@@ -181,7 +165,7 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
           </div>
         )}
 
-        {!locked && item.qkind === 'fill' && (
+        {item.qkind === 'fill' && (
           <div className="flex flex-wrap items-center gap-2">
             <input
               value={answer?.text ?? ''}
@@ -207,7 +191,7 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
           </div>
         )}
 
-        {!locked && item.qkind === 'essay' && (
+        {item.qkind === 'essay' && (
           <textarea
             value={answer?.text ?? ''}
             onChange={e => setAnswer(item.id, { text: e.target.value })}
@@ -254,11 +238,6 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
           <span className="rounded-full bg-amber-400/20 px-3 py-1 text-amber-100">
             {ar(exam.manualCount)} سؤالًا تُصحح يدويًا ({ar(exam.manualMarks)} درجة)
           </span>
-          {exam.pendingCount > 0 && (
-            <span className="rounded-full bg-white/15 px-3 py-1 text-white/80">
-              {ar(exam.pendingCount)} سؤالًا معلّقًا ({ar(exam.pendingMarks)} درجة)
-            </span>
-          )}
         </div>
       </header>
 
@@ -272,19 +251,7 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
             </li>
             <li>• السؤال المقالي عليه وسم واضح «يُصحح يدويًا بواسطة المعلم» داخل الامتحان.</li>
             <li>• يمكنك التنقل بين الأسئلة، والتسليم مرة واحدة.</li>
-            {exam.pendingCount > 0 && (
-              <li>
-                • {ar(exam.pendingCount)} أسئلة ({ar(exam.pendingMarks)} درجة) في قسم الاستماع <b>معلّقة</b> لحد ما يوصل نص الاستماع،
-                ومش محسوبة في النتيجة. الدرجة المتاحة الآن: {ar(activeMarks)} من {ar(exam.totalMarks)}.
-              </li>
-            )}
           </ul>
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-[12px] leading-6 text-slate-600">
-            <p className="font-black text-[#0f2347]">ملاحظات للمعلم — تتشال قبل النشر</p>
-            <p>• السؤال المتكرر في الورقة الأصلية اتشال (ما سبب معظم الأخطاء التي نقع فيها؟ كان متكرر مرتين)، فالمجموع بقى {ar(exam.totalMarks)} بدل ٩١.</p>
-            <p>• إعراب «مصر» في سؤال النحو اتظبط على القاعدة النحوية القياسية: عطف بيان مجرور بالفتحة لأنه ممنوع من الصرف.</p>
-            <p>• قسم الاستماع معلّق لحد ما يوصل نص الاستماع من المعلم.</p>
-          </div>
           <button
             type="button"
             onClick={() => setStarted(true)}
@@ -325,14 +292,8 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
                 <p className="font-black">لم تُصحح آليًا: {ar(manualItems.length)} سؤالًا ({ar(exam.manualMarks)} درجة)</p>
                 <p>
                   هذه الأسئلة مقالية، وستُرسل إجاباتك فيها إلى المعلم للتصحيح اليدوي.
-                  الدرجة المتاحة الآن = {ar(exam.autoMarks)} (آلية) + {ar(exam.manualMarks)} (يدوية) = {ar(activeMarks)}.
+                  الدرجة النهائية = {ar(exam.autoMarks)} (آلية) + {ar(exam.manualMarks)} (يدوية) = {ar(exam.totalMarks)}.
                 </p>
-                {exam.pendingCount > 0 && (
-                  <p>
-                    وفيه {ar(exam.pendingCount)} أسئلة في قسم الاستماع ({ar(exam.pendingMarks)} درجة) معلّقة لحد ما يوصل نص الاستماع،
-                    فالمجموع الكلي للورقة {ar(exam.totalMarks)}.
-                  </p>
-                )}
               </div>
               <button
                 type="button"
@@ -346,24 +307,12 @@ export default function ExamRunner({ exam }: { exam: Exam }) {
 
           {exam.sections.map((section, si) => (
             <section key={si} className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div
-                className={[
-                  'flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-white',
-                  section.pending ? 'bg-slate-500' : 'bg-[#0f2347]',
-                ].join(' ')}
-              >
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0f2347] px-4 py-2 text-white">
                 <h2 className="text-[15px] font-black">{section.title}</h2>
-                <span className="text-[11px] text-white/70">
-                  {section.pending ? 'معلّق' : `${ar(itemCount(section))} سؤالًا`}
-                </span>
+                <span className="text-[11px] text-white/70">{ar(itemCount(section))} سؤالًا</span>
               </div>
-              {section.pending && (
-                <p className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-[13px] font-bold leading-7 text-slate-700">
-                  {section.pendingNote || 'هذا القسم معلّق مؤقتًا ومش محسوب في الدرجة.'}
-                </p>
-              )}
               {section.hint && <p className="font-bold text-[#0f2347]">{section.hint}</p>}
-              {section.blocks.map((b, bi) => renderBlock(b, si, bi, !!section.pending))}
+              {section.blocks.map((b, bi) => renderBlock(b, si, bi))}
             </section>
           ))}
 
